@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 function assert(condition, message) {
   if (!condition) {
@@ -8,6 +8,11 @@ function assert(condition, message) {
 
 function read(path) {
   return readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+}
+
+function readIfPresent(path) {
+  const url = new URL(`../${path}`, import.meta.url);
+  return existsSync(url) ? readFileSync(url, "utf8") : "";
 }
 
 function assertIncludes(source, expected, context) {
@@ -26,6 +31,24 @@ const robots = read("app/robots.ts");
 const header = read("components/site-header.tsx");
 const terms = read("app/terms/page.tsx");
 const refundPolicy = read("app/refund-policy/page.tsx");
+const privateFlowLayouts = [
+  "app/login/layout.tsx",
+  "app/signup/layout.tsx",
+  "app/reset-password/layout.tsx",
+  "app/auth/callback/layout.tsx",
+  "app/welcome/coach/layout.tsx",
+  "app/daily/history/layout.tsx",
+];
+const existingPrivateLayouts = [
+  "app/account/layout.tsx",
+  "app/profile/layout.tsx",
+  "app/my-reviews/layout.tsx",
+  "app/progress/layout.tsx",
+  "app/admin/layout.tsx",
+];
+const importLayout = read("app/import/layout.tsx");
+const importPage = read("app/import/page.tsx");
+const importModel = read("lib/hand-import.ts");
 
 const commercialPages = [
   "/poker-hand-analyzer",
@@ -109,5 +132,37 @@ assertIncludes(
 
 assertIncludes(header, "aria-hidden={!isOpen}", "Header More dropdown");
 assertIncludes(header, "pointer-events-none", "Header More dropdown");
+
+for (const layoutPath of privateFlowLayouts) {
+  const layout = readIfPresent(layoutPath);
+  assertIncludes(layout, "index: false", `${layoutPath} robots metadata`);
+  assertIncludes(layout, "follow: false", `${layoutPath} robots metadata`);
+  assertIncludes(layout, "canonical: null", `${layoutPath} canonical override`);
+}
+
+for (const layoutPath of existingPrivateLayouts) {
+  const layout = read(layoutPath);
+  assertIncludes(layout, "index: false", `${layoutPath} robots metadata`);
+  assertIncludes(layout, "follow: false", `${layoutPath} robots metadata`);
+}
+
+assert(
+  !importLayout.toLowerCase().includes("screenshot"),
+  "Import metadata should not advertise screenshot parsing.",
+);
+assert(
+  !importPage.includes("ScreenshotImporter"),
+  "Import page should not expose the unsupported screenshot importer.",
+);
+assert(
+  !importPage.includes('useState<ImportMethodId>("screenshot")'),
+  "Import page should default to a supported import method.",
+);
+assertIncludes(importModel, 'id: "paste"', "Import provider configuration");
+assertIncludes(importModel, 'id: "manual"', "Import provider configuration");
+assert(
+  !importModel.includes('id: "screenshot"'),
+  "Import provider configuration should not expose the unsupported screenshot method.",
+);
 
 console.log("seo sprint 1 tests passed");

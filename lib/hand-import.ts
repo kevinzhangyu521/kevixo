@@ -63,13 +63,6 @@ export const HAND_IMPORT_STORAGE_KEY = "kevixo.latestImportedHand";
 
 export const importProviderConfigs: ImportProviderConfig[] = [
   {
-    id: "screenshot",
-    label: "Upload Screenshot",
-    shortLabel: "Screenshot",
-    badge: "Recommended",
-    description: "Use the visual hand summary you already have. OCR can be connected later.",
-  },
-  {
     id: "paste",
     label: "Paste Hand History",
     shortLabel: "Paste",

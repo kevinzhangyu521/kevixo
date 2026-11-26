@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -9,7 +9,6 @@ import { SiteHeader } from "@/components/site-header";
 import {
   buildManualHandModel,
   buildPastedHandModel,
-  buildScreenshotHandModel,
   importProviderConfigs,
   saveImportedHandModel,
   type ImportMethodId,
@@ -35,8 +34,7 @@ Button bets 16
 Hero calls`;
 
 export default function ImportHandPage() {
-  const [activeMethod, setActiveMethod] = useState<ImportMethodId>("screenshot");
-  const [screenshotName, setScreenshotName] = useState("");
+  const [activeMethod, setActiveMethod] = useState<ImportMethodId>("paste");
   const [pastedHand, setPastedHand] = useState(defaultHandHistory);
   const [manualInput, setManualInput] = useState({
     heroPosition: "CO" as SeatPosition,
@@ -56,12 +54,8 @@ export default function ImportHandPage() {
       return buildManualHandModel(manualInput);
     }
 
-    return buildScreenshotHandModel(screenshotName);
-  }, [activeMethod, manualInput, pastedHand, screenshotName]);
-
-  function handleScreenshotChange(event: ChangeEvent<HTMLInputElement>) {
-    setScreenshotName(event.target.files?.[0]?.name ?? "");
-  }
+    return buildPastedHandModel(pastedHand);
+  }, [activeMethod, manualInput, pastedHand]);
 
   return (
     <main className="min-h-screen bg-background">
@@ -95,7 +89,7 @@ export default function ImportHandPage() {
           <Card className="p-0">
             <div className="border-b border-slate-800 p-3">
               <div
-                className="grid gap-2 md:grid-cols-3"
+                className="grid gap-2 md:grid-cols-2"
                 role="tablist"
                 aria-label="Hand import methods"
               >
@@ -136,13 +130,6 @@ export default function ImportHandPage() {
             </div>
 
             <div className="p-5 md:p-6">
-              {activeMethod === "screenshot" ? (
-                <ScreenshotImporter
-                  fileName={screenshotName}
-                  model={unifiedHand}
-                  onChange={handleScreenshotChange}
-                />
-              ) : null}
               {activeMethod === "paste" ? (
                 <PasteImporter model={unifiedHand} value={pastedHand} onChange={setPastedHand} />
               ) : null}
@@ -160,38 +147,6 @@ export default function ImportHandPage() {
         </div>
       </section>
     </main>
-  );
-}
-
-function ScreenshotImporter({
-  fileName,
-  model,
-  onChange,
-}: {
-  fileName: string;
-  model: UnifiedHandModel;
-  onChange: (event: ChangeEvent<HTMLInputElement>) => void;
-}) {
-  return (
-    <div>
-      <CardTitle>Upload Screenshot</CardTitle>
-      <label className="mt-5 flex min-h-64 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-primary/35 bg-primary/5 px-6 text-center transition hover:border-primary/65 hover:bg-primary/10">
-        <input
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-          onChange={onChange}
-          className="sr-only"
-        />
-        <span className="text-base font-semibold text-slate-50">
-          {fileName || "Drop a hand screenshot here"}
-        </span>
-        <span className="mt-2 max-w-md text-sm leading-6 text-slate-400">
-          Screenshot is the recommended flow because players often have visual hand summaries
-          before they have text exports. OCR can plug into this adapter later.
-        </span>
-      </label>
-      <ImportActions model={model} />
-    </div>
   );
 }
 

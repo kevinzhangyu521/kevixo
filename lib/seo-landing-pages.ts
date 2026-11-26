@@ -121,7 +121,7 @@ export const seoLandingPages = [
       {
         question: "Does Kevixo support screenshot uploads?",
         answer:
-          "Screenshot upload is planned as a future input method. The current review flow focuses on text hand histories and built-in demo hands.",
+          "Kevixo does not currently parse screenshots. Use a text hand history, the manual hand builder, or a built-in demo hand instead.",
       },
       {
         question: "Why does position matter in a hand history?",

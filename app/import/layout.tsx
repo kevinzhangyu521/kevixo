@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 const title = "Import Hand | Kevixo";
 const description =
-  "Import a poker hand with screenshot upload, pasted hand history, or a manual builder.";
+  "Import a poker hand by pasting a text hand history or using the manual hand builder.";
 const siteUrl = "https://www.kevixo.com";
 const pageUrl = `${siteUrl}/import`;
 
