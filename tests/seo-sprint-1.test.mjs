@@ -49,6 +49,8 @@ const existingPrivateLayouts = [
 const importLayout = read("app/import/layout.tsx");
 const importPage = read("app/import/page.tsx");
 const importModel = read("lib/hand-import.ts");
+const analyzerPage = read("app/poker-hand-analyzer/page.tsx");
+const coachPage = read("app/ai-poker-coach/page.tsx");
 
 const commercialPages = [
   "/poker-hand-analyzer",
@@ -164,5 +166,64 @@ assert(
   !importModel.includes('id: "screenshot"'),
   "Import provider configuration should not expose the unsupported screenshot method.",
 );
+
+assert(
+  !blogData.includes("upload or import a complete hand history"),
+  "Poker Analyzer article should not imply file upload support.",
+);
+assertIncludes(
+  blogData,
+  "paste a text hand history or manually enter a hand",
+  "Poker Analyzer article input accuracy",
+);
+
+for (const label of [
+  "Illustrative Example",
+  "Key Lesson",
+  "Biggest Mistake",
+  "Better Decision",
+  "Why",
+  "Evidence",
+  "Next Time Checklist",
+  "Coach Note",
+  "Homework",
+]) {
+  assertIncludes(analyzerPage, label, "Poker Hand Analyzer example");
+}
+assertIncludes(analyzerPage, "A♣ Q♣", "Poker Hand Analyzer example cards");
+assertIncludes(analyzerPage, "Q♦ 8♠ 4♣ 9♠ 2♥", "Poker Hand Analyzer example board");
+assertIncludes(analyzerPage, "not a real user hand or live AI output", "Poker Hand Analyzer disclosure");
+assert(
+  !analyzerPage.includes("Kevixo turns this part of the hand into readable feedback"),
+  "Poker Hand Analyzer should replace repeated generic analysis-area copy.",
+);
+
+for (const label of [
+  "Review",
+  "Save Lesson",
+  "Identify Leaks",
+  "Progress, Daily, and Training",
+]) {
+  assertIncludes(coachPage, label, "AI Poker Coach learning loop");
+}
+assertIncludes(coachPage, "one real hand analysis", "AI Poker Coach guest allowance");
+assertIncludes(coachPage, "10 successful hand analyses per UTC month", "AI Poker Coach Free allowance");
+assertIncludes(coachPage, "$9.99/month", "AI Poker Coach Coach price");
+assertIncludes(coachPage, "no monthly product analysis quota", "AI Poker Coach Coach allowance");
+assertIncludes(coachPage, 'href="/pricing"', "AI Poker Coach pricing link");
+
+assertIncludes(blogData, "Illustrative analyzer example", "Poker Analyzer article example");
+assertIncludes(blogData, "AI analyzer, solver, tracker, and human review", "Poker tool comparison");
+for (const step of [
+  "Situation —",
+  "Preflop —",
+  "Sizing —",
+  "Board Texture —",
+  "Range —",
+  "Key Decision —",
+  "Takeaway —",
+]) {
+  assertIncludes(blogData, step, "Poker hand analysis framework example");
+}
 
 console.log("seo sprint 1 tests passed");

@@ -36,19 +36,24 @@ const coachingAreas = [
 
 const howItWorks = [
   {
-    title: "Import your hand history",
+    title: "Review",
     description:
-      "Start with a complete hand record that includes positions, stacks, board cards, betting actions, and bet sizes.",
+      "Paste a text hand history or enter a hand manually, then review the key decision in a structured coaching report.",
   },
   {
-    title: "AI analyzes important decisions",
+    title: "Save Lesson",
     description:
-      "Kevixo reviews the hand context and identifies the spot where the clearest coaching lesson appears.",
+      "Keep the completed review in your cloud history so the lesson, coach note, and homework are available later.",
   },
   {
-    title: "Receive clear coaching feedback",
+    title: "Identify Leaks",
     description:
-      "Get a structured explanation that helps you understand the decision and create a better study habit.",
+      "Use Leak Tracker to see repeated decision themes across saved reviews instead of treating every hand as isolated.",
+  },
+  {
+    title: "Progress, Daily, and Training",
+    description:
+      "Revisit patterns in Progress, build a regular study habit with Daily, and practice focused spots in Training.",
   },
 ];
 
@@ -257,7 +262,7 @@ export default function AiPokerCoachPage() {
             How Kevixo Coaching Works
           </h2>
         </div>
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
+        <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {howItWorks.map((step, index) => (
             <Card key={step.title} className="p-5 md:p-6">
               <span className="text-sm font-semibold text-primary">Step {index + 1}</span>
@@ -265,6 +270,51 @@ export default function AiPokerCoachPage() {
               <p className="mt-3 text-sm leading-6 text-slate-400">{step.description}</p>
             </Card>
           ))}
+        </div>
+      </section>
+
+      <section className="mx-auto w-full max-w-6xl px-5 py-14 md:py-20">
+        <div className="grid gap-5 lg:grid-cols-[1fr_1.15fr] lg:items-start">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
+              Access and Pricing
+            </p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
+              The same study tools, with different analysis allowances.
+            </h2>
+            <p className="mt-4 text-base leading-7 text-slate-400">
+              Review, saved history, Leak Tracker, Progress, Daily, and Training are not
+              presented as Coach-exclusive features. The plan difference is the monthly
+              product analysis quota.
+            </p>
+            <Link
+              href="/pricing"
+              className="mt-5 inline-flex text-sm font-semibold text-primary hover:text-sky-200"
+            >
+              Compare Free and Coach pricing
+            </Link>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Card className="p-5">
+              <CardTitle>Guest</CardTitle>
+              <p className="mt-3 text-sm leading-6 text-slate-400">
+                Try one real hand analysis without signing up.
+              </p>
+            </Card>
+            <Card className="p-5">
+              <CardTitle>Free</CardTitle>
+              <p className="mt-3 text-sm leading-6 text-slate-400">
+                Get 10 successful hand analyses per UTC month after signing in.
+              </p>
+            </Card>
+            <Card className="p-5">
+              <CardTitle>Coach</CardTitle>
+              <p className="mt-3 text-sm leading-6 text-slate-400">
+                $9.99/month with no monthly product analysis quota. Technical and
+                reasonable-use limits still apply.
+              </p>
+            </Card>
+          </div>
         </div>
       </section>
 

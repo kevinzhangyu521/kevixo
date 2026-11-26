@@ -30,11 +30,26 @@ const howItWorks = [
 ];
 
 const analysisAreas = [
-  "Key decision points",
-  "Bet sizing",
-  "Board texture",
-  "Hand history context",
-  "Decision alternatives",
+  {
+    title: "Key decision points",
+    description: "Surfaces the street where the choice was closest, most expensive, or most useful to study.",
+  },
+  {
+    title: "Bet sizing",
+    description: "Compares the wager with the pot and asks what worse hands call or what better hands fold.",
+  },
+  {
+    title: "Board texture",
+    description: "Explains how each new card changes draws, made hands, and the ranges each player can represent.",
+  },
+  {
+    title: "Hand history context",
+    description: "Uses positions, effective stacks, cards, and the full action sequence instead of judging one isolated click.",
+  },
+  {
+    title: "Decision alternatives",
+    description: "Contrasts checking, betting, calling, raising, or folding and states which assumptions favor each option.",
+  },
 ];
 
 const benefits = [
@@ -221,14 +236,98 @@ export default function PokerHandAnalyzerPage() {
           <div className="mt-5 grid gap-3">
             {analysisAreas.map((area) => (
               <div
-                key={area}
+                key={area.title}
                 className="rounded-xl border border-slate-800 bg-slate-950/62 px-4 py-3"
               >
-                <p className="text-sm font-semibold text-slate-50">{area}</p>
+                <p className="text-sm font-semibold text-slate-50">{area.title}</p>
               </div>
             ))}
           </div>
         </Card>
+      </section>
+
+      <section className="mx-auto w-full max-w-6xl px-5 py-14 md:py-20">
+        <div className="max-w-3xl">
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
+            Illustrative Example
+          </p>
+          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
+            A river call reviewed as a decision, not a result.
+          </h2>
+          <p className="mt-4 text-base leading-7 text-slate-400">
+            This is a simulated educational example, not a real user hand or live AI output.
+            It shows the type of structured feedback Kevixo can produce; actual analysis
+            depends on complete, accurate context and is not guaranteed to be correct.
+          </p>
+        </div>
+
+        <div className="mt-8 grid gap-5 lg:grid-cols-[0.85fr_1.15fr]">
+          <Card className="p-5 md:p-6">
+            <CardTitle>Input and key decision</CardTitle>
+            <dl className="mt-5 space-y-4 text-sm leading-6 text-slate-400">
+              <div>
+                <dt className="font-semibold text-slate-100">Situation</dt>
+                <dd>6-max cash game, 100 big blinds effective. Hero is on the button with A♣ Q♣.</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-slate-100">Action</dt>
+                <dd>
+                  Hero opens to 2.5bb and the big blind calls. On Q♦ 8♠ 4♣, Hero bets
+                  1.8bb into 5.5bb and gets called. The 9♠ turn checks through.
+                </dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-slate-100">River</dt>
+                <dd>
+                  The board is Q♦ 8♠ 4♣ 9♠ 2♥. The big blind bets 8bb into 9.1bb,
+                  and Hero calls with top pair. Should Hero call or fold?
+                </dd>
+              </div>
+            </dl>
+          </Card>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            {[
+              {
+                title: "Key Lesson",
+                text: "A strong one-pair hand can become a bluff-catcher when a large river bet follows a passive turn.",
+              },
+              {
+                title: "Biggest Mistake",
+                text: "Calling because top pair looks strong without first listing credible value hands and natural bluffs.",
+              },
+              {
+                title: "Better Decision",
+                text: "Fold against an unknown or value-heavy opponent; call only with reliable evidence that this line is overbluffed.",
+              },
+              {
+                title: "Why",
+                text: "The large sizing makes the range more polarized, and the answer changes with the opponent's river tendencies.",
+              },
+              {
+                title: "Evidence",
+                text: "Value can include sets and two pair such as Q9 or 98. Missed spade and straight draws exist, but they must actually be bet often enough to support a call.",
+              },
+              {
+                title: "Next Time Checklist",
+                text: "Write down value, write down bluffs, compare the size with the pot, then add opponent-specific evidence.",
+              },
+              {
+                title: "Coach Note",
+                text: "The turn check may invite a river bet, so do not treat this as an automatic fold or an automatic bluff-catch.",
+              },
+              {
+                title: "Homework",
+                text: "Review three large river bets and classify your hand as value, bluff, or bluff-catcher before choosing an action.",
+              },
+            ].map((item) => (
+              <Card key={item.title} className="p-5">
+                <CardTitle>{item.title}</CardTitle>
+                <p className="mt-3 text-sm leading-6 text-slate-400">{item.text}</p>
+              </Card>
+            ))}
+          </div>
+        </div>
       </section>
 
       <section className="mx-auto w-full max-w-6xl px-5 py-14 md:py-20">
@@ -302,12 +401,9 @@ export default function PokerHandAnalyzerPage() {
         </div>
         <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {analysisAreas.map((area) => (
-            <Card key={area} className="p-5 md:p-6">
-              <CardTitle>{area}</CardTitle>
-              <p className="mt-3 text-sm leading-6 text-slate-400">
-                Kevixo turns this part of the hand into readable feedback so players can
-                understand the decision and build a cleaner study note.
-              </p>
+            <Card key={area.title} className="p-5 md:p-6">
+              <CardTitle>{area.title}</CardTitle>
+              <p className="mt-3 text-sm leading-6 text-slate-400">{area.description}</p>
             </Card>
           ))}
         </div>
