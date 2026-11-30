@@ -135,3 +135,9 @@ export function trackImageDownloaded(reviewId?: string) {
     review_id: reviewId,
   });
 }
+
+export function trackProductHuntBadgeClick() {
+  trackEvent("product_hunt_badge_click", {
+    placement: "site_footer",
+  });
+}

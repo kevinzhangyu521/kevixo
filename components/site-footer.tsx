@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ProductHuntBadge } from "@/components/product-hunt-badge";
+import { isProductHuntBadgeVisible } from "@/lib/product-hunt";
 
 const productLinks = [
   {
@@ -60,6 +62,8 @@ const companyLinks = [
 ];
 
 export function SiteFooter() {
+  const showProductHuntBadge = isProductHuntBadgeVisible();
+
   return (
     <footer className="border-t border-slate-900 px-5 py-12">
       <div className="mx-auto grid w-full max-w-6xl gap-10 lg:grid-cols-[1.1fr_2fr]">
@@ -69,6 +73,7 @@ export function SiteFooter() {
             Every Hand Makes You Better. Review decisions, study hands, and build better
             poker learning habits.
           </p>
+          {showProductHuntBadge ? <ProductHuntBadge /> : null}
         </div>
 
         <nav
