@@ -3,49 +3,20 @@ import { ProductHuntBadge } from "@/components/product-hunt-badge";
 import { isProductHuntBadgeVisible } from "@/lib/product-hunt";
 
 const productLinks = [
-  {
-    label: "Analyzer",
-    href: "/review",
-    description: "Review a hand and get a clear coaching report.",
-  },
-  {
-    label: "Pricing",
-    href: "/pricing",
-    description: "See current plan availability and the tools available today.",
-  },
-  {
-    label: "Poker Hand Analyzer",
-    href: "/poker-hand-analyzer",
-    description: "Study key decisions with structured AI explanations.",
-  },
-  {
-    label: "AI Poker Coach",
-    href: "/ai-poker-coach",
-    description: "Build a repeatable learning routine around reviewed hands.",
-  },
-  {
-    label: "Poker Review Tool",
-    href: "/poker-review-tool",
-    description: "Turn one uncertain spot into a practical next step.",
-  },
-  {
-    label: "Hand History Review",
-    href: "/hand-history-review",
-    description: "Learn from complete hand histories with clearer context.",
-  },
-  {
-    label: "GTO Poker Coach",
-    href: "/gto-poker-coach",
-    description: "Connect range thinking to decisions you can practice.",
-  },
-  {
-    label: "Poker Leak Finder",
-    href: "/poker-leak-finder",
-    description: "Spot repeated mistakes and create focused homework.",
-  },
+  { label: "Analyzer", href: "/review" },
+  { label: "Pricing", href: "/pricing" },
+  { label: "Poker Hand Analyzer", href: "/poker-hand-analyzer" },
+  { label: "AI Poker Coach", href: "/ai-poker-coach" },
 ];
 
-const learnLinks = [
+const pokerToolLinks = [
+  { label: "Poker Review Tool", href: "/poker-review-tool" },
+  { label: "Hand History Review", href: "/hand-history-review" },
+  { label: "GTO Poker Coach", href: "/gto-poker-coach" },
+  { label: "Poker Leak Finder", href: "/poker-leak-finder" },
+];
+
+const resourceLinks = [
   { label: "Blog", href: "/blog" },
   { label: "Hand Review Guide", href: "/blog/how-to-review-poker-hands" },
   { label: "Hand History Guide", href: "/blog/poker-hand-history-guide" },
@@ -55,35 +26,44 @@ const learnLinks = [
 
 const companyLinks = [
   { label: "About", href: "/about" },
+  { label: "Contact", href: "mailto:support@kevixo.com" },
   { label: "Privacy", href: "/privacy" },
   { label: "Terms", href: "/terms" },
   { label: "Refund Policy", href: "/refund-policy" },
-  { label: "Contact", href: "mailto:support@kevixo.com" },
 ];
 
 export function SiteFooter() {
   const showProductHuntBadge = isProductHuntBadgeVisible();
 
   return (
-    <footer className="border-t border-slate-900 px-5 py-12">
-      <div className="mx-auto grid w-full max-w-6xl gap-10 lg:grid-cols-[1.1fr_2fr]">
-        <div>
-          <p className="text-sm font-semibold text-slate-100">Kevixo</p>
-          <p className="mt-3 max-w-sm text-sm leading-6 text-slate-500">
-            Every Hand Makes You Better. Review decisions, study hands, and build better
-            poker learning habits.
-          </p>
-          {showProductHuntBadge ? <ProductHuntBadge /> : null}
+    <footer className="border-t border-slate-800/80 bg-slate-950/35 px-5 py-10 sm:px-6 sm:py-12">
+      <div className="mx-auto w-full max-w-7xl">
+        <div className="grid items-start gap-10 xl:grid-cols-[minmax(220px,1.25fr)_minmax(0,3.75fr)] xl:gap-12">
+          <div className="max-w-sm">
+            <p className="text-base font-semibold text-slate-100">Kevixo</p>
+            <p className="mt-3 max-w-xs text-sm leading-6 text-slate-300">
+              Every Hand Makes You Better. Review decisions, study hands, and build better
+              poker learning habits.
+            </p>
+            {showProductHuntBadge ? <ProductHuntBadge /> : null}
+          </div>
+
+          <nav
+            className="grid min-w-0 grid-cols-1 gap-x-8 gap-y-10 min-[360px]:grid-cols-2 lg:grid-cols-4"
+            aria-label="Footer navigation"
+          >
+            <FooterLinkGroup title="Product" links={productLinks} />
+            <FooterLinkGroup title="Poker Tools" links={pokerToolLinks} />
+            <FooterLinkGroup title="Resources" links={resourceLinks} />
+            <FooterLinkGroup title="Company & Legal" links={companyLinks} />
+          </nav>
         </div>
 
-        <nav
-          className="grid gap-8 sm:grid-cols-3"
-          aria-label="Footer navigation"
-        >
-          <FooterLinkGroup title="Product" links={productLinks} showDescriptions />
-          <FooterLinkGroup title="Learn" links={learnLinks} />
-          <FooterLinkGroup title="Company & Legal" links={companyLinks} />
-        </nav>
+        <div className="mt-10 border-t border-slate-800/80 pt-6">
+          <p className="text-sm leading-6 text-slate-400">
+            © 2026 Kevixo. All rights reserved.
+          </p>
+        </div>
       </div>
     </footer>
   );
@@ -91,33 +71,24 @@ export function SiteFooter() {
 
 function FooterLinkGroup({
   links,
-  showDescriptions = false,
   title,
 }: {
-  links: Array<{ label: string; href: string; description?: string }>;
-  showDescriptions?: boolean;
+  links: Array<{ label: string; href: string }>;
   title: string;
 }) {
   return (
-    <div>
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+    <div className="min-w-0">
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
         {title}
       </p>
-      <div className="mt-4 grid gap-3">
+      <div className="mt-3 grid gap-1">
         {links.map((link) => (
           <Link
             key={link.href}
             href={link.href}
-            className="group rounded-xl border border-transparent px-3 py-2 transition duration-200 hover:border-slate-800 hover:bg-slate-950/38"
+            className="inline-flex min-h-11 items-center py-2 text-sm font-medium leading-5 text-slate-300 transition-colors hover:text-white focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-400"
           >
-            <span className="block text-sm font-medium text-slate-400 transition group-hover:text-slate-100">
-              {link.label}
-            </span>
-            {showDescriptions && link.description ? (
-              <span className="mt-1 block text-xs leading-5 text-slate-600">
-                {link.description}
-              </span>
-            ) : null}
+            {link.label}
           </Link>
         ))}
       </div>
