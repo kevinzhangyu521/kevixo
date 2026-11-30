@@ -8,6 +8,8 @@ import {
   type AnalysisQuotaStore,
   type AnalysisQuotaStatus,
 } from "../lib/analysis-quota";
+import { demoHands } from "../lib/demo-hands";
+import { analyzeHandHistory } from "../services/ai";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -160,6 +162,47 @@ async function testFailureReleaseAndPersistenceFailureSemantics() {
   assert(requests.get(succeeded.requestId)?.status === "succeeded", "Expected report success to count even if later Review persistence fails.");
 }
 
+async function testUnavailableAiReleasesEveryEntitlementReservation() {
+  const originalApiKey = process.env.OPENAI_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  try {
+    for (const subject of [
+      { id: "anonymous-subject", isCoach: false, label: "Guest" },
+      { id: "free-user", isCoach: false, label: "Free" },
+      { id: "coach-user", isCoach: true, label: "Coach" },
+    ]) {
+      const { store, requests } = createStore();
+      const requestId = `unavailable-${subject.id}`;
+      const fingerprint = `fingerprint-${subject.id}`;
+      const reservation = await beginAnalysisQuota({
+        quotaSubjectId: subject.id,
+        requestId,
+        fingerprint,
+        isCoach: subject.isCoach,
+        isDemo: false,
+        isFollowUp: false,
+      }, store);
+      assert(reservation.kind === "reserved", `Expected ${subject.label} to reserve before analysis.`);
+
+      const result = await analyzeHandHistory(demoHands[2].hand);
+      let reviewSaved = false;
+      if (result.ok) {
+        await confirmAnalysisQuota(requestId, fingerprint, result.report.reviewId, result, store);
+        reviewSaved = true;
+      } else {
+        await releaseAnalysisQuota(requestId, fingerprint, store);
+      }
+
+      assert(requests.get(requestId)?.status === "failed", `Expected ${subject.label} reservation to be released.`);
+      assert(!reviewSaved, `Expected no false ${subject.label} Review persistence.`);
+      assert(requests.get(requestId)?.result === undefined, `Expected no confirmed ${subject.label} result.`);
+    }
+  } finally {
+    if (originalApiKey === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = originalApiKey;
+  }
+}
+
 async function testUtcMonthSwitchAndExpiredReservationRelease() {
   let current = new Date("2026-11-30T23:59:59.000Z");
   const { store, requests } = createStore(1, () => current);
@@ -245,6 +288,7 @@ async function run() {
   await testConcurrentReservationsCannotExceedLimit();
   await testDuplicateRequestDoesNotConsumeTwice();
   await testFailureReleaseAndPersistenceFailureSemantics();
+  await testUnavailableAiReleasesEveryEntitlementReservation();
   await testUtcMonthSwitchAndExpiredReservationRelease();
   await testOnlyQuotaExceededIsReportedAsExhausted();
   testQuotaFeatureFlagDefaultsClosed();

@@ -212,6 +212,27 @@ export function getInvalidDemoHands(hands: DemoHand[] = demoHands) {
     .map((demo) => demo.id);
 }
 
+export function getDemoHandSummary(demo: DemoHand) {
+  const holeCards = demo.hand.match(/Dealt to Hero \[([^\]]+)\]/i)?.[1] ?? "";
+  const flop = demo.hand.match(/\*\*\* FLOP \*\*\* \[([^\]]+)\]/i)?.[1] ?? "";
+  const turn = demo.hand.match(/\*\*\* TURN \*\*\* \[[^\]]+\] \[([^\]]+)\]/i)?.[1] ?? "";
+  const river = demo.hand.match(/\*\*\* RIVER \*\*\* \[[^\]]+\] \[([^\]]+)\]/i)?.[1] ?? "";
+
+  return {
+    heroCards: formatCards(holeCards),
+    board: formatCards([flop, turn, river].filter(Boolean).join(" ")),
+  };
+}
+
+function formatCards(cards: string) {
+  const suits: Record<string, string> = { c: "♣", d: "♦", h: "♥", s: "♠" };
+  return cards
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((card) => `${card[0]}${suits[card[1]?.toLowerCase()] ?? card.slice(1)}`)
+    .join(" ");
+}
+
 function hasCompleteDemoRequirements(handHistory: string) {
   const text = handHistory.toLowerCase();
   const hasSeats = (handHistory.match(/^Seat \d+:/gm) ?? []).length >= 2;

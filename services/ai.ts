@@ -24,11 +24,47 @@ export type CoachingReport = {
 
 export type AnalyzeResult =
   | { ok: true; report: CoachingReport }
-  | { ok: false; error: string };
+  | {
+      ok: false;
+      error: string;
+      code: "invalid_input" | "analysis_unavailable";
+    };
 
 export type FollowUpResult =
   | { ok: true; answer: string }
   | { ok: false; error: string };
+
+export const demoReportPreview = {
+  keyLesson:
+    "Do not bluff-catch rivers on hand strength alone. Count villain's believable bluffs before you put in the call.",
+  biggestMistake:
+    "You called the large river bet without proving villain had enough missed draws or worse value hands.",
+  betterDecision:
+    "Check river, face the polar bet, and fold unless you can name enough natural bluffs.",
+  why:
+    "By the river, villain's range is weighted toward strong value. Your hand beats some pairs, but it does not perform well against the hands that choose this size.",
+  evidence:
+    "Villain called flop and turn, then used a large river sizing after the board did not complete many obvious missed draws.",
+  nextTimeChecklist: [
+    "Name villain's value hands before calling.",
+    "List at least three natural bluffs.",
+    "Fold if the bluff list is too short.",
+  ],
+  coachNote:
+    "You were not far off. The discipline is pausing before the river call and making villain show enough bluffs on paper first.",
+  homework:
+    "Take 5 minutes to review three river calls and write the value hands and bluff hands before seeing the result.",
+  leak: "River overcalling",
+  grade: "B-",
+  followUpSuggestions: [
+    "What bluffs can villain have here?",
+    "How do I know when to fold top pair?",
+    "What should I practice next?",
+  ],
+} satisfies Omit<CoachingReport, "reviewId" | "confidence" | "difficulty">;
+
+export const analysisUnavailableMessage =
+  "Poker hand analysis is temporarily unavailable. Please try again later. Your analysis allowance has not been used.";
 
 const reportSchema = {
   name: "kevixo_hand_review_v2",
@@ -79,15 +115,20 @@ export async function analyzeHandHistory(handHistory: string): Promise<AnalyzeRe
   if (!looksLikeHandHistory(handHistory)) {
     return {
       ok: false,
+      code: "invalid_input",
       error:
         "A few hand details are missing before Kevixo can review this hand. Paste the full hand including seats, hole cards, streets, and actions.",
     };
   }
 
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = process.env.OPENAI_API_KEY?.trim();
 
   if (!apiKey) {
-    return { ok: true, report: getMockReport(handHistory) };
+    return {
+      ok: false,
+      code: "analysis_unavailable",
+      error: analysisUnavailableMessage,
+    };
   }
 
   try {
@@ -121,8 +162,8 @@ export async function analyzeHandHistory(handHistory: string): Promise<AnalyzeRe
     if (!response.ok) {
       return {
         ok: false,
-        error:
-          "Kevixo could not reach the coaching engine right now. Please try again in a moment.",
+        code: "analysis_unavailable",
+        error: analysisUnavailableMessage,
       };
     }
 
@@ -142,8 +183,8 @@ export async function analyzeHandHistory(handHistory: string): Promise<AnalyzeRe
     if (!outputText) {
       return {
         ok: false,
-        error:
-          "Kevixo could not read the coaching response. Please try again with a complete hand history.",
+        code: "analysis_unavailable",
+        error: analysisUnavailableMessage,
       };
     }
 
@@ -151,8 +192,8 @@ export async function analyzeHandHistory(handHistory: string): Promise<AnalyzeRe
   } catch {
     return {
       ok: false,
-      error:
-        "The analysis timed out or the network dropped. Please try again with the same hand history.",
+      code: "analysis_unavailable",
+      error: analysisUnavailableMessage,
     };
   }
 }
@@ -271,42 +312,6 @@ function normalizeReport(value: Partial<CoachingReport>): CoachingReport {
           "How do I know when to fold top pair?",
           "What should I practice next?",
         ],
-  };
-}
-
-function getMockReport(handHistory: string): CoachingReport {
-  const hasRiver = handHistory.toLowerCase().includes("river");
-
-  return {
-    reviewId: crypto.randomUUID(),
-    keyLesson:
-      "Do not bluff-catch rivers on hand strength alone. Count villain's believable bluffs before you put in the call.",
-    biggestMistake:
-      "You called the large river bet without proving villain had enough missed draws or worse value hands.",
-    betterDecision:
-      "Check river, face the polar bet, and fold unless you can name enough natural bluffs.",
-    why:
-      "By the river, villain's range is weighted toward strong value. Your hand beats some pairs, but it does not perform well against the hands that choose this size.",
-    evidence:
-      "Villain called flop and turn, then used a large river sizing after the board did not complete many obvious missed draws.",
-    nextTimeChecklist: [
-      "Name villain's value hands before calling.",
-      "List at least three natural bluffs.",
-      "Fold if the bluff list is too short.",
-    ],
-    coachNote:
-      "You were not far off. The discipline is pausing before the river call and making villain show enough bluffs on paper first.",
-    homework:
-      "Take 5 minutes to review three river calls and write the value hands and bluff hands before seeing the result.",
-    leak: "River overcalling",
-    grade: "B-",
-    confidence: hasRiver ? 92 : 78,
-    difficulty: hasRiver ? 4 : 3,
-    followUpSuggestions: [
-      "What bluffs can villain have here?",
-      "How do I know when to fold top pair?",
-      "What should I practice next?",
-    ],
   };
 }
 

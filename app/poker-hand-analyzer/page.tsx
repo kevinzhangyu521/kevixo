@@ -4,12 +4,25 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
+import { demoHands, getDemoHandSummary } from "@/lib/demo-hands";
+import { demoReportPreview } from "@/services/ai";
 
 const siteUrl = "https://www.kevixo.com";
 const pageUrl = `${siteUrl}/poker-hand-analyzer`;
 const title = "Poker Hand Analyzer - AI Poker Hand Analysis Tool | Kevixo";
 const description =
   "Analyze poker hands with AI-powered explanations. Review decisions, understand mistakes, and improve your poker study process with Kevixo.";
+const featuredDemo = demoHands[0];
+const featuredDemoSummary = getDemoHandSummary(featuredDemo);
+
+const productBoundaries = [
+  "Paste a text-based poker hand history.",
+  "Enter a poker hand manually.",
+  "Explore a built-in demo.",
+  "Designed for post-session poker hand review.",
+  "AI coaching feedback, not a GTO solver.",
+  "Screenshot OCR is not currently supported.",
+];
 
 const howItWorks = [
   {
@@ -116,8 +129,8 @@ const faqs = [
 const internalLinks = [
   {
     href: "/blog/poker-analyzer",
-    label: "Poker Analyzer Guide",
-    description: "Learn how AI review tools support poker study.",
+    label: "Poker Hand Analysis Method",
+    description: "Learn a practical process for reviewing decisions after a session.",
   },
   {
     href: "/blog/how-to-review-poker-hands",
@@ -249,6 +262,69 @@ export default function PokerHandAnalyzerPage() {
       <section className="mx-auto w-full max-w-6xl px-5 py-14 md:py-20">
         <div className="max-w-3xl">
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
+            Built-in Demo
+          </p>
+          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
+            See What a Kevixo Hand Analysis Looks Like
+          </h2>
+          <p className="mt-4 text-base leading-7 text-slate-400">
+            {`This preview uses Kevixo's existing ${featuredDemo.title} demo hand and a static structured report preview.`}{" "}
+            It is a product demo, not a customer hand. Live AI wording can vary with the
+            complete hand context.
+          </p>
+        </div>
+
+        <div className="mt-8 grid gap-5 lg:grid-cols-[0.82fr_1.18fr]">
+          <Card className="p-5 md:p-6">
+            <CardTitle>Demo hand summary</CardTitle>
+            <dl className="mt-5 grid gap-4 text-sm leading-6 text-slate-400 sm:grid-cols-2 lg:grid-cols-1">
+              <div>
+                <dt className="font-semibold text-slate-100">Spot</dt>
+                <dd>{featuredDemo.spot} · {featuredDemo.detail}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-slate-100">Hero</dt>
+                <dd>{featuredDemoSummary.heroCards}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-slate-100">Board</dt>
+                <dd>{featuredDemoSummary.board}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-slate-100">Decision</dt>
+                <dd>Hero faces a $16 polar river bet after betting the flop and turn.</dd>
+              </div>
+            </dl>
+          </Card>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            {[
+              { title: "Key Lesson", text: demoReportPreview.keyLesson },
+              { title: "Biggest Mistake", text: demoReportPreview.biggestMistake },
+              { title: "Better Decision", text: demoReportPreview.betterDecision },
+              { title: "Why", text: demoReportPreview.why },
+            ].map((item) => (
+              <Card key={item.title} className="p-5">
+                <CardTitle>{item.title}</CardTitle>
+                <p className="mt-3 text-sm leading-6 text-slate-400">{item.text}</p>
+              </Card>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+          <Button asChild className="min-h-12">
+            <Link href="/review#demo-hands">Try the Demo</Link>
+          </Button>
+          <Button asChild variant="secondary" className="min-h-12">
+            <Link href="/review#hand-history">Analyze Your Hand</Link>
+          </Button>
+        </div>
+      </section>
+
+      <section className="mx-auto w-full max-w-6xl px-5 py-14 md:py-20">
+        <div className="max-w-3xl">
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
             Illustrative Example
           </p>
           <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
@@ -327,6 +403,24 @@ export default function PokerHandAnalyzerPage() {
               </Card>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="mx-auto w-full max-w-6xl px-5 py-14 md:py-20">
+        <div className="max-w-3xl">
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
+            Inputs and Limits
+          </p>
+          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
+            What you can review with Kevixo
+          </h2>
+        </div>
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {productBoundaries.map((statement) => (
+            <Card key={statement} className="p-5">
+              <p className="text-sm leading-6 text-slate-300">{statement}</p>
+            </Card>
+          ))}
         </div>
       </section>
 

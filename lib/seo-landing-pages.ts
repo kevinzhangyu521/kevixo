@@ -39,7 +39,7 @@ export const seoLandingPages = [
     category: "Hand History Study",
     heroTitle: "Turn a poker hand history into a coaching session.",
     heroDescription:
-      "Kevixo helps you review hand histories with structured AI feedback, so every saved hand becomes a clearer lesson.",
+      "Paste a text-based poker hand history. Enter a poker hand manually. Explore a built-in demo. Kevixo turns completed hands into structured coaching feedback.",
     whyTitle: "Why hand history review matters",
     whyParagraphs: [
       "A hand history is more than a record of who won the pot. It is the most reliable way to study a poker decision after the session ends. Memory often removes the details that matter: the exact stack depth, the preflop action, the size of a turn bet, or which player had position. A full hand history keeps those details intact so the review can be honest.",
@@ -51,7 +51,7 @@ export const seoLandingPages = [
       {
         title: "Collect the full hand",
         description:
-          "Use a hand history with seats, stacks, blinds, hole cards, streets, actions, bet sizes, and final action.",
+          "Designed for post-session poker hand review. Use a hand history with seats, stacks, blinds, hole cards, streets, actions, bet sizes, and final action.",
       },
       {
         title: "Let Kevixo structure the review",
@@ -67,6 +67,7 @@ export const seoLandingPages = [
     studyNotes: {
       title: "How to prepare a hand history for a better review",
       paragraphs: [
+        "AI coaching feedback, not a GTO solver. Kevixo explains decisions from the context you provide, but it does not calculate equilibrium frequencies or guarantee that every recommendation is correct.",
         "A good hand history review starts with clean input. Before submitting a hand, check that the important facts are included. The review needs to know who posted the blinds, how deep the stacks were, what Hero held, which players entered preflop, what the board cards were, and how large each bet was. If one of those details is missing, the coach has to infer too much, and the lesson becomes less precise.",
         "It is also helpful to choose hands that contain a real decision. A cooler can be emotionally memorable but strategically simple. A small pot with an uncertain turn check may teach more than a huge all-in where both ranges were forced. Kevixo is strongest when the hand has a meaningful choice, such as whether to continuation bet, whether to barrel a draw, whether to value bet thinly, or whether to bluff-catch a large river bet.",
         "When you study the output, compare the report to your in-game thought process. Did you think about the same range? Did you notice the same blocker? Did you understand the bet size as a fraction of the pot? This comparison is where learning happens. The goal is not only to know the better line after the hand. The goal is to recognize the same pattern while playing.",
@@ -121,7 +122,7 @@ export const seoLandingPages = [
       {
         question: "Does Kevixo support screenshot uploads?",
         answer:
-          "Kevixo does not currently parse screenshots. Use a text hand history, the manual hand builder, or a built-in demo hand instead.",
+          "Screenshot OCR is not currently supported. Use a text hand history, the manual hand builder, or a built-in demo hand instead.",
       },
       {
         question: "Why does position matter in a hand history?",

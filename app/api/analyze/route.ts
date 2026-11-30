@@ -172,7 +172,11 @@ export async function POST(request: Request) {
 
   if (!result.ok) {
     if (quota) await safelyReleaseQuota(quota, userId);
-    return jsonWithAnonymousCookie({ error: result.error }, 422, anonymousSetCookie);
+    return jsonWithAnonymousCookie(
+      { error: result.error, code: result.code },
+      result.code === "analysis_unavailable" ? 503 : 422,
+      anonymousSetCookie,
+    );
   }
 
   if (quota) {

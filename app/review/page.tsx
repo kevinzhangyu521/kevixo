@@ -395,10 +395,14 @@ export default function ReviewPage() {
             AI Hand Review
           </p>
           <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-50 md:text-5xl">
-            Analyze Your Poker Hand
+            Free AI Poker Hand Analyzer
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-base leading-7 text-slate-400">
-            Try a built-in demo hand, or paste your own complete hand history.
+            One free hand analysis without signing up. Try a built-in demo, paste a
+            text-based hand history, or enter the hand manually.
+          </p>
+          <p className="mx-auto mt-2 max-w-3xl text-sm leading-6 text-slate-500">
+            Free accounts receive 10 successful analyses per UTC calendar month. Coach subscription: $9.99/month, with no monthly analysis quota.
           </p>
         </div>
 
@@ -406,7 +410,7 @@ export default function ReviewPage() {
 
         <Card className="mt-7 p-5 md:p-6">
           <form onSubmit={handleAnalyze}>
-            <div className="mb-6">
+            <div id="demo-hands" className="mb-6 scroll-mt-24">
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <CardTitle>Try Demo Hand</CardTitle>
@@ -453,9 +457,9 @@ export default function ReviewPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-4">
+            <div id="hand-history" className="flex scroll-mt-24 items-center justify-between gap-4">
               <div>
-                <label htmlFor="hand-history" className="text-sm font-medium text-slate-200">
+                <label htmlFor="hand-history-input" className="text-sm font-medium text-slate-200">
                   Paste your hand history
                 </label>
                 <p className="mt-1 text-xs text-slate-500">
@@ -479,7 +483,7 @@ export default function ReviewPage() {
             </div>
 
             <Textarea
-              id="hand-history"
+              id="hand-history-input"
               value={handHistory}
               onChange={(event) => {
                 setSelectedDemoId("");

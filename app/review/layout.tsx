@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
 const siteUrl = "https://www.kevixo.com";
-const title = "Kevixo Hand Review | AI Poker Coaching";
+const title = "Free AI Poker Hand Analyzer | Kevixo";
 const description =
-  "Try a demo poker hand or paste your own hand history to get a practical Kevixo coaching review.";
+  "Analyze one poker hand for free with no sign-up required. Paste a hand history or enter a hand manually to get structured AI coaching feedback from Kevixo.";
 
 export const metadata: Metadata = {
   title,

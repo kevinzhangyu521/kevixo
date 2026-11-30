@@ -51,6 +51,9 @@ const importPage = read("app/import/page.tsx");
 const importModel = read("lib/hand-import.ts");
 const analyzerPage = read("app/poker-hand-analyzer/page.tsx");
 const coachPage = read("app/ai-poker-coach/page.tsx");
+const reviewLayout = read("app/review/layout.tsx");
+const reviewPage = read("app/review/page.tsx");
+const aiService = read("services/ai.ts");
 
 const commercialPages = [
   "/poker-hand-analyzer",
@@ -211,6 +214,56 @@ assertIncludes(coachPage, "10 successful hand analyses per UTC month", "AI Poker
 assertIncludes(coachPage, "$9.99/month", "AI Poker Coach Coach price");
 assertIncludes(coachPage, "no monthly product analysis quota", "AI Poker Coach Coach allowance");
 assertIncludes(coachPage, 'href="/pricing"', "AI Poker Coach pricing link");
+
+assertIncludes(reviewLayout, "Free AI Poker Hand Analyzer | Kevixo", "Review metadata title");
+assertIncludes(
+  reviewLayout,
+  "Analyze one poker hand for free with no sign-up required.",
+  "Review metadata description",
+);
+assertIncludes(reviewPage, "Free AI Poker Hand Analyzer", "Review H1");
+assertIncludes(reviewPage, "One free hand analysis without signing up.", "Review guest allowance");
+assertIncludes(
+  reviewPage,
+  "Free accounts receive 10 successful analyses per UTC calendar month.",
+  "Review Free allowance",
+);
+assertIncludes(
+  reviewPage,
+  "Coach subscription: $9.99/month, with no monthly analysis quota.",
+  "Review Coach allowance",
+);
+
+assertIncludes(analyzerPage, "See What a Kevixo Hand Analysis Looks Like", "Analyzer demo proof");
+assertIncludes(analyzerPage, 'demoHands[0]', "Analyzer shared demo input");
+assertIncludes(analyzerPage, "demoReportPreview", "Analyzer shared demo output");
+assertIncludes(analyzerPage, "Built-in Demo", "Analyzer demo disclosure");
+assertIncludes(analyzerPage, 'href="/review#demo-hands"', "Analyzer demo CTA");
+assertIncludes(analyzerPage, 'href="/review#hand-history"', "Analyzer hand analysis CTA");
+for (const label of ["Key Lesson", "Biggest Mistake", "Better Decision", "Why"]) {
+  assertIncludes(analyzerPage, label, "Analyzer real demo output");
+}
+assertIncludes(aiService, "export const demoReportPreview", "Shared demo report source");
+assert(
+  !aiService.includes("getMockReport("),
+  "Real analysis should never fall back to the static demo report.",
+);
+assert(
+  !analyzerPage.includes("analyzeHandHistory("),
+  "Static Analyzer product proof should not invoke AI analysis.",
+);
+
+for (const statement of [
+  "Paste a text-based poker hand history.",
+  "Enter a poker hand manually.",
+  "Explore a built-in demo.",
+  "Designed for post-session poker hand review.",
+  "AI coaching feedback, not a GTO solver.",
+  "Screenshot OCR is not currently supported.",
+]) {
+  assertIncludes(analyzerPage, statement, "Analyzer product boundary");
+  assertIncludes(seoLandingData, statement, "Hand History Review product boundary");
+}
 
 assertIncludes(blogData, "Illustrative analyzer example", "Poker Analyzer article example");
 assertIncludes(blogData, "AI analyzer, solver, tracker, and human review", "Poker tool comparison");
