@@ -28,6 +28,16 @@ export type VerifiedPaddleSubscription = {
   scheduledChange: Record<string, unknown> | null;
 };
 
+export type VerifiedPaddlePurchase = {
+  clientId: string;
+  currency: string;
+  internalTraffic: boolean;
+  sessionId?: string;
+  transactionId: string;
+  userId: string;
+  value: number;
+};
+
 export function getPaddleSubscriptionAccess(status: string) {
   return status === "active" || status === "trialing";
 }
@@ -48,6 +58,10 @@ export function getPaddleFunnelEventType(eventType: string) {
   if (eventType === "subscription.canceled") {
     return "subscription_canceled" as const;
   }
+}
+
+export function shouldRetryPaddlePurchaseMeasurement(eventType: string, status: string) {
+  return eventType === "transaction.completed" && (status === "pending" || status === "failed");
 }
 
 export function getVerifiedPaddleSubscription(
@@ -81,6 +95,49 @@ export function getVerifiedPaddleSubscription(
     transactionId: readString(event.data.transaction_id),
     nextBilledAt: readString(event.data.next_billed_at),
     scheduledChange: readRecord(event.data.scheduled_change),
+  };
+}
+
+export function getVerifiedPaddlePurchase(
+  event: PaddleWebhookEvent,
+  secret: string,
+  expectedPriceId: string,
+): VerifiedPaddlePurchase | null {
+  if (event.event_type !== "transaction.completed" || !hasPaddlePrice(event.data.items, expectedPriceId)) {
+    return null;
+  }
+
+  const customData = readRecord(event.data.custom_data);
+  const userId = readString(customData?.kevixo_user_id);
+  const binding = readString(customData?.kevixo_checkout_binding);
+  const clientId = readString(customData?.kevixo_ga_client_id);
+  const sessionId = readString(customData?.kevixo_ga_session_id);
+  const transactionId = readString(event.data.id);
+  const currency = readString(event.data.currency_code);
+  const totals = readRecord(readRecord(event.data.details)?.totals);
+  const subtotal = readString(totals?.subtotal);
+
+  if (
+    !userId ||
+    !verifyCheckoutBinding(binding, userId, secret) ||
+    !clientId ||
+    !/^\d+\.\d+$/.test(clientId) ||
+    !transactionId ||
+    !currency ||
+    !subtotal ||
+    !/^\d+$/.test(subtotal)
+  ) {
+    return null;
+  }
+
+  return {
+    clientId,
+    currency,
+    internalTraffic: customData?.kevixo_traffic_type === "internal",
+    ...(sessionId && /^\d+$/.test(sessionId) ? { sessionId } : {}),
+    transactionId,
+    userId,
+    value: Number(subtotal) / 100,
   };
 }
 

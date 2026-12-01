@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { GoogleAnalytics } from "@next/third-parties/google";
-import { AnalyticsScripts, GoogleAnalyticsBootstrap } from "@/components/google-analytics";
-import { GA_MEASUREMENT_ID } from "@/lib/analytics";
+import { AnalyticsScripts } from "@/components/google-analytics";
 import "./globals.css";
 
 const siteUrl = "https://www.kevixo.com";
@@ -104,11 +102,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
         <AnalyticsScripts />
-        <GoogleAnalyticsBootstrap />
         {children}
-        {process.env.NODE_ENV === "production" ? (
-          <GoogleAnalytics gaId={GA_MEASUREMENT_ID} />
-        ) : null}
       </body>
     </html>
   );

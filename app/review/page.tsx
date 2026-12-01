@@ -36,6 +36,7 @@ import { getAuthHeaders } from "@/lib/auth-client";
 import { parseHandHistory } from "@/lib/hand-history/parser";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import type { CoachingReport } from "@/services/ai";
+import { getAnalysisSource, shouldTrackReviewCompletionInStorage } from "@/lib/analytics-context";
 
 const loadingSteps = [
   "Reading hand history",
@@ -225,8 +226,9 @@ export default function ReviewPage() {
     setIsSaveEmailSent(false);
     setIsGuestSignupNoticeDismissed(false);
     setReviewLookupMessage("");
-    trackAnalyze();
-    trackFunnelEvent("review_started");
+    const analysisSource = getAnalysisSource(selectedDemoId);
+    trackAnalyze(analysisSource);
+    trackFunnelEvent("review_started", { analysis_source: analysisSource });
     void saveGrowthEvent("review_started");
 
     const requestHand = parsedHand.normalizedText || trimmedHand;
@@ -265,10 +267,15 @@ export default function ReviewPage() {
         handHistory,
         report: payload.report,
       });
-      trackReviewCompleted(payload.report);
-      trackFunnelEvent("analyze_succeeded");
-      void saveGrowthEvent("review_completed", payload.report.reviewId);
-      void saveGrowthEvent("analyze_succeeded", payload.report.reviewId);
+      if (shouldTrackReviewCompletionInStorage(window.localStorage, payload.report.reviewId)) {
+        trackReviewCompleted(payload.report, analysisSource);
+        trackFunnelEvent("analyze_succeeded", {
+          analysis_id: payload.report.reviewId,
+          analysis_source: analysisSource,
+        });
+        void saveGrowthEvent("review_completed", payload.report.reviewId);
+        void saveGrowthEvent("analyze_succeeded", payload.report.reviewId);
+      }
       const nextMemoryReviews = saveReviewToMemory(
         createPlayerMemory(window.localStorage),
         buildMemoryEntry(payload.report, selectedDemoId !== ""),
@@ -276,7 +283,7 @@ export default function ReviewPage() {
       setMemoryReviews(nextMemoryReviews);
       analysisRequestRef.current = null;
     } catch (caughtError) {
-      trackFunnelEvent("analyze_failed");
+      trackFunnelEvent("analyze_failed", { analysis_source: analysisSource });
       void saveGrowthEvent("analyze_failed");
       setError(
         caughtError instanceof Error

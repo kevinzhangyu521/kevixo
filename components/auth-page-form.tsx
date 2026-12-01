@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ensureUserProfile } from "@/lib/profile-client";
-import { trackFunnelEvent } from "@/lib/analytics";
+import { trackFunnelEvent, trackSignUp } from "@/lib/analytics";
 import { saveGrowthEvent } from "@/lib/growth-client";
 import {
   getSupabaseClient,
@@ -138,7 +138,7 @@ export function AuthPageForm({ mode }: AuthPageFormProps) {
           throw error;
         }
 
-        trackFunnelEvent("signup_succeeded");
+        trackSignUp();
         void saveGrowthEvent("signup_succeeded");
 
         if (data.session) {

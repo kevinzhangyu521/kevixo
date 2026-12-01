@@ -1,22 +1,29 @@
-import { sendGAEvent } from "@next/third-parties/google";
 import type { GrowthEventType } from "@/lib/funnel-events";
+import {
+  buildAnalyticsEventParams,
+  getClarityTrafficType,
+  getAnalyticsContextFromCookieHeader,
+  type AnalyticsContext,
+} from "@/lib/analytics-context";
 
 export const GA_MEASUREMENT_ID =
   process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "G-4QJ105MCSE";
 export const CLARITY_PROJECT_ID = "xeh07r3ewa";
 
-type AnalyticsValue = string | number | boolean | undefined;
+type AnalyticsValue = string | number | boolean | undefined | Array<Record<string, AnalyticsValue>>;
 type AnalyticsParams = Record<string, AnalyticsValue>;
-type GtagArguments = ["js", Date] | ["config" | "event", string, AnalyticsParams?];
+type GtagArguments = ["js", Date] | ["config" | "event" | "set", string | AnalyticsParams, AnalyticsParams?];
 type ClarityArguments = [string, ...AnalyticsValue[]];
 
 declare global {
   interface Window {
+    dataLayer?: unknown[];
     gtag?: (...args: GtagArguments) => void;
     clarity?: {
       (...args: ClarityArguments): void;
       q?: ClarityArguments[];
     };
+    __kevixoGoogleAnalyticsInitialized?: boolean;
   }
 }
 
@@ -28,7 +35,7 @@ export function isProductionAnalyticsEnabled() {
   return process.env.NODE_ENV === "production";
 }
 
-export function initializeGoogleAnalytics() {
+export function initializeGoogleAnalytics(context = getBrowserAnalyticsContext()) {
   if (!isAnalyticsEnabled() || typeof window === "undefined") {
     return;
   }
@@ -38,26 +45,43 @@ export function initializeGoogleAnalytics() {
     window.dataLayer?.push(args);
   };
 
-  window.gtag("js", new Date());
-  window.gtag("config", GA_MEASUREMENT_ID, {
-    send_page_view: false,
-  });
-}
-
-export function initializeClarity() {
-  if (!isProductionAnalyticsEnabled() || typeof window === "undefined" || window.clarity) {
+  if (window.__kevixoGoogleAnalyticsInitialized) {
     return;
   }
 
-  window.clarity = function clarity(...args: ClarityArguments) {
-    window.clarity!.q = window.clarity!.q ?? [];
-    window.clarity!.q!.push(args);
-  };
-
+  window.__kevixoGoogleAnalyticsInitialized = true;
   const script = document.createElement("script");
   script.async = true;
-  script.src = `https://www.clarity.ms/tag/${CLARITY_PROJECT_ID}`;
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
   document.head.appendChild(script);
+  window.gtag("js", new Date());
+  if (context.internalTraffic) {
+    window.gtag("set", { traffic_type: "internal" });
+  }
+  window.gtag("config", GA_MEASUREMENT_ID, {
+    send_page_view: false,
+    ...(context.internalTraffic ? { traffic_type: "internal" } : {}),
+  });
+}
+
+export function initializeClarity(context = getBrowserAnalyticsContext()) {
+  if (!isProductionAnalyticsEnabled() || typeof window === "undefined") {
+    return;
+  }
+
+  if (!window.clarity) {
+    window.clarity = function clarity(...args: ClarityArguments) {
+      window.clarity!.q = window.clarity!.q ?? [];
+      window.clarity!.q!.push(args);
+    };
+
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = `https://www.clarity.ms/tag/${CLARITY_PROJECT_ID}`;
+    document.head.appendChild(script);
+  }
+
+  window.clarity("set", "traffic_type", getClarityTrafficType(context));
 }
 
 export function trackPageView(path: string) {
@@ -65,9 +89,10 @@ export function trackPageView(path: string) {
     return;
   }
 
-  sendGAEvent("event", "page_view", {
+  window.gtag?.("event", "page_view", buildAnalyticsEventParams(getBrowserAnalyticsContext(), {
+    page_location: window.location.href,
     page_path: path,
-  });
+  }));
 }
 
 function trackEvent(eventName: string, params: AnalyticsParams = {}) {
@@ -75,26 +100,41 @@ function trackEvent(eventName: string, params: AnalyticsParams = {}) {
     return;
   }
 
-  sendGAEvent("event", eventName, params);
+  window.gtag?.("event", eventName, buildAnalyticsEventParams(getBrowserAnalyticsContext(), params));
 }
 
-export function trackFunnelEvent(eventName: GrowthEventType) {
-  trackEvent(eventName);
+export function trackFunnelEvent(eventName: GrowthEventType, params: AnalyticsParams = {}) {
+  trackEvent(eventName, params);
 }
 
-export function trackAnalyze() {
-  trackEvent("analyze_button_clicked");
+export function trackAnalyze(analysisSource?: "demo" | "user_hand" | "cta") {
+  trackEvent("analyze_button_clicked", { analysis_source: analysisSource });
 }
 
 export function trackReviewCompleted(report?: {
+  reviewId?: string;
   grade?: string;
   confidence?: number;
   difficulty?: number;
-}) {
+}, analysisSource?: "demo" | "user_hand") {
   trackEvent("review_completed", {
+    analysis_id: report?.reviewId,
+    analysis_source: analysisSource,
     grade: report?.grade,
     confidence: report?.confidence,
     difficulty: report?.difficulty,
+  });
+}
+
+export function trackSignUp() {
+  trackEvent("sign_up", { method: "email" });
+}
+
+export function trackBeginCheckout() {
+  trackEvent("begin_checkout", {
+    currency: "USD",
+    value: 9.99,
+    items: [{ item_id: "kevixo_coach_monthly", item_name: "Kevixo Coach", price: 9.99, quantity: 1 }],
   });
 }
 
@@ -140,4 +180,10 @@ export function trackProductHuntBadgeClick() {
   trackEvent("product_hunt_badge_click", {
     placement: "site_footer",
   });
+}
+
+function getBrowserAnalyticsContext(): AnalyticsContext {
+  return getAnalyticsContextFromCookieHeader(
+    typeof document === "undefined" ? "" : document.cookie,
+  );
 }

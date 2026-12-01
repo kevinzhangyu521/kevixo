@@ -15,6 +15,7 @@ import {
   type CoachCheckoutSubscriptionUi,
 } from "@/lib/coach-checkout";
 import { saveGrowthEvent } from "@/lib/growth-client";
+import { trackBeginCheckout } from "@/lib/analytics";
 
 type PaddleCheckoutConfiguration = {
   clientToken: string;
@@ -152,6 +153,7 @@ export default function PricingPage() {
       if (!payload.checkout) throw new Error("Checkout could not be prepared.");
 
       const paddle = await loadPaddle();
+      trackBeginCheckout();
       openCoachPaddleCheckout(
         paddle,
         payload.checkout.clientToken,

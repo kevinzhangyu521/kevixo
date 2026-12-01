@@ -3,7 +3,9 @@ import {
   getPaddleFunnelEventType,
   getPaddleSubscriptionAccess,
   getVerifiedPaddleSubscription,
+  getVerifiedPaddlePurchase,
   isPaddleEventNewer,
+  shouldRetryPaddlePurchaseMeasurement,
   verifyCheckoutBinding,
   verifyPaddleSignature,
 } from "../lib/paddle-billing";
@@ -78,6 +80,61 @@ function testMapsTrustedPaddleLifecycleEvents() {
   assert(getPaddleFunnelEventType("subscription.canceled") === "subscription_canceled", "Expected cancellations to be tracked.");
   assert(getPaddleFunnelEventType("adjustment.updated") === undefined, "Expected adjustments not to grant Coach access.");
   assert(getPaddleFunnelEventType("unknown.event") === undefined, "Expected unknown events to be ignored.");
+}
+
+function testAcceptsOnlyTrustedCompletedCoachPurchases() {
+  const secret = "checkout-binding-test-secret";
+  const userId = "user-123";
+  const binding = createCheckoutBinding(userId, secret, 1760000000);
+  const event = {
+    event_id: "evt_purchase",
+    event_type: "transaction.completed",
+    occurred_at: "2026-12-02T00:00:00.000Z",
+    data: {
+      id: "txn_123",
+      status: "completed",
+      currency_code: "USD",
+      details: { totals: { subtotal: "999" } },
+      custom_data: {
+        kevixo_user_id: userId,
+        kevixo_checkout_binding: binding,
+        kevixo_ga_client_id: "123456789.987654321",
+        kevixo_ga_session_id: "1796100000",
+        kevixo_traffic_type: "internal",
+      },
+      items: [{ price: { id: "pri_coach" }, quantity: 1 }],
+    },
+  };
+
+  assert(JSON.stringify(getVerifiedPaddlePurchase(event, secret, "pri_coach")) === JSON.stringify({
+    clientId: "123456789.987654321",
+    currency: "USD",
+    internalTraffic: true,
+    sessionId: "1796100000",
+    transactionId: "txn_123",
+    userId,
+    value: 9.99,
+  }), "Expected the signed completed Coach transaction to produce one GA purchase payload.");
+  assert(
+    getVerifiedPaddlePurchase({ ...event, event_type: "transaction.updated" }, secret, "pri_coach") === null,
+    "Expected non-completed transactions not to produce purchases.",
+  );
+  assert(getVerifiedPaddlePurchase(event, secret, "pri_other") === null, "Expected other prices not to produce Coach purchases.");
+  assert(
+    getVerifiedPaddlePurchase(
+      { ...event, data: { ...event.data, custom_data: { kevixo_user_id: userId } } },
+      secret,
+      "pri_coach",
+    ) === null,
+    "Expected unsigned purchase attribution to be rejected.",
+  );
+}
+
+function testRetriesOnlyUnsentTrustedPurchaseMeasurements() {
+  assert(shouldRetryPaddlePurchaseMeasurement("transaction.completed", "pending"), "Expected pending purchases to retry.");
+  assert(shouldRetryPaddlePurchaseMeasurement("transaction.completed", "failed"), "Expected failed purchases to retry.");
+  assert(!shouldRetryPaddlePurchaseMeasurement("transaction.completed", "sent"), "Expected sent purchases not to retry.");
+  assert(!shouldRetryPaddlePurchaseMeasurement("subscription.activated", "pending"), "Expected subscription events not to send purchase measurements.");
 }
 
 function testSupportsSubscriptionLifecyclePayloads() {
@@ -208,7 +265,7 @@ function testPreparesCoachCheckoutWithoutOpeningSales() {
     "Expected the checkout route to describe a temporary availability problem without claiming Coach is unreleased.",
   );
   assert(/COACH_CHECKOUT_ENABLED/.test(checkout), "Expected a private server-side checkout gate.");
-  assert(/getPaddleCheckoutConfiguration\(user\)/.test(checkout), "Expected the original Paddle checkout path to be prepared behind the gate.");
+  assert(/getPaddleCheckoutConfiguration\(\s*user,/.test(checkout), "Expected the Paddle checkout path to include server-derived analytics context behind the gate.");
   assert(/NEXT_PUBLIC_COACH_CHECKOUT_ENABLED/.test(pricing), "Expected the pricing button to remain gated by default.");
   assert(/createPaddlePortalUrl\(user\.id, action\)/.test(portal), "Expected existing subscribers to retain billing portal access.");
   assert(!/Unlimited Hand Reviews|Personal Leak Detection|Monthly Improvement Reports/.test(pricing), "Expected pricing to remove unfulfilled Coach promises.");
@@ -223,6 +280,8 @@ testUsesWebhookOccurrenceForOrdering();
 testVerifiesCheckoutBinding();
 testVerifiesPaddleWebhookSignatures();
 testMapsTrustedPaddleLifecycleEvents();
+testAcceptsOnlyTrustedCompletedCoachPurchases();
+testRetriesOnlyUnsentTrustedPurchaseMeasurements();
 testSupportsSubscriptionLifecyclePayloads();
 testValidatesSubscriptionIdentityWithoutEmailFallback();
 testKeepsTheLatestPaddleSubscriptionForAdmin();

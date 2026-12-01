@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AdminNav } from "@/components/admin-nav";
+import { InternalTrafficControl } from "@/components/internal-traffic-control";
 import { SiteHeader } from "@/components/site-header";
 import { Card, CardTitle } from "@/components/ui/card";
 import { getAuthHeaders } from "@/lib/auth-client";
@@ -127,6 +128,7 @@ export default function FounderDashboardPage() {
 
             {dashboard ? (
               <>
+                <InternalTrafficControl />
                 <VerifiedUserCards dashboard={dashboard} />
                 <OverviewCards dashboard={dashboard} />
                 <RevenueCards dashboard={dashboard} />

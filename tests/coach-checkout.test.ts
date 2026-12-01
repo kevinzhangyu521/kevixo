@@ -316,7 +316,7 @@ function testPreparedCheckoutRemainsGated() {
   assert(!/request\.json\(|searchParams/.test(route), "Expected the Checkout route not to accept a client-provided user ID.");
   assert((route.match(/getBlockingPaddleSubscriptionStatus\(user\.id\)/g) ?? []).length === 2, "Expected both Checkout methods to inspect all existing Paddle subscription rows.");
   assert(!/isCoachUser\(user\.id\)/.test(route), "Expected Checkout duplicate protection not to depend on Coach entitlement alone.");
-  assert(/getPaddleCheckoutConfiguration\(user\)/.test(route), "Expected the original Paddle checkout configuration path.");
+  assert(/getPaddleCheckoutConfiguration\(\s*user,/.test(route), "Expected Checkout configuration to include server-derived analytics context.");
   assert(/NEXT_PUBLIC_COACH_CHECKOUT_ENABLED/.test(pricing), "Expected the pricing CTA to use an explicit public gate.");
   assert(!/if \(globalCheckoutEnabled\) return/.test(pricing), "Expected existing subscriptions to be checked even when public Checkout is globally enabled.");
   assert(/openCoachPaddleCheckout\(/.test(pricing), "Expected pricing to use the tested Paddle Checkout event binding path.");

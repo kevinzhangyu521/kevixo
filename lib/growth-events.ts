@@ -13,6 +13,7 @@ export async function insertGrowthEvent({
   sourcePage,
   userAgent,
   userId,
+  isInternal = false,
 }: {
   eventType: GrowthEventType;
   reviewId?: string;
@@ -20,6 +21,7 @@ export async function insertGrowthEvent({
   sourcePage?: string;
   userAgent?: string;
   userId?: string;
+  isInternal?: boolean;
 }) {
   const supabase = getServerClient();
 
@@ -30,6 +32,7 @@ export async function insertGrowthEvent({
     user_id: userId ?? null,
     source_page: sourcePage ?? "/review",
     user_agent: userAgent ?? null,
+    is_internal: isInternal,
   });
 
   if (error) {

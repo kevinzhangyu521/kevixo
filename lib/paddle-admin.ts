@@ -2,14 +2,18 @@ import { createClient } from "@supabase/supabase-js";
 import {
   createCheckoutBinding,
   getPaddleFunnelEventType,
+  getVerifiedPaddlePurchase,
   getVerifiedPaddleSubscription,
   isPaddleEventNewer,
+  shouldRetryPaddlePurchaseMeasurement,
   verifyCheckoutBinding,
   verifyPaddleSignature,
   type PaddleWebhookEvent,
 } from "@/lib/paddle-billing";
 import { insertGrowthEvent } from "@/lib/growth-events";
 import { selectPaddlePortalUrl, type PaddlePortalAction } from "@/lib/paddle-portal";
+import { sendPurchaseMeasurement } from "@/lib/ga4-server";
+import type { AnalyticsContext } from "@/lib/analytics-context";
 
 const subscriptionsTable = "subscriptions";
 const webhookEventsTable = "paddle_webhook_events";
@@ -24,7 +28,15 @@ type PaddleSubscriptionRow = {
   last_event_occurred_at: string | null;
 };
 
-export function getPaddleCheckoutConfiguration(user: { id: string; email?: string }) {
+type PaddleWebhookAnalyticsRow = {
+  analytics_attempts: number;
+  analytics_status: string;
+};
+
+export function getPaddleCheckoutConfiguration(
+  user: { id: string; email?: string },
+  analyticsContext?: AnalyticsContext,
+) {
   const clientToken = readRequiredEnv("NEXT_PUBLIC_PADDLE_CLIENT_SIDE_TOKEN");
   const priceId = readRequiredEnv("NEXT_PUBLIC_PADDLE_COACH_MONTHLY_PRICE_ID");
   const apiKey = readRequiredEnv("PADDLE_API_KEY");
@@ -37,6 +49,9 @@ export function getPaddleCheckoutConfiguration(user: { id: string; email?: strin
     customData: {
       kevixo_user_id: user.id,
       kevixo_checkout_binding: createCheckoutBinding(user.id, apiKey),
+      ...(analyticsContext?.clientId ? { kevixo_ga_client_id: analyticsContext.clientId } : {}),
+      ...(analyticsContext?.sessionId ? { kevixo_ga_session_id: analyticsContext.sessionId } : {}),
+      ...(analyticsContext?.internalTraffic ? { kevixo_traffic_type: "internal" } : {}),
     },
   };
 }
@@ -80,13 +95,19 @@ export async function createPaddlePortalUrl(userId: string, action: PaddlePortal
 
 export async function processPaddleWebhook(event: PaddleEvent) {
   const supabase = getAdminClient();
+  const initialAnalyticsStatus = event.event_type === "transaction.completed" ? "pending" : "not_applicable";
   const { error: eventError } = await supabase.from(webhookEventsTable).insert({
     event_id: event.event_id,
     event_type: event.event_type,
     occurred_at: event.occurred_at,
+    analytics_status: initialAnalyticsStatus,
   });
 
   if (eventError?.code === "23505") {
+    const existing = await getPaddleWebhookAnalyticsRow(event.event_id);
+    if (existing && shouldRetryPaddlePurchaseMeasurement(event.event_type, existing.analytics_status)) {
+      await deliverPaddlePurchaseMeasurement(event, existing.analytics_attempts);
+    }
     return;
   }
 
@@ -108,6 +129,69 @@ export async function processPaddleWebhook(event: PaddleEvent) {
     await supabase.from(webhookEventsTable).delete().eq("event_id", event.event_id);
     throw error;
   }
+
+  if (event.event_type === "transaction.completed") {
+    await deliverPaddlePurchaseMeasurement(event, 0);
+  }
+}
+
+async function deliverPaddlePurchaseMeasurement(event: PaddleEvent, previousAttempts: number) {
+  const purchase = getVerifiedPaddlePurchase(
+    event,
+    readRequiredEnv("PADDLE_API_KEY"),
+    readRequiredEnv("NEXT_PUBLIC_PADDLE_COACH_MONTHLY_PRICE_ID"),
+  );
+
+  if (!purchase) {
+    await updatePaddleWebhookAnalytics(event.event_id, {
+      analytics_attempts: previousAttempts,
+      analytics_last_error: null,
+      analytics_status: "skipped",
+    });
+    return;
+  }
+
+  try {
+    const sent = await sendPurchaseMeasurement(purchase);
+    if (!sent) {
+      throw new Error("GA4 purchase measurement is not configured.");
+    }
+    await updatePaddleWebhookAnalytics(event.event_id, {
+      analytics_attempts: previousAttempts + 1,
+      analytics_last_error: null,
+      analytics_sent_at: new Date().toISOString(),
+      analytics_status: "sent",
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown GA4 delivery failure.";
+    await updatePaddleWebhookAnalytics(event.event_id, {
+      analytics_attempts: previousAttempts + 1,
+      analytics_last_error: message.slice(0, 500),
+      analytics_status: "failed",
+    });
+    throw new Error("GA4 purchase measurement could not be delivered.");
+  }
+}
+
+async function getPaddleWebhookAnalyticsRow(eventId: string) {
+  const { data, error } = await getAdminClient()
+    .from(webhookEventsTable)
+    .select("analytics_status, analytics_attempts")
+    .eq("event_id", eventId)
+    .maybeSingle<PaddleWebhookAnalyticsRow>();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+async function updatePaddleWebhookAnalytics(
+  eventId: string,
+  update: Record<string, string | number | null>,
+) {
+  const { error } = await getAdminClient()
+    .from(webhookEventsTable)
+    .update(update)
+    .eq("event_id", eventId);
+  if (error) throw new Error(error.message);
 }
 
 async function upsertPaddleSubscription(event: PaddleEvent) {
@@ -124,9 +208,9 @@ async function upsertPaddleSubscription(event: PaddleEvent) {
   const supabase = getAdminClient();
   const { data: existing, error: existingError } = await supabase
     .from(subscriptionsTable)
-    .select("last_event_occurred_at")
+    .select("last_event_occurred_at, is_internal")
     .eq("paddle_subscription_id", subscription.subscriptionId)
-    .maybeSingle<{ last_event_occurred_at: string | null }>();
+    .maybeSingle<{ last_event_occurred_at: string | null; is_internal: boolean }>();
 
   if (existingError) {
     throw new Error(existingError.message);
@@ -149,6 +233,9 @@ async function upsertPaddleSubscription(event: PaddleEvent) {
       next_billed_at: subscription.nextBilledAt,
       scheduled_change: subscription.scheduledChange,
       last_event_occurred_at: event.occurred_at,
+      is_internal:
+        existing?.is_internal === true ||
+        readRecord(event.data.custom_data)?.kevixo_traffic_type === "internal",
       updated_at: new Date().toISOString(),
     },
     { onConflict: "paddle_subscription_id" },
@@ -224,7 +311,12 @@ async function trackPaddleLifecycleEvent(event: PaddleEvent) {
   }
 
   try {
-    await insertGrowthEvent({ eventType, userId, sourcePage: "/pricing" });
+    await insertGrowthEvent({
+      eventType,
+      userId,
+      sourcePage: "/pricing",
+      isInternal: customData?.kevixo_traffic_type === "internal",
+    });
   } catch (error) {
     console.error("[Kevixo Paddle analytics failed]", error instanceof Error ? error.message : error);
   }

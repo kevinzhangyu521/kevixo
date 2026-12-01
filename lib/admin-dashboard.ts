@@ -12,6 +12,7 @@ type GrowthEventRow = {
   visitor_id: string | null;
   user_id: string | null;
   user_agent: string | null;
+  is_internal: boolean;
 };
 
 type ProfileDashboardRow = {
@@ -27,11 +28,13 @@ export type DashboardDateRange = {
 };
 
 type SubscriptionDashboardRow = {
+  user_id: string;
   created_at: string;
   updated_at: string;
   status: string;
   plan: string;
   current_period_end: string | null;
+  is_internal: boolean;
 };
 
 type ReviewDashboardRow = {
@@ -41,6 +44,7 @@ type ReviewDashboardRow = {
   confidence: number | null;
   user_agent: string | null;
   user_id: string | null;
+  is_internal: boolean;
 };
 
 type FeedbackDashboardRow = {
@@ -162,7 +166,11 @@ export async function getFounderDashboardData(
     listSubscriptions(supabase),
     listDashboardProfiles(supabase),
   ]);
-  const reviewRows = filterRowsInRange(allReviewsBeforeRangeEnd, range);
+  const reviewRows = filterRowsInRange(allReviewsBeforeRangeEnd, range).filter(
+    (row) => !row.is_internal,
+  );
+  const externalGrowthRows = growthRows.filter((row) => !row.is_internal);
+  const externalUserIds = buildExternalUserIds(profileRows);
   const verifiedUsers = buildVerifiedExternalGrowthMetrics({
     range,
     profiles: profileRows,
@@ -186,15 +194,15 @@ export async function getFounderDashboardData(
   const usefulParts = buildUsefulPartBreakdown(feedbackRows);
   const browserBreakdown = buildBrowserBreakdown([...reviewRows, ...feedbackRows]);
   const deviceBreakdown = buildDeviceBreakdown([...reviewRows, ...feedbackRows]);
-  const returningUsers = countReturningUsers(growthRows);
-  const reviewsPerUser = reviewsPerVisitor(growthRows, "review_started");
-  const averageReviewsPerPlayer = reviewsPerVisitor(growthRows, "review_completed");
-  const weeklyGrowthRows = growthRows.filter((row) => new Date(row.created_at) >= new Date(weekStart));
+  const returningUsers = countReturningUsers(externalGrowthRows);
+  const reviewsPerUser = reviewsPerVisitor(externalGrowthRows, "review_started");
+  const averageReviewsPerPlayer = reviewsPerVisitor(externalGrowthRows, "review_completed");
+  const weeklyGrowthRows = externalGrowthRows.filter((row) => new Date(row.created_at) >= new Date(weekStart));
   const weeklyActivePlayers = countActivePlayers(weeklyGrowthRows);
-  const dailyChallengeAttempts = growthRows.filter(
+  const dailyChallengeAttempts = externalGrowthRows.filter(
     (row) => row.event_type === "daily_challenge_attempted",
   ).length;
-  const dailyChallengeCompletions = growthRows.filter(
+  const dailyChallengeCompletions = externalGrowthRows.filter(
     (row) => row.event_type === "daily_challenge_completed",
   );
 
@@ -217,7 +225,7 @@ export async function getFounderDashboardData(
     },
     ga4: { status: "not_connected", sessions: null, activeUsers: null, engagedSessions: null },
     overview: {
-      reviewsStarted: growthRows.filter((row) => row.event_type === "review_started").length,
+      reviewsStarted: externalGrowthRows.filter((row) => row.event_type === "review_started").length,
       reviewsCompleted: totalReviews,
       reviewsToday,
       reviewsThisWeek,
@@ -226,11 +234,11 @@ export async function getFounderDashboardData(
       resolvedFeedback,
       feedbackRate: percentage(totalFeedback, totalReviews),
       shareRate: percentage(
-        growthRows.filter((row) => row.event_type === "share_clicked").length,
+        externalGrowthRows.filter((row) => row.event_type === "share_clicked").length,
         totalReviews,
       ),
       emailsCollected,
-      returningVisitors: countReturningVisitors(growthRows),
+      returningVisitors: countReturningVisitors(externalGrowthRows),
       returningUsers,
       reviewsPerUser,
       averageReviewsPerPlayer,
@@ -243,7 +251,12 @@ export async function getFounderDashboardData(
       averageGrade: averageGrade(reviewRows),
       averageConfidence: Math.round(averageConfidence),
     },
-    revenue: buildRevenueMetrics(subscriptionRows, range.start.toISOString()),
+    revenue: buildRevenueMetrics(
+      subscriptionRows.filter(
+        (row) => !row.is_internal && externalUserIds.has(row.user_id),
+      ),
+      range.start.toISOString(),
+    ),
     usefulParts,
     recentActivity: buildRecentActivity(reviewRows, feedbackRows),
     browserBreakdown,
@@ -297,7 +310,7 @@ async function listDashboardReviews(
   return fetchAllDashboardPages<ReviewDashboardRow>((from, to) =>
     supabase
       .from(reviewTable)
-      .select("created_at, review_id, grade, confidence, user_agent, user_id")
+      .select("created_at, review_id, grade, confidence, user_agent, user_id, is_internal")
       .lt("created_at", filters.before.toISOString())
       .order("created_at", { ascending: true })
       .order("review_id", { ascending: true })
@@ -330,7 +343,7 @@ async function listGrowthEvents(
   return fetchAllDashboardPages<GrowthEventRow>((from, to) =>
     supabase
       .from(growthEventsTable)
-      .select("created_at, event_type, review_id, visitor_id, user_id, user_agent")
+      .select("created_at, event_type, review_id, visitor_id, user_id, user_agent, is_internal")
       .gte("created_at", range.start.toISOString())
       .lt("created_at", range.end.toISOString())
       .order("created_at", { ascending: true })
@@ -385,15 +398,11 @@ export function buildVerifiedExternalGrowthMetrics({
 }: {
   range: DashboardDateRange;
   profiles: Array<Pick<ProfileDashboardRow, "user_id" | "is_test_account" | "role" | "created_at">>;
-  reviews: Array<Pick<ReviewDashboardRow, "created_at" | "user_id">>;
-  events: Array<Pick<GrowthEventRow, "created_at" | "event_type" | "user_id" | "visitor_id">>;
+  reviews: Array<Pick<ReviewDashboardRow, "created_at" | "user_id" | "is_internal">>;
+  events: Array<Pick<GrowthEventRow, "created_at" | "event_type" | "user_id" | "visitor_id" | "is_internal">>;
 }) {
   const profilesByUserId = new Map(profiles.map((profile) => [profile.user_id, profile]));
-  const externalUserIds = new Set(
-    profiles
-      .filter((profile) => !profile.is_test_account && profile.role !== "admin")
-      .map((profile) => profile.user_id),
-  );
+  const externalUserIds = buildExternalUserIds(profiles);
   const anonymousVisitors = new Set<string>();
   const recentlyActiveUsers = new Set<string>();
   const reviewsByExternalUser = new Map<string, Array<Pick<ReviewDashboardRow, "created_at" | "user_id">>>();
@@ -406,6 +415,11 @@ export function buildVerifiedExternalGrowthMetrics({
 
   for (const review of reviews) {
     if (!isInRange(review.created_at, range)) {
+      continue;
+    }
+
+    if (review.is_internal) {
+      internalReviewRecords += 1;
       continue;
     }
 
@@ -424,7 +438,7 @@ export function buildVerifiedExternalGrowthMetrics({
   }
 
   for (const review of reviews) {
-    if (!review.user_id || !externalUserIds.has(review.user_id) || new Date(review.created_at) >= range.end) {
+    if (review.is_internal || !review.user_id || !externalUserIds.has(review.user_id) || new Date(review.created_at) >= range.end) {
       continue;
     }
 
@@ -444,6 +458,11 @@ export function buildVerifiedExternalGrowthMetrics({
 
   for (const event of events) {
     if (!isInRange(event.created_at, range)) {
+      continue;
+    }
+
+    if (event.is_internal) {
+      internalEvents += 1;
       continue;
     }
 
@@ -486,11 +505,21 @@ export function buildVerifiedExternalGrowthMetrics({
   };
 }
 
+function buildExternalUserIds(
+  profiles: Array<Pick<ProfileDashboardRow, "user_id" | "is_test_account" | "role">>,
+) {
+  return new Set(
+    profiles
+      .filter((profile) => !profile.is_test_account && profile.role !== "admin")
+      .map((profile) => profile.user_id),
+  );
+}
+
 async function listSubscriptions(supabase: ReturnType<typeof getAdminClient>) {
   return fetchAllDashboardPages<SubscriptionDashboardRow>((from, to) =>
     supabase
       .from(subscriptionsTable)
-      .select("created_at, updated_at, status, plan, current_period_end")
+      .select("user_id, created_at, updated_at, status, plan, current_period_end, is_internal")
       .order("created_at", { ascending: true })
       .order("id", { ascending: true })
       .range(from, to)

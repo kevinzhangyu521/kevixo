@@ -18,23 +18,25 @@ const metrics = buildVerifiedExternalGrowthMetrics({
     { user_id: "admin-user", is_test_account: false, role: "admin", created_at: "2026-09-11T12:00:00.000Z" },
   ],
   reviews: [
-    { user_id: "external-one", created_at: "2026-08-31T23:59:59.000Z" },
-    { user_id: "external-one", created_at: "2026-09-01T00:00:00.000Z" },
-    { user_id: "external-two", created_at: "2026-09-15T12:00:00.000Z" },
-    { user_id: "external-two", created_at: "2026-10-01T00:00:00.000Z" },
-    { user_id: "founder-test", created_at: "2026-09-10T12:00:00.000Z" },
-    { user_id: "admin-user", created_at: "2026-09-11T12:00:00.000Z" },
-    { user_id: "missing-profile", created_at: "2026-09-12T12:00:00.000Z" },
-    { user_id: null, created_at: "2026-09-12T12:00:00.000Z" },
+    { user_id: "external-one", created_at: "2026-08-31T23:59:59.000Z", is_internal: false },
+    { user_id: "external-one", created_at: "2026-09-01T00:00:00.000Z", is_internal: false },
+    { user_id: "external-two", created_at: "2026-09-15T12:00:00.000Z", is_internal: false },
+    { user_id: "external-two", created_at: "2026-10-01T00:00:00.000Z", is_internal: false },
+    { user_id: "founder-test", created_at: "2026-09-10T12:00:00.000Z", is_internal: false },
+    { user_id: "admin-user", created_at: "2026-09-11T12:00:00.000Z", is_internal: false },
+    { user_id: "missing-profile", created_at: "2026-09-12T12:00:00.000Z", is_internal: false },
+    { user_id: null, created_at: "2026-09-12T12:00:00.000Z", is_internal: false },
+    { user_id: null, created_at: "2026-09-13T12:00:00.000Z", is_internal: true },
   ],
   events: [
-    { user_id: "external-one", visitor_id: "visitor-external", created_at: "2026-09-30T12:00:00.000Z", event_type: "review_viewed" },
-    { user_id: "external-one", visitor_id: "visitor-external-second", created_at: "2026-09-30T13:00:00.000Z", event_type: "review_started" },
-    { user_id: "founder-test", visitor_id: "visitor-test", created_at: "2026-09-30T12:00:00.000Z", event_type: "review_viewed" },
-    { user_id: "admin-user", visitor_id: "visitor-admin", created_at: "2026-09-30T12:00:00.000Z", event_type: "review_viewed" },
-    { user_id: "missing-profile", visitor_id: "visitor-unknown", created_at: "2026-09-30T12:00:00.000Z", event_type: "review_viewed" },
-    { user_id: null, visitor_id: "visitor-anonymous", created_at: "2026-09-30T12:00:00.000Z", event_type: "review_viewed" },
-    { user_id: null, visitor_id: null, created_at: "2026-09-30T12:00:00.000Z", event_type: "review_viewed" },
+    { user_id: "external-one", visitor_id: "visitor-external", created_at: "2026-09-30T12:00:00.000Z", event_type: "review_viewed", is_internal: false },
+    { user_id: "external-one", visitor_id: "visitor-external-second", created_at: "2026-09-30T13:00:00.000Z", event_type: "review_started", is_internal: false },
+    { user_id: "founder-test", visitor_id: "visitor-test", created_at: "2026-09-30T12:00:00.000Z", event_type: "review_viewed", is_internal: false },
+    { user_id: "admin-user", visitor_id: "visitor-admin", created_at: "2026-09-30T12:00:00.000Z", event_type: "review_viewed", is_internal: false },
+    { user_id: "missing-profile", visitor_id: "visitor-unknown", created_at: "2026-09-30T12:00:00.000Z", event_type: "review_viewed", is_internal: false },
+    { user_id: null, visitor_id: "visitor-anonymous", created_at: "2026-09-30T12:00:00.000Z", event_type: "review_viewed", is_internal: false },
+    { user_id: null, visitor_id: null, created_at: "2026-09-30T12:00:00.000Z", event_type: "review_viewed", is_internal: false },
+    { user_id: null, visitor_id: "visitor-internal", created_at: "2026-09-30T14:00:00.000Z", event_type: "review_completed", is_internal: true },
   ],
 });
 
@@ -46,8 +48,8 @@ assert(metrics.anonymousReviewRecords === 1, "Expected anonymous saved reviews t
 assert(metrics.anonymousVisitors === 1, "Expected anonymous visitor IDs to remain separate.");
 assert(metrics.unknownReviewRecords === 1, "Expected reviews without a reliable profile to remain unknown.");
 assert(metrics.unknownEvents === 2, "Expected unlinked authenticated and visitor-less events to remain unknown.");
-assert(metrics.internalReviewRecords === 2, "Expected test and admin reviews to remain outside external metrics.");
-assert(metrics.internalEvents === 2, "Expected test and admin events to remain outside external metrics.");
+assert(metrics.internalReviewRecords === 3, "Expected cookie-marked, test-account, and admin reviews to remain outside external metrics.");
+assert(metrics.internalEvents === 3, "Expected cookie-marked, test-account, and admin events to remain outside external metrics.");
 
 async function testReadsEveryDashboardPage() {
   const requestedOffsets: number[] = [];

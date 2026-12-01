@@ -25,6 +25,7 @@ import {
   createAnonymousAnalysisIdentity,
 } from "@/lib/anonymous-analysis-identity";
 import { createSupabaseAnonymousAnalysisQuotaStore } from "@/lib/anonymous-analysis-quota";
+import { getAnalyticsContextFromCookieHeader } from "@/lib/analytics-context";
 
 export async function POST(request: Request) {
   const body = (await request.json()) as {
@@ -35,6 +36,9 @@ export async function POST(request: Request) {
     requestId?: string;
   };
   const handHistory = body.handHistory?.trim();
+  const isInternalTraffic = getAnalyticsContextFromCookieHeader(
+    request.headers.get("cookie") ?? "",
+  ).internalTraffic;
 
   if (!handHistory) {
     return NextResponse.json(
@@ -220,6 +224,7 @@ export async function POST(request: Request) {
       userId,
       reviewSource: isDemo ? "demo" : parsedHand.isCompleteEnough ? "hand_history" : null,
       decisionTheme: classifyDecisionTheme(result.report.leak),
+      isInternal: isInternalTraffic,
     });
     await savePersistenceEvent({
       eventType: "review_persisted",
@@ -227,6 +232,7 @@ export async function POST(request: Request) {
       reviewId: result.report.reviewId,
       userId,
       visitorId: body.visitorId,
+      isInternal: isInternalTraffic,
     });
   } catch (error) {
     const errorDetails = getErrorDetails(error);
@@ -234,6 +240,7 @@ export async function POST(request: Request) {
       eventType: "review_persist_failed",
       reviewId: result.report.reviewId,
       visitorId: body.visitorId,
+      isInternal: isInternalTraffic,
       userId,
       error: errorDetails,
     });
@@ -243,6 +250,7 @@ export async function POST(request: Request) {
       reviewId: result.report.reviewId,
       userId,
       visitorId: body.visitorId,
+      isInternal: isInternalTraffic,
     });
   }
 
@@ -261,12 +269,14 @@ async function savePersistenceEvent({
   reviewId,
   userId,
   visitorId,
+  isInternal,
 }: {
   eventType: "review_persisted" | "review_persist_failed";
   request: Request;
   reviewId: string;
   userId?: string;
   visitorId?: string;
+  isInternal: boolean;
 }) {
   try {
     await insertGrowthEvent({
@@ -276,6 +286,7 @@ async function savePersistenceEvent({
       userId,
       sourcePage: "/review",
       userAgent: request.headers.get("user-agent") ?? undefined,
+      isInternal,
     });
   } catch (error) {
     console.error("[Kevixo review persistence event failed]", {

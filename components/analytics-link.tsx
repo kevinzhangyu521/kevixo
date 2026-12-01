@@ -16,7 +16,7 @@ export function AnalyticsLink({ children, event, onClick, ...props }: AnalyticsL
       {...props}
       onClick={(clickEvent) => {
         if (event === "analyze_button_clicked") {
-          trackAnalyze();
+          trackAnalyze("cta");
         }
 
         onClick?.(clickEvent);

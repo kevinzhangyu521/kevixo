@@ -18,6 +18,7 @@ type HandReviewRow = {
   ai_version: string;
   review_source: "hand_history" | "demo" | null;
   decision_theme: DecisionTheme | null;
+  is_internal: boolean;
 };
 
 export type PersistedHandReview = {
@@ -54,6 +55,7 @@ export async function insertHandReview({
   userId,
   reviewSource,
   decisionTheme,
+  isInternal = false,
 }: {
   handHistory: string;
   report: CoachingReport;
@@ -61,6 +63,7 @@ export async function insertHandReview({
   userId?: string;
   reviewSource: "hand_history" | "demo" | null;
   decisionTheme: DecisionTheme | null;
+  isInternal?: boolean;
 }) {
   const supabase = getHandReviewServerClient();
   const payload = {
@@ -76,6 +79,7 @@ export async function insertHandReview({
     ai_version: "v1",
     review_source: reviewSource,
     decision_theme: decisionTheme,
+    is_internal: isInternal,
   };
 
   logHandReviewInsertPayload(payload);
@@ -305,6 +309,7 @@ function logHandReviewInsertPayload(payload: {
   ai_version: string;
   review_source: "hand_history" | "demo" | null;
   decision_theme: DecisionTheme | null;
+  is_internal: boolean;
 }) {
   if (process.env.NODE_ENV === "production") {
     return;

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { insertGrowthEvent, type GrowthEventType } from "@/lib/growth-events";
 import { getUserFromRequest } from "@/lib/supabase-auth";
 import { isGrowthEventType } from "@/lib/funnel-events";
+import { getAnalyticsContextFromCookieHeader } from "@/lib/analytics-context";
 
 export async function POST(request: Request) {
   const body = (await request.json()) as {
@@ -25,6 +26,8 @@ export async function POST(request: Request) {
       userId: user?.id,
       sourcePage: body.sourcePage,
       userAgent: request.headers.get("user-agent") ?? undefined,
+      isInternal: getAnalyticsContextFromCookieHeader(request.headers.get("cookie") ?? "")
+        .internalTraffic,
     });
 
     return NextResponse.json({ ok: true });

@@ -3,6 +3,7 @@ import { getPaddleCheckoutConfiguration } from "@/lib/paddle-admin";
 import { getUserFromRequest } from "@/lib/supabase-auth";
 import { getBlockingPaddleSubscriptionStatus } from "@/lib/subscription";
 import { getCoachCheckoutAccess } from "@/lib/coach-checkout";
+import { getAnalyticsContextFromCookieHeader } from "@/lib/analytics-context";
 
 export async function GET(request: Request) {
   const user = await getUserFromRequest(request);
@@ -63,7 +64,13 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json({ ok: true, checkout: getPaddleCheckoutConfiguration(user) });
+    return NextResponse.json({
+      ok: true,
+      checkout: getPaddleCheckoutConfiguration(
+        user,
+        getAnalyticsContextFromCookieHeader(request.headers.get("cookie") ?? ""),
+      ),
+    });
   } catch (error) {
     return NextResponse.json(
       {
