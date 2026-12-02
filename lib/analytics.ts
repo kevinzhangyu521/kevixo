@@ -35,15 +35,23 @@ export function isProductionAnalyticsEnabled() {
   return process.env.NODE_ENV === "production";
 }
 
+export function createGoogleTagQueue(dataLayer: unknown[]) {
+  const gtag = function () {
+    // Google Tag requires the function's Arguments object, not a rest-parameter Array.
+    // eslint-disable-next-line prefer-rest-params
+    dataLayer.push(arguments);
+  };
+
+  return gtag as (...args: GtagArguments) => void;
+}
+
 export function initializeGoogleAnalytics(context = getBrowserAnalyticsContext()) {
   if (!isAnalyticsEnabled() || typeof window === "undefined") {
     return;
   }
 
   window.dataLayer = window.dataLayer ?? [];
-  window.gtag = window.gtag ?? function gtag(...args: GtagArguments) {
-    window.dataLayer?.push(args);
-  };
+  window.gtag = window.gtag ?? createGoogleTagQueue(window.dataLayer);
 
   if (window.__kevixoGoogleAnalyticsInitialized) {
     return;

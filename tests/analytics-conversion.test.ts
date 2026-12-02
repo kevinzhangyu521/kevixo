@@ -11,6 +11,22 @@ import {
   shouldTrackReviewCompletionInStorage,
 } from "../lib/analytics-context";
 import { buildPurchaseMeasurementPayload } from "../lib/ga4-server";
+import { createGoogleTagQueue } from "../lib/analytics";
+
+function testQueuesGoogleTagCommandsInOfficialArgumentsFormat() {
+  const dataLayer: unknown[] = [];
+  const gtag = createGoogleTagQueue(dataLayer);
+
+  gtag("event", "page_view", { page_path: "/?utm_source=chatgpt" });
+
+  assert.equal(dataLayer.length, 1);
+  assert.equal(Object.prototype.toString.call(dataLayer[0]), "[object Arguments]");
+  assert.deepEqual(Array.from(dataLayer[0] as ArrayLike<unknown>), [
+    "event",
+    "page_view",
+    { page_path: "/?utm_source=chatgpt" },
+  ]);
+}
 
 function testReadsPersistentInternalTrafficBeforeAnalyticsStarts() {
   assert.deepEqual(
@@ -145,5 +161,6 @@ testDeduplicatesCompletedReviewsByStableReviewId();
 testDistinguishesDemoFromSubmittedHands();
 testBuildsPrivacySafeTrustedPurchasePayload();
 testDeduplicatesCompletedReviewsAcrossRefreshes();
+testQueuesGoogleTagCommandsInOfficialArgumentsFormat();
 
 console.log("analytics conversion tests passed");
