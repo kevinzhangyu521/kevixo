@@ -9,6 +9,7 @@ import { parseHandHistory } from "@/lib/hand-history/parser";
 import { getUserFromRequest } from "@/lib/supabase-auth";
 import { insertGrowthEvent } from "@/lib/growth-events";
 import { demoHands } from "@/lib/demo-hands";
+import { createDemoReport } from "@/lib/demo-reports";
 import { classifyDecisionTheme } from "@/lib/leak-tracker";
 import {
   beginAnalysisQuota,
@@ -67,7 +68,8 @@ export async function POST(request: Request) {
     return NextResponse.json(followUp);
   }
 
-  const isDemo = isDemoHand(normalizedHandHistory);
+  const demo = findDemoHand(normalizedHandHistory);
+  const isDemo = Boolean(demo);
   const quotaEnabled = isAnalysisQuotaEnabled(process.env.ANALYSIS_QUOTA_ENABLED);
   let userId: string | undefined;
   let quota: { requestId: string; fingerprint: string; store: AnalysisQuotaStore } | undefined;
@@ -78,7 +80,9 @@ export async function POST(request: Request) {
       userId = (await getUserFromRequest(request))?.id;
     } catch (error) {
       console.error("[Kevixo analysis auth lookup failed]", { error: getErrorDetails(error) });
-      return NextResponse.json({ error: "Analysis is temporarily unavailable." }, { status: 503 });
+      if (!isDemo) {
+        return NextResponse.json({ error: "Analysis is temporarily unavailable." }, { status: 503 });
+      }
     }
 
     if (!isDemo) {
@@ -172,7 +176,12 @@ export async function POST(request: Request) {
     }
   }
 
-  const result = await analyzeHandHistory(normalizedHandHistory);
+  const demoReport = demo ? createDemoReport(demo.id) : undefined;
+  const result = demo
+    ? demoReport
+      ? { ok: true as const, report: demoReport }
+      : { ok: false as const, code: "analysis_unavailable" as const, error: "Sample analysis is temporarily unavailable." }
+    : await analyzeHandHistory(normalizedHandHistory);
 
   if (!result.ok) {
     if (quota) await safelyReleaseQuota(quota, userId);
@@ -216,45 +225,51 @@ export async function POST(request: Request) {
     }
   }
 
-  try {
-    await insertHandReview({
-      handHistory: normalizedHandHistory,
-      report: result.report,
-      userAgent: request.headers.get("user-agent") ?? undefined,
-      userId,
-      reviewSource: isDemo ? "demo" : parsedHand.isCompleteEnough ? "hand_history" : null,
-      decisionTheme: classifyDecisionTheme(result.report.leak),
-      isInternal: isInternalTraffic,
-    });
-    await savePersistenceEvent({
-      eventType: "review_persisted",
-      request,
-      reviewId: result.report.reviewId,
-      userId,
-      visitorId: body.visitorId,
-      isInternal: isInternalTraffic,
-    });
-  } catch (error) {
-    const errorDetails = getErrorDetails(error);
-    console.error("[Kevixo hand review persistence failed]", {
-      eventType: "review_persist_failed",
-      reviewId: result.report.reviewId,
-      visitorId: body.visitorId,
-      isInternal: isInternalTraffic,
-      userId,
-      error: errorDetails,
-    });
-    await savePersistenceEvent({
-      eventType: "review_persist_failed",
-      request,
-      reviewId: result.report.reviewId,
-      userId,
-      visitorId: body.visitorId,
-      isInternal: isInternalTraffic,
-    });
+  if (!isDemo || userId) {
+    try {
+      await insertHandReview({
+        handHistory: normalizedHandHistory,
+        report: result.report,
+        userAgent: request.headers.get("user-agent") ?? undefined,
+        userId,
+        reviewSource: isDemo ? "demo" : parsedHand.isCompleteEnough ? "hand_history" : null,
+        decisionTheme: classifyDecisionTheme(result.report.leak),
+        isInternal: isInternalTraffic,
+      });
+      await savePersistenceEvent({
+        eventType: "review_persisted",
+        request,
+        reviewId: result.report.reviewId,
+        userId,
+        visitorId: body.visitorId,
+        isInternal: isInternalTraffic,
+      });
+    } catch (error) {
+      const errorDetails = getErrorDetails(error);
+      console.error("[Kevixo hand review persistence failed]", {
+        eventType: "review_persist_failed",
+        reviewId: result.report.reviewId,
+        visitorId: body.visitorId,
+        isInternal: isInternalTraffic,
+        userId,
+        error: errorDetails,
+      });
+      await savePersistenceEvent({
+        eventType: "review_persist_failed",
+        request,
+        reviewId: result.report.reviewId,
+        userId,
+        visitorId: body.visitorId,
+        isInternal: isInternalTraffic,
+      });
+    }
   }
 
-  return jsonWithAnonymousCookie(result, 200, anonymousSetCookie);
+  return jsonWithAnonymousCookie(
+    { ...result, analysisSource: isDemo ? "demo" : "user_hand" },
+    200,
+    anonymousSetCookie,
+  );
 }
 
 function jsonWithAnonymousCookie(body: unknown, status: number, setCookie: string | undefined) {
@@ -312,8 +327,8 @@ function getErrorDetails(error: unknown) {
   return { name: "UnknownError", message: String(error) };
 }
 
-function isDemoHand(handHistory: string) {
-  return demoHands.some((demo) => parseHandHistory(demo.hand).normalizedText === handHistory);
+function findDemoHand(handHistory: string) {
+  return demoHands.find((demo) => parseHandHistory(demo.hand).normalizedText === handHistory);
 }
 
 function isValidRequestId(value: string) {

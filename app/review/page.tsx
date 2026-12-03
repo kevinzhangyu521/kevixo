@@ -50,7 +50,7 @@ const loadingSteps = [
 const minimumLoadingMs = 3200;
 
 type AnalyzeResponse =
-  | { ok: true; report: CoachingReport }
+  | { ok: true; report: CoachingReport; analysisSource?: "demo" | "user_hand" }
   | { ok: false; error: string };
 
 type ErrorResponse = { error?: string; code?: string };
@@ -72,6 +72,7 @@ export default function ReviewPage() {
   const [handHistory, setHandHistory] = useState(demoHands[0].hand);
   const [selectedDemoId, setSelectedDemoId] = useState(demoHands[0].id);
   const [report, setReport] = useState<CoachingReport | null>(null);
+  const [reportSource, setReportSource] = useState<"demo" | "user_hand" | null>(null);
   const [memoryReviews, setMemoryReviews] = useState<PlayerMemoryEntry[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
@@ -211,6 +212,7 @@ export default function ReviewPage() {
     setError("");
     setAnalysisErrorCode("");
     setReport(null);
+    setReportSource(null);
     setIsLoading(true);
     setActiveStep(0);
     setFeedbackUsefulPart("Biggest Mistake");
@@ -261,6 +263,8 @@ export default function ReviewPage() {
       }
 
       setReport(payload.report);
+      const completedSource = payload.analysisSource ?? analysisSource;
+      setReportSource(completedSource);
       saveStoredReview(window.localStorage, {
         reviewId: payload.report.reviewId,
         createdAt: new Date().toISOString(),
@@ -268,17 +272,17 @@ export default function ReviewPage() {
         report: payload.report,
       });
       if (shouldTrackReviewCompletionInStorage(window.localStorage, payload.report.reviewId)) {
-        trackReviewCompleted(payload.report, analysisSource);
+        trackReviewCompleted(payload.report, completedSource);
         trackFunnelEvent("analyze_succeeded", {
           analysis_id: payload.report.reviewId,
-          analysis_source: analysisSource,
+          analysis_source: completedSource,
         });
         void saveGrowthEvent("review_completed", payload.report.reviewId);
         void saveGrowthEvent("analyze_succeeded", payload.report.reviewId);
       }
       const nextMemoryReviews = saveReviewToMemory(
         createPlayerMemory(window.localStorage),
-        buildMemoryEntry(payload.report, selectedDemoId !== ""),
+        buildMemoryEntry(payload.report, completedSource === "demo"),
       );
       setMemoryReviews(nextMemoryReviews);
       analysisRequestRef.current = null;
@@ -373,6 +377,7 @@ export default function ReviewPage() {
     setSelectedDemoId(demo.id);
     setHandHistory(demo.hand);
     setReport(null);
+    setReportSource(null);
     setError("");
     setAnalysisErrorCode("");
     setReviewLookupMessage("");
@@ -383,6 +388,7 @@ export default function ReviewPage() {
     setSelectedDemoId("");
     setHandHistory("");
     setReport(null);
+    setReportSource(null);
     setError("");
     setAnalysisErrorCode("");
     setReviewLookupMessage("");
@@ -536,9 +542,12 @@ export default function ReviewPage() {
         {reviewLookupMessage ? <ReviewUnavailable message={reviewLookupMessage} /> : null}
         {error && (analysisErrorCode === "anonymous_analysis_limit_reached" || analysisErrorCode === "free_monthly_analysis_limit_reached") ? (
           <AnalysisQuotaLimit code={analysisErrorCode} message={error} />
-        ) : error ? (
+        ) : error && analysisErrorCode === "invalid_input" ? (
           <HandCompletionAssistant handHistory={handHistory} onTryDemo={() => loadDemoHand()} />
+        ) : error ? (
+          <AnalysisUnavailable message={error} />
         ) : null}
+        {report && reportSource === "demo" ? <SampleAnalysisNotice /> : null}
         {report ? <ReviewShareCard report={report} /> : null}
         {report ? <ReportCards report={report} /> : null}
         {report ? (
@@ -821,6 +830,31 @@ function ReviewUnavailable({ message }: { message: string }) {
       <CardTitle>{message}</CardTitle>
       <p className="mt-3 text-sm leading-6 text-slate-400">
         This review may have been created in another browser or cleared from local storage.
+      </p>
+    </Card>
+  );
+}
+
+function AnalysisUnavailable({ message }: { message: string }) {
+  return (
+    <Card className="fade-in mt-8 border-amber-400/25 bg-amber-400/5 p-5 md:p-6" id="review-error">
+      <CardTitle>Analysis unavailable</CardTitle>
+      <p className="mt-3 text-sm leading-6 text-slate-200" role="status">
+        {message}
+      </p>
+      <p className="mt-2 text-sm leading-6 text-slate-400">
+        Your hand details are still here. Please try again when the analysis service is available.
+      </p>
+    </Card>
+  );
+}
+
+function SampleAnalysisNotice() {
+  return (
+    <Card className="fade-in mt-8 border-primary/25 bg-primary/5 p-5 md:p-6">
+      <CardTitle>Sample Analysis</CardTitle>
+      <p className="mt-2 text-sm leading-6 text-slate-300">
+        This is a pre-generated example. Submit your own hand for a personalized AI review.
       </p>
     </Card>
   );

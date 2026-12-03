@@ -1,6 +1,7 @@
 import { POST } from "../app/api/analyze/route";
 import { demoHands } from "../lib/demo-hands";
 import { analyzeHandHistory } from "../services/ai";
+import { readFileSync } from "node:fs";
 
 const unavailableMessage =
   "Poker hand analysis is temporarily unavailable. Please try again later. Your analysis allowance has not been used.";
@@ -29,10 +30,11 @@ async function testRejectsMissingBlankAndWhitespaceApiKeys() {
 async function testRouteReturnsServiceUnavailableWithoutPersistingAResult() {
   setApiKey(undefined);
   process.env.ANALYSIS_QUOTA_ENABLED = "false";
+  const userHand = demoHands[2].hand.replace("Kevixo Gamma", "Kevixo Gamma User");
   const response = await POST(new Request("http://localhost/api/analyze", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ handHistory: demoHands[2].hand }),
+    body: JSON.stringify({ handHistory: userHand }),
   }));
   const body = await response.json() as { error?: string; code?: string };
 
@@ -93,19 +95,63 @@ async function testNonSuccessAndExceptionPathsRemainUnavailable() {
   }
 }
 
+async function testDemoContinuesWhenAuthLookupFails() {
+  setApiKey("test-api-key");
+  process.env.ANALYSIS_QUOTA_ENABLED = "true";
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "not-a-valid-supabase-url";
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-anon-key";
+  const originalFetch = globalThis.fetch;
+  let externalCalls = 0;
+  globalThis.fetch = async () => {
+    externalCalls += 1;
+    throw new Error("A fixed demo report must not call an external service.");
+  };
+
+  try {
+    const response = await POST(new Request("http://localhost/api/analyze", {
+      method: "POST",
+      headers: {
+        authorization: "Bearer session-token",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ handHistory: demoHands[0].hand }),
+    }));
+    assert(response.status === 200, "Expected a built-in demo not to depend on the auth service.");
+    assert(externalCalls === 0, "Expected a built-in demo not to call OpenAI or Supabase after auth failure.");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
+function testOnlyInvalidInputUsesHandCompletionAssistant() {
+  const reviewPage = readFileSync(new URL("../app/review/page.tsx", import.meta.url), "utf8");
+  assert(
+    /analysisErrorCode === "invalid_input"[\s\S]{0,120}<HandCompletionAssistant/.test(reviewPage),
+    "Expected only invalid-input responses to render the hand-completion assistant.",
+  );
+}
+
 async function run() {
   const originalApiKey = process.env.OPENAI_API_KEY;
   const originalQuotaFlag = process.env.ANALYSIS_QUOTA_ENABLED;
+  const originalSupabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const originalSupabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   try {
     await testRejectsMissingBlankAndWhitespaceApiKeys();
     await testRouteReturnsServiceUnavailableWithoutPersistingAResult();
     await testNormalAiSuccessPath();
     await testNonSuccessAndExceptionPathsRemainUnavailable();
+    await testDemoContinuesWhenAuthLookupFails();
+    testOnlyInvalidInputUsesHandCompletionAssistant();
     console.log("AI analysis safety tests passed");
   } finally {
     setApiKey(originalApiKey);
     if (originalQuotaFlag === undefined) delete process.env.ANALYSIS_QUOTA_ENABLED;
     else process.env.ANALYSIS_QUOTA_ENABLED = originalQuotaFlag;
+    if (originalSupabaseUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    else process.env.NEXT_PUBLIC_SUPABASE_URL = originalSupabaseUrl;
+    if (originalSupabaseAnonKey === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    else process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = originalSupabaseAnonKey;
   }
 }
 
