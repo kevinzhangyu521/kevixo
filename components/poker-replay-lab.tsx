@@ -8,6 +8,8 @@ import { buildReplayLedger } from "@/lib/poker-lab/ledger";
 import { formatMoney, type PokerStreet } from "@/lib/poker-lab/model";
 import { parsePokerStarsHand } from "@/lib/poker-lab/parser";
 import type { CoachingReport } from "@/services/ai";
+import { EquityRangeLab } from "@/components/equity-range-lab";
+import type { MathAnalysisSnapshot } from "@/lib/poker-lab/math-analysis";
 
 const streetLabels: Array<{ street: PokerStreet; label: string }> = [
   { street: "preflop", label: "Preflop" }, { street: "flop", label: "Flop" },
@@ -21,6 +23,8 @@ export function PokerReplayLab({ handHistory, report, source = "user_hand" }: { 
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [includeRaw, setIncludeRaw] = useState(false);
+  const [includeMath, setIncludeMath] = useState(false);
+  const [mathAnalysis, setMathAnalysis] = useState<MathAnalysisSnapshot>();
   const [status, setStatus] = useState("Ready to copy.");
   const [manualCopyText, setManualCopyText] = useState("");
   useEffect(() => {
@@ -43,7 +47,7 @@ export function PokerReplayLab({ handHistory, report, source = "user_hand" }: { 
 
   async function copyReview() {
     if (!report) { setStatus("The coaching report is not ready yet."); return; }
-    const markdown = createFullReviewMarkdown({ hand, replay: replay!, report, source, includeRawHand: includeRaw, selectedSnapshotIndex: index });
+    const markdown = createFullReviewMarkdown({ hand, replay: replay!, report, source, includeRawHand: includeRaw, selectedSnapshotIndex: index, mathAnalysis: includeMath && mathAnalysis?.snapshotIndex === snapshot.index ? mathAnalysis : undefined });
     setManualCopyText("");
     try {
       await navigator.clipboard.writeText(markdown);
@@ -55,7 +59,7 @@ export function PokerReplayLab({ handHistory, report, source = "user_hand" }: { 
   }
 
   return (
-    <section className="fade-in mt-8" aria-label="Visual Replay Lab">
+    <section className="notranslate fade-in mt-8" aria-label="Visual Replay Lab" translate="no">
       <Card className="overflow-hidden border-primary/30 bg-slate-950/72 p-0">
         <div className="border-b border-slate-800 p-5 md:p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Visual first · verified actions</p>
@@ -110,11 +114,12 @@ export function PokerReplayLab({ handHistory, report, source = "user_hand" }: { 
 
         <div className="border-t border-slate-800 p-4 md:p-6">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div><CardTitle>Full Review Export</CardTitle><p className="mt-2 text-sm leading-6 text-slate-400">Copy a structured report. Private raw hand text stays excluded unless you choose to include it.</p><label className="mt-3 flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={includeRaw} onChange={(event) => setIncludeRaw(event.target.checked)} /> Include raw hand history and player names</label></div>
+            <div><CardTitle>Full Review Export</CardTitle><p className="mt-2 text-sm leading-6 text-slate-400">Copy a structured report. Private raw hand text stays excluded unless you choose to include it.</p><label className="mt-3 flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={includeRaw} onChange={(event) => setIncludeRaw(event.target.checked)} /> Include raw hand history and player names</label><label className="mt-2 flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={includeMath} disabled={!mathAnalysis || mathAnalysis.snapshotIndex !== snapshot.index} onChange={(event) => setIncludeMath(event.target.checked)} /> Include current mathematical analysis</label></div>
             <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" disabled={!report} onClick={() => void copyReview()}>Copy Full Review</Button></div>
           </div><p className="mt-3 text-xs text-slate-500" role="status">{status}</p>
           {manualCopyText ? <textarea readOnly aria-label="Manual review copy" value={manualCopyText} onFocus={(event) => event.currentTarget.select()} className="mt-3 h-48 w-full rounded-xl border border-amber-300/30 bg-slate-950 p-3 font-mono text-xs leading-5 text-slate-200" /> : null}
         </div>
+        <EquityRangeLab hand={hand} snapshot={snapshot} onAnalysisChange={setMathAnalysis} onSelectStreet={(street) => { const target = replay.snapshots.findIndex((item) => item.street === street); if (target >= 0) { setPlaying(false); setIndex(target); } }} />
       </Card>
     </section>
   );

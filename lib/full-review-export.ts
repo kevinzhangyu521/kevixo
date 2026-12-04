@@ -1,14 +1,16 @@
 import type { CanonicalHand, ReplayLedger } from "@/lib/poker-lab/model";
 import { formatMoney } from "@/lib/poker-lab/model";
 import type { CoachingReport } from "@/services/ai";
+import type { MathAnalysisSnapshot } from "@/lib/poker-lab/math-analysis";
 
-export function createFullReviewMarkdown({ hand, replay, report, source, includeRawHand = false, selectedSnapshotIndex }: {
+export function createFullReviewMarkdown({ hand, replay, report, source, includeRawHand = false, selectedSnapshotIndex, mathAnalysis }: {
   hand: CanonicalHand;
   replay: ReplayLedger;
   report: CoachingReport;
   source: "demo" | "user_hand";
   includeRawHand?: boolean;
   selectedSnapshotIndex?: number;
+  mathAnalysis?: MathAnalysisSnapshot;
 }) {
   const playerLabels = new Map<string, string>();
   let opponentNumber = 0;
@@ -35,6 +37,26 @@ export function createFullReviewMarkdown({ hand, replay, report, source, include
     ...replay.issues,
     "No equity, EV loss, or GTO frequency is claimed in this report.",
   ];
+  const mathSection = mathAnalysis ? [
+    "## User-selected Mathematical Analysis",
+    `- Replay snapshot: ${mathAnalysis.snapshotIndex}`,
+    `- Mode: ${mathAnalysis.mode === "range" ? "Opponent range" : "Known opponent hand"}`,
+    `- Assumption: ${mathAnalysis.assumption}`,
+    ...(mathAnalysis.opponentCards ? [`- Opponent cards: ${mathAnalysis.opponentCards.map(formatCard).join(" ")} (user-selected retrospective assumption)`] : [`- Selected range classes: ${mathAnalysis.selectedClasses?.join(", ") ?? "Not available"}`]),
+    `- Effective combinations: ${mathAnalysis.effectiveCombos}`,
+    `- Blocked combinations: ${mathAnalysis.blockedCombos}`,
+    `- Win / Tie / Lose: ${formatPercent(mathAnalysis.current.win)} / ${formatPercent(mathAnalysis.current.tie)} / ${formatPercent(mathAnalysis.current.lose)}`,
+    `- Equity: ${formatPercent(mathAnalysis.current.equity)}`,
+    `- Method: ${mathAnalysis.current.method}`,
+    `- Sample count: ${mathAnalysis.current.samples}`,
+    `- Seed: ${mathAnalysis.seed ?? "Not applicable (exact enumeration)"}`,
+    ...(mathAnalysis.current.estimatedMargin != null ? [`- Approximate 95% sampling margin: ±${formatPercent(mathAnalysis.current.estimatedMargin)}; range-model uncertainty is excluded.`] : ["- Uncertainty: exact over the stated range and known cards; the range assumption itself remains uncertain."]),
+    "- Equity journey:",
+    ...mathAnalysis.journey.map((point) => `  - ${point.street}: ${formatPercent(point.result.equity)} · ${point.result.method} · ${point.effectiveCombos} effective combinations · ${point.result.samples} outcomes`),
+    ...(mathAnalysis.riverExplorer ? [`- Turn-to-river improvement probability: ${formatPercent(mathAnalysis.riverExplorer.improvementProbability)}`, ...mathAnalysis.riverExplorer.outcomes.filter((item) => item.improved).map((item) => `  - ${formatCard(item.card)}: ${item.category}; ${item.potentiallyDirty ? "potentially dirty improvement" : "winning improvement in stated range"}; conditional equity ${formatPercent(item.result.equity)}`)] : ["- Improvement explorer: Not calculated for this replay point"]),
+    "- These figures are post-session study results, not GTO frequencies, EV, or live-play advice.",
+    "",
+  ] : [];
   return [
     "# Kevixo Poker Hand Review",
     "",
@@ -62,6 +84,7 @@ export function createFullReviewMarkdown({ hand, replay, report, source, include
     ...(awards.length ? awards.map((action) => `- Actual award: ${playerLabels.get(action.actor) ?? "Unknown player"} collected ${action.amount != null ? formatMoney(action.amount, hand.currency, hand.unitScale) : "Unknown"}`) : ["- Actual award: Unknown"]),
     ...(knownShowdowns.length ? ["- Revealed at showdown:", ...knownShowdowns.map((action) => `  - ${playerLabels.get(action.actor) ?? "Unknown player"}: ${action.cards!.map(formatCard).join(" ")}`)] : ["- Revealed at showdown: None recorded"]),
     "",
+    ...mathSection,
     "## Coaching Report",
     `### Key Lesson\n${report.keyLesson}`,
     `### Biggest Mistake\n${report.biggestMistake}`,
@@ -82,3 +105,4 @@ function capitalize(value: string) { return `${value[0]?.toUpperCase() ?? ""}${v
 function formatAction(value: string) { return value === "return" ? "Uncalled bet returned" : value === "award" ? "Collected pot" : capitalize(value); }
 function formatCard(card: string) { const suits: Record<string, string> = { c: "♣", d: "♦", h: "♥", s: "♠" }; return `${card[0] ?? "?"}${suits[card[1]?.toLowerCase()] ?? card.slice(1)}`; }
 function describeDecision(heroActed: boolean, kind: string, amountToCall: number, currency: string, scale: number) { if (amountToCall > 0) return `Hero faces Call ${formatMoney(amountToCall, currency, scale)}`; return heroActed ? `Hero ${formatAction(kind)}` : `After opponent ${formatAction(kind)}`; }
+function formatPercent(value: number) { return `${(value * 100).toFixed(2)}%`; }

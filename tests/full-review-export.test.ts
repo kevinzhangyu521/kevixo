@@ -22,13 +22,13 @@ function testExportIncludesFactsAndExcludesPrivateRawInputByDefault() {
   assert(markdown.includes("- Blinds: $0.25 / $0.50"), "export must include blinds");
   assert(markdown.includes("- Decision point: River \u2014 Hero faces Call $16.00"), "export must identify the selected decision");
   assert(markdown.includes("- Pot before Hero's decision: $31.25"), "export must use the decision-before pot");
-  assert(markdown.includes("- Hero contribution before decision: $7.25"), "export must use the contribution before the call");
+  assert(markdown.includes("- Hero contribution before decision: $7.50"), "export must use the contribution before the call");
   assert(markdown.includes("- Amount to call: $16.00"), "export must include the call amount");
   assert(markdown.includes("- Pot odds: 33.86%"), "export must include verified pot odds");
   assert(markdown.includes("does not adjust for the later $1.40 rake"), "export must disclose the rake timing assumption");
   assert(markdown.includes("- Final pot before rake: $47.25"), "export must separate final gross pot");
   assert(markdown.includes("- Rake: $1.40"), "export must include known rake");
-  assert(markdown.includes("- Actual award: Opponent 5 collected $45.85"), "export must include anonymized award");
+  assert(markdown.includes("- Actual award: Opponent 4 collected $45.85"), "export must include anonymized award");
   assert(!markdown.includes("Unallocated pot"), "known rake must not be shown as an unexplained remainder");
 }
 
@@ -52,7 +52,19 @@ function testDefaultExportAnonymizesHandAndPlayerIdentifiers() {
   assert(markdown.includes("Opponent 1"), "default export must retain anonymous action attribution");
 }
 
+function testMathematicalAnalysisRequiresExplicitValidSnapshot() {
+  const parsed = parsePokerStarsHand(demoHands[0].hand);
+  const report = createDemoReport(demoHands[0].id);
+  assert(parsed.hand && report, "fixture must be valid");
+  const result = { win: .6, tie: .1, lose: .3, equity: .65, samples: 1000, exact: false, method: "Monte Carlo" as const, estimatedMargin: .03 };
+  const markdown = createFullReviewMarkdown({ hand: parsed.hand, replay: buildReplayLedger(parsed.hand), report, source: "demo", selectedSnapshotIndex: 14, mathAnalysis: { key: "fixture", snapshotIndex: 14, mode: "range", assumption: "Equally weighted selected opponent combinations", selectedClasses: ["AA", "KK"], current: result, effectiveCombos: 10, blockedCombos: 2, seed: 42, journey: [{ street: "River", board: parsed.hand.board.flop, effectiveCombos: 10, blockedCombos: 2, result }] } });
+  assert(markdown.includes("## User-selected Mathematical Analysis"), "opt-in export must include the math section");
+  assert(markdown.includes("- Seed: 42") && markdown.includes("- Equity: 65.00%"), "export must retain reproducibility fields");
+  assert(markdown.includes("post-session study results"), "export must retain the product boundary");
+}
+
 testExportIncludesFactsAndExcludesPrivateRawInputByDefault();
 testRawInputRequiresExplicitChoice();
 testDefaultExportAnonymizesHandAndPlayerIdentifiers();
+testMathematicalAnalysisRequiresExplicitValidSnapshot();
 console.log("full review export tests passed");

@@ -15,6 +15,7 @@ for (const label of ["Visual Replay Lab", "Play", "Previous Action", "Next Actio
 }
 assert(!markup.includes("Discuss with ChatGPT"), "review export must not promote another AI tool");
 assert(markup.includes("Hero"), "table must render Hero");
+assert(markup.includes('translate="no"'), "poker terminology and cards must opt out of browser translation");
 assert(markup.includes("River"), "street controls must render");
 assert(markup.includes("Pot odds"), "math facts must render");
 const replaySource = readFileSync(new URL("../components/poker-replay-lab.tsx", import.meta.url), "utf8");
@@ -29,6 +30,9 @@ assert(!sampleShare.includes("Confidence"), "uncalibrated confidence must not be
 assert(!sampleShare.includes("Public share URL"), "actionless public card must not reserve an empty action column");
 const sampleSvg = createShareCardSvg(toShareReview(report), { isSample: true, handHistory: demoHands[0].hand });
 assert(sampleSvg.includes("Kevixo Sample Analysis"), "downloaded demo card must disclose sample status");
+assert(sampleSvg.includes("clipPath"), "pot development chart must be clipped to its plot area");
+assert(sampleSvg.includes("REPLAY FOCUS"), "downloaded card must distinguish the replay selection");
+assert(sampleSvg.includes("COACHING FOCUS"), "downloaded card must distinguish the coaching finding");
 assert(!sampleSvg.includes("CONFIDENCE"), "downloaded card must not present confidence as probability");
 for (const expected of ["River Bluff Catch", "A\u2660", "Q\u2660", "$47.25", "$16.00", "33.86%", "KEY LESSON", "kevixo.com"]) {
   assert(sampleSvg.includes(expected), `downloaded demo card must include ${expected}`);

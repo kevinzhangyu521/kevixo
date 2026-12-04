@@ -37,6 +37,19 @@ function testFiveDemosParseWithoutInventingMoney() {
   }
 }
 
+function testFiveDemosHaveLegalBlindAndActionOrder() {
+  for (const demo of demoHands) {
+    const { hand } = parse(demo.hand);
+    const sb = hand.players.find((player) => player.position === "SB");
+    const bb = hand.players.find((player) => player.position === "BB");
+    const posts = hand.actions.filter((action) => action.kind === "post");
+    assert(posts[0]?.actor === sb?.name && posts[0]?.amount === hand.smallBlind, `${demo.id}: SB must post first`);
+    assert(posts[1]?.actor === bb?.name && posts[1]?.amount === hand.bigBlind, `${demo.id}: BB must post second`);
+    const firstVoluntary = hand.actions.find((action) => action.street === "preflop" && action.kind !== "post");
+    assert(firstVoluntary?.actor === hand.players.find((player) => player.position === "UTG")?.name, `${demo.id}: UTG must act first preflop`);
+  }
+}
+
 function testRaiseToAndMultiWordPlayerNames() {
   const fixture = demoHands[0].hand
     .replaceAll("Villain", "Very Tough Villain")
@@ -45,8 +58,8 @@ function testRaiseToAndMultiWordPlayerNames() {
   const { hand } = parse(fixture);
   const raise = hand.actions.find((action) => action.kind === "raise");
   const call = hand.actions.find((action) => action.actor === "Very Tough Villain" && action.kind === "call");
-  assert(raise?.amountTo === 125 && raise.contribution === 125, "raise-to must preserve target and contribution");
-  assert(call?.contribution === 125, "multi-word actor call must parse");
+  assert(raise?.amountTo === 150 && raise.contribution === 150, "raise-to must preserve target and contribution");
+  assert(call?.contribution === 100, "multi-word actor call must parse the additional amount");
 }
 
 function testDuplicateCardsAreRejected() {
@@ -72,7 +85,10 @@ function testPotOddsAndEffectiveStack() {
   const beforeHeroCall = replay.snapshots.find((snapshot) => snapshot.action?.actor === "Villain" && snapshot.action.kind === "bet" && snapshot.street === "river");
   assert(beforeHeroCall?.amountToCall === 1600, "hero must face the river bet amount");
   assert(beforeHeroCall?.math.potOddsPercent === 33.86, "pot odds must be call / (pot + call)");
-  assert(beforeHeroCall?.effectiveStack === 3085, "effective stack must use the shorter active stack after the bet");
+  assert(beforeHeroCall?.effectiveStack === 3060, "effective stack must use the shorter active stack after the bet");
+  const terminal = replay.snapshots.at(-1);
+  assert(terminal?.effectiveStack == null, "terminal state must not expose an effective stack");
+  assert(terminal?.math.stackToPotRatio == null, "terminal state must not expose SPR");
 }
 
 function testIncompleteAndSidePotHandsFailSafely() {
@@ -127,6 +143,7 @@ function testReplayIsDeterministic() {
 
 function run() {
   testFiveDemosParseWithoutInventingMoney();
+  testFiveDemosHaveLegalBlindAndActionOrder();
   testRaiseToAndMultiWordPlayerNames();
   testDuplicateCardsAreRejected();
   testUncalledReturnAndHiddenInformation();

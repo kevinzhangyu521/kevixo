@@ -12,7 +12,7 @@ export const demoHands = [
   {
     id: "river-bluff-catch",
     title: "River Bluff Catch",
-    spot: "CO vs BTN",
+    spot: "BTN vs BB",
     detail: "Top pair faces a polar river bet.",
     hand: `PokerStars Hand #300000000001: Hold'em No Limit ($0.25/$0.50 USD)
 Table 'Kevixo Alpha' 6-max Seat #3 is the button
@@ -20,18 +20,18 @@ Seat 1: Nova ($52.40)
 Seat 2: Orbit ($48.75)
 Seat 3: Hero ($50.00)
 Seat 4: Slate ($61.20)
-Seat 5: RiverFox ($50.00)
-Seat 6: Villain ($54.10)
+Seat 5: Villain ($54.10)
+Seat 6: RiverFox ($50.00)
 Slate posts small blind $0.25
-RiverFox posts big blind $0.50
+Villain posts big blind $0.50
 *** HOLE CARDS ***
 Dealt to Hero [As Qs]
+RiverFox folds
 Nova folds
 Orbit folds
-Hero raises to $1.25
+Hero raises to $1.50
 Slate folds
-RiverFox folds
-Villain calls $1.25
+Villain calls $1.00
 *** FLOP *** [Qh 8s 4d]
 Hero bets $1.50
 Villain calls $1.50
@@ -62,27 +62,27 @@ Seat 3: Slate ($31.20)
 Seat 4: RiverFox ($25.00)
 Seat 5: Hero ($25.00)
 Seat 6: Villain ($31.20)
-RiverFox posts small blind $0.10
-Villain posts big blind $0.25
+Villain posts small blind $0.10
+Nova posts big blind $0.25
 *** HOLE CARDS ***
 Dealt to Hero [Ah Js]
-Nova folds
 Orbit folds
 Slate folds
-Hero raises to $0.60
 RiverFox folds
-Villain calls $0.35
+Hero raises to $0.60
+Villain folds
+Nova calls $0.35
 *** FLOP *** [Kd 7s 3h]
-Villain checks
+Nova checks
 Hero checks
 *** TURN *** [Kd 7s 3h] [Ts]
-Villain bets $0.95
+Nova bets $0.95
 Hero calls $0.95
 *** RIVER *** [Kd 7s 3h Ts] [2c]
-Villain bets $2.75
+Nova bets $2.75
 Hero folds
-Uncalled bet ($2.75) returned to Villain
-Villain collected $3.05 from pot
+Uncalled bet ($2.75) returned to Nova
+Nova collected $3.05 from pot
 *** SUMMARY ***
 Total pot $3.20 | Rake $0.15`,
   },
@@ -131,20 +131,20 @@ Total pot $33.00 | Rake $1.10`,
     hand: `PokerStars Hand #300000000004: Hold'em No Limit ($0.25/$0.50 USD)
 Table 'Kevixo Delta' 6-max Seat #4 is the hijack
 Seat 1: Nova ($52.30)
-Seat 2: Orbit ($47.80)
+Seat 2: Villain ($46.80)
 Seat 3: Slate ($55.10)
 Seat 4: Hero ($50.00)
 Seat 5: RiverFox ($49.20)
-Seat 6: Villain ($46.80)
-RiverFox posts small blind $0.25
+Seat 6: Orbit ($47.80)
+Nova posts small blind $0.25
 Villain posts big blind $0.50
 *** HOLE CARDS ***
 Dealt to Hero [Kc Qd]
-Nova folds
-Orbit folds
 Slate folds
 Hero raises to $1.10
 RiverFox folds
+Orbit folds
+Nova folds
 Villain calls $0.60
 *** FLOP *** [Kh 9c 5s]
 Villain checks
@@ -167,7 +167,7 @@ Total pot $11.95 | Rake $0.40`,
   {
     id: "three-bet-pot",
     title: "3-Bet Pot",
-    spot: "CO vs SB",
+    spot: "HJ vs SB",
     detail: "Overpair faces turn pressure.",
     hand: `PokerStars Hand #300000000005: Hold'em No Limit ($1.00/$2.00 USD)
 Table 'Kevixo Epsilon' 6-max Seat #1 is the small blind
@@ -209,14 +209,37 @@ Total pot $146.00 | Rake $1.80`,
 // Exact historical variants remain allowlisted for saved browser reviews and old links.
 // They intentionally retain their inconsistent legacy summaries and therefore still
 // render as limited replays rather than being presented as corrected data.
-export const legacyDemoHands = demoHands.map((demo) => ({
+const phase1LegacyDemoHands = demoHands.map((demo) => ({
+  ...demo,
+  hand: restorePhase1DemoText(demo.id, demo.hand),
+}));
+
+export const legacyDemoHands = [...phase1LegacyDemoHands, ...phase1LegacyDemoHands.map((demo) => ({
   ...demo,
   hand: demo.hand
     .replace("Total pot $47.25 | Rake $1.40", "Total pot $47.00 | Rake $1.15")
     .replace("Total pot $3.20 | Rake $0.15", "Total pot $3.15 | Rake $0.10")
     .replace("Total pot $11.95 | Rake $0.40", "Total pot $12.20 | Rake $0.65")
     .replace("Total pot $146.00 | Rake $1.80", "Total pot $148.00 | Rake $3.80"),
-})) satisfies DemoHand[];
+}))] satisfies DemoHand[];
+
+function restorePhase1DemoText(id: string, hand: string) {
+  if (id === "river-bluff-catch") return hand
+    .replace("Seat 5: Villain ($54.10)\nSeat 6: RiverFox ($50.00)", "Seat 5: RiverFox ($50.00)\nSeat 6: Villain ($54.10)")
+    .replace("Villain posts big blind $0.50", "RiverFox posts big blind $0.50")
+    .replace("RiverFox folds\nNova folds\nOrbit folds\nHero raises to $1.50\nSlate folds\nVillain calls $1.00", "Nova folds\nOrbit folds\nHero raises to $1.25\nSlate folds\nRiverFox folds\nVillain calls $1.25");
+  if (id === "missed-cbet") return hand
+    .replace("Villain posts small blind $0.10\nNova posts big blind $0.25", "RiverFox posts small blind $0.10\nVillain posts big blind $0.25")
+    .replace("Orbit folds\nSlate folds\nRiverFox folds\nHero raises to $0.60\nVillain folds\nNova calls $0.35", "Nova folds\nOrbit folds\nSlate folds\nHero raises to $0.60\nRiverFox folds\nVillain calls $0.35")
+    .replaceAll("Nova checks", "Villain checks").replaceAll("Nova bets", "Villain bets")
+    .replace("returned to Nova", "returned to Villain").replace("Nova collected", "Villain collected");
+  if (id === "thin-value") return hand
+    .replace("Seat 2: Villain ($46.80)", "Seat 2: Orbit ($47.80)")
+    .replace("Seat 6: Orbit ($47.80)", "Seat 6: Villain ($46.80)")
+    .replace("Nova posts small blind $0.25", "RiverFox posts small blind $0.25")
+    .replace("Slate folds\nHero raises to $1.10\nRiverFox folds\nOrbit folds\nNova folds\nVillain calls $0.60", "Nova folds\nOrbit folds\nSlate folds\nHero raises to $1.10\nRiverFox folds\nVillain calls $0.60");
+  return hand;
+}
 
 export function getInvalidDemoHands(hands: DemoHand[] = demoHands) {
   return hands

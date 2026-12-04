@@ -48,7 +48,8 @@ function snapshot(index: number, street: ReplaySnapshot["street"], action: Repla
   const eligibleOpponents = clonedPlayers.filter((player) => !player.isHero && player.status !== "folded");
   const highestContribution = Math.max(0, ...clonedPlayers.filter((player) => player.status !== "folded").map((player) => player.streetContribution));
   const amountToCall = hero.status === "active" ? Math.max(0, highestContribution - hero.streetContribution) : 0;
-  const effectiveStack = eligibleOpponents.length ? Math.min(hero.remainingStack, Math.max(...eligibleOpponents.map((player) => player.remainingStack))) : undefined;
+  const isTerminal = street === "showdown" || action?.kind === "award";
+  const effectiveStack = !isTerminal && eligibleOpponents.length ? Math.min(hero.remainingStack, Math.max(...eligibleOpponents.map((player) => player.remainingStack))) : undefined;
   const actual = clonedPlayers.reduce((sum, player) => sum + player.remainingStack, 0) + pot;
   const board = street === "preflop" ? [] : street === "flop" ? hand.board.flop : street === "turn" ? [...hand.board.flop, ...(hand.board.turn ? [hand.board.turn] : [])] : [...hand.board.flop, ...(hand.board.turn ? [hand.board.turn] : []), ...(hand.board.river ? [hand.board.river] : [])];
   if (street === "showdown") {
