@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { POST } from "../app/api/analyze/route";
-import { demoHands } from "../lib/demo-hands";
+import { demoHands, legacyDemoHands } from "../lib/demo-hands";
 import { createDemoReport, hasDemoReport } from "../lib/demo-reports";
 import type { CoachingReport } from "../services/ai";
 
@@ -92,6 +92,27 @@ async function testRepeatedAndConcurrentDemoRequestsNeverCallOpenAi() {
   }
 }
 
+async function testExactLegacyDemoTextsRemainZeroCostSamples() {
+  let externalCalls = 0;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    externalCalls += 1;
+    throw new Error("A registered historical demo must not call an external service.");
+  };
+  try {
+    for (const demo of legacyDemoHands) {
+      const response = await POST(demoRequest(demo.hand));
+      const body = await response.json() as DemoResponse;
+      assert.equal(response.status, 200, `Expected legacy ${demo.id} to remain recognized.`);
+      assert.equal(body.analysisSource, "demo");
+      assertCompleteReport(body.report, demo.id);
+    }
+    assert.equal(externalCalls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
 async function testModifiedOrClientClaimedDemoCannotBypassRealHandProtection() {
   const originalQuota = process.env.ANALYSIS_QUOTA_ENABLED;
   const originalUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -143,6 +164,9 @@ function testReviewUiLabelsSamplesAndKeepsErrorClassification() {
   assert.match(source, /const completedSource = payload\.analysisSource \?\? analysisSource/);
   assert.match(source, /trackReviewCompleted\(payload\.report, completedSource\)/);
   assert.match(source, /analysis_source: completedSource/);
+  assert.match(source, /setIsReportPersisted\(Boolean\(payload\.reviewPersisted\)\)/);
+  assert.match(source, /isAccountConnected && isReportPersisted/);
+  assert.doesNotMatch(source, /<CardTitle>Confidence<\/CardTitle>/, "Expected AI confidence not to be presented as a calibrated probability.");
 
   const catchBlock = source.slice(source.indexOf("} catch (caughtError) {"), source.indexOf("} finally {"));
   assert.doesNotMatch(catchBlock, /setHandHistory/, "Expected service errors to preserve the submitted hand.");
@@ -152,6 +176,8 @@ function testAnonymousDemoCannotCreateOwnedServerHistory() {
   const route = readFileSync(new URL("../app/api/analyze/route.ts", import.meta.url), "utf8");
   assert.match(route, /if \(!isDemo \|\| userId\) \{[\s\S]*await insertHandReview/);
   assert.match(route, /analysisSource: isDemo \? "demo" : "user_hand"/);
+  assert.match(route, /reviewPersisted = true/);
+  assert.match(route, /reviewPersisted \}/);
   assert.match(route, /const demo = findDemoHand\(normalizedHandHistory\)/);
 }
 
@@ -185,6 +211,7 @@ async function run() {
   try {
     await testEveryBuiltInDemoReturnsACompleteZeroCostReport();
     await testRepeatedAndConcurrentDemoRequestsNeverCallOpenAi();
+    await testExactLegacyDemoTextsRemainZeroCostSamples();
     await testModifiedOrClientClaimedDemoCannotBypassRealHandProtection();
     testEveryReportMatchesItsHandAndMissingReportsFailClosed();
     testReviewUiLabelsSamplesAndKeepsErrorClassification();

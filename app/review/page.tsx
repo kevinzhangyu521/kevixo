@@ -7,6 +7,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { SiteHeader } from "@/components/site-header";
 import { ReviewShareCard } from "@/components/review-share-card";
+import { PokerReplayLab } from "@/components/poker-replay-lab";
 import {
   trackAnalyze,
   trackDemoSelected,
@@ -50,7 +51,7 @@ const loadingSteps = [
 const minimumLoadingMs = 3200;
 
 type AnalyzeResponse =
-  | { ok: true; report: CoachingReport; analysisSource?: "demo" | "user_hand" }
+  | { ok: true; report: CoachingReport; analysisSource?: "demo" | "user_hand"; reviewPersisted?: boolean }
   | { ok: false; error: string };
 
 type ErrorResponse = { error?: string; code?: string };
@@ -73,6 +74,7 @@ export default function ReviewPage() {
   const [selectedDemoId, setSelectedDemoId] = useState(demoHands[0].id);
   const [report, setReport] = useState<CoachingReport | null>(null);
   const [reportSource, setReportSource] = useState<"demo" | "user_hand" | null>(null);
+  const [isReportPersisted, setIsReportPersisted] = useState(false);
   const [memoryReviews, setMemoryReviews] = useState<PlayerMemoryEntry[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
@@ -113,6 +115,7 @@ export default function ReviewPage() {
       setHandHistory(payload.review.handHistory);
       setSelectedDemoId("");
       setReport(payload.review.report);
+      setIsReportPersisted(true);
       setReviewLookupMessage("");
       setIsGuestSignupNoticeDismissed(false);
       saveStoredReview(window.localStorage, {
@@ -139,6 +142,7 @@ export default function ReviewPage() {
           setHandHistory(storedReview.handHistory);
           setSelectedDemoId("");
           setReport(storedReview.report);
+          setIsReportPersisted(false);
           setReviewLookupMessage("");
           setIsGuestSignupNoticeDismissed(false);
         } else {
@@ -212,6 +216,7 @@ export default function ReviewPage() {
     setError("");
     setAnalysisErrorCode("");
     setReport(null);
+    setIsReportPersisted(false);
     setReportSource(null);
     setIsLoading(true);
     setActiveStep(0);
@@ -263,6 +268,7 @@ export default function ReviewPage() {
       }
 
       setReport(payload.report);
+      setIsReportPersisted(Boolean(payload.reviewPersisted));
       const completedSource = payload.analysisSource ?? analysisSource;
       setReportSource(completedSource);
       saveStoredReview(window.localStorage, {
@@ -377,6 +383,7 @@ export default function ReviewPage() {
     setSelectedDemoId(demo.id);
     setHandHistory(demo.hand);
     setReport(null);
+    setIsReportPersisted(false);
     setReportSource(null);
     setError("");
     setAnalysisErrorCode("");
@@ -388,6 +395,7 @@ export default function ReviewPage() {
     setSelectedDemoId("");
     setHandHistory("");
     setReport(null);
+    setIsReportPersisted(false);
     setReportSource(null);
     setError("");
     setAnalysisErrorCode("");
@@ -402,7 +410,7 @@ export default function ReviewPage() {
     <main className="min-h-screen bg-background">
       <SiteHeader />
 
-      <section className="mx-auto w-full max-w-[900px] px-5 pb-16 pt-8 md:pb-24 md:pt-10">
+      <section className="mx-auto w-full max-w-[1100px] px-5 pb-16 pt-8 md:pb-24 md:pt-10">
         <div className="text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
             AI Hand Review
@@ -548,8 +556,9 @@ export default function ReviewPage() {
           <AnalysisUnavailable message={error} />
         ) : null}
         {report && reportSource === "demo" ? <SampleAnalysisNotice /> : null}
-        {report ? <ReviewShareCard report={report} /> : null}
+        {report ? <PokerReplayLab key={handHistory} handHistory={handHistory} report={report} source={reportSource ?? "user_hand"} /> : null}
         {report ? <ReportCards report={report} /> : null}
+        {report ? <ReviewShareCard report={report} handHistory={reportSource === "demo" ? handHistory : undefined} isSample={reportSource === "demo"} /> : null}
         {report ? (
           <ReviewNextSteps
             onReviewAnotherHand={handleReviewAnotherHand}
@@ -560,12 +569,13 @@ export default function ReviewPage() {
         {report ? (
           <ReviewConversionFlow
             isAccountConnected={isAccountConnected}
+            isReportPersisted={isReportPersisted}
             isGuestNoticeDismissed={isGuestSignupNoticeDismissed}
             reviewId={report.reviewId}
             onDismissGuestNotice={() => setIsGuestSignupNoticeDismissed(true)}
           />
         ) : null}
-        {report ? (
+        {report && reportSource !== "demo" && !isAccountConnected && !isSaveEmailSent ? (
           <SaveReviewsCard
             email={saveEmail}
             isSaving={isSaveEmailSaving}
@@ -691,11 +701,13 @@ function NextStep({ label, value }: { label: string; value: string }) {
 }
 function ReviewConversionFlow({
   isAccountConnected,
+  isReportPersisted,
   isGuestNoticeDismissed,
   onDismissGuestNotice,
   reviewId,
 }: {
   isAccountConnected: boolean;
+  isReportPersisted: boolean;
   isGuestNoticeDismissed: boolean;
   onDismissGuestNotice: () => void;
   reviewId: string;
@@ -706,7 +718,7 @@ function ReviewConversionFlow({
 
   return (
     <section className="fade-in mt-6 grid gap-5" aria-label="Save review and next steps">
-      {isAccountConnected ? (
+      {isAccountConnected && isReportPersisted ? (
         <Card className="border-emerald-400/20 bg-emerald-400/5 p-5 md:p-6">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
@@ -721,7 +733,7 @@ function ReviewConversionFlow({
             </Button>
           </div>
         </Card>
-      ) : !isGuestNoticeDismissed ? (
+      ) : !isAccountConnected && !isGuestNoticeDismissed ? (
         <Card className="border-primary/30 bg-primary/5 p-5 md:p-6">
           <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
             <div>
@@ -1341,22 +1353,11 @@ function ReportCards({ report }: { report: CoachingReport }) {
         <p className="mt-3 text-lg leading-8 text-slate-50">{report.homework}</p>
       </Card>
 
-      <div className="grid gap-5 md:grid-cols-3">
+      <div className="grid gap-5 md:grid-cols-2">
         <Card>
           <CardTitle>Overall Grade</CardTitle>
           <div className="mt-4 inline-flex rounded-xl border border-primary/35 bg-primary/10 px-5 py-3 text-5xl font-semibold leading-none text-primary">
             {report.grade}
-          </div>
-        </Card>
-
-        <Card>
-          <CardTitle>Confidence</CardTitle>
-          <p className="mt-4 text-3xl font-semibold text-slate-50">{report.confidence}%</p>
-          <div className="mt-4 h-2 rounded-full bg-slate-900">
-            <div
-              className="h-full rounded-full bg-primary shadow-[0_0_24px_rgba(59,201,255,0.36)]"
-              style={{ width: `${report.confidence}%` }}
-            />
           </div>
         </Card>
 

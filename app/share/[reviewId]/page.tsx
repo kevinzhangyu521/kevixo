@@ -26,8 +26,9 @@ export async function generateMetadata({ params }: SharePageProps): Promise<Meta
   }
 
   const shareReview = toShareReview(review.report);
-  const title = `Kevixo AI Review: ${shareReview.grade} | ${shareReview.biggestMistake}`;
-  const description = `Kevixo found the better decision: ${shareReview.betterDecision}`;
+  const isSample = review.reviewSource === "demo";
+  const title = `${isSample ? "Kevixo Sample Analysis" : "Kevixo Coaching Review"}: ${shareReview.grade} | ${shareReview.biggestMistake}`;
+  const description = `${isSample ? "This pre-generated Kevixo sample shows" : "Kevixo found"} the better decision: ${shareReview.betterDecision}`;
   const path = getSharePath(reviewId);
 
   return {
@@ -69,12 +70,13 @@ export default async function ShareReviewPage({ params }: SharePageProps) {
   }
 
   const shareReview = toShareReview(review.report);
+  const isSample = review.reviewSource === "demo";
 
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    name: `Kevixo AI Review: ${shareReview.grade}`,
-    description: `Read a Kevixo AI poker coaching summary: ${shareReview.biggestMistake}`,
+    name: `${isSample ? "Kevixo Sample Analysis" : "Kevixo Coaching Review"}: ${shareReview.grade}`,
+    description: `${isSample ? "Read a pre-generated Kevixo sample" : "Read a Kevixo poker coaching summary"}: ${shareReview.biggestMistake}`,
     url: `${siteUrl}${getSharePath(reviewId)}`,
     isPartOf: {
       "@type": "WebSite",
@@ -94,7 +96,7 @@ export default async function ShareReviewPage({ params }: SharePageProps) {
       <section className="mx-auto w-full max-w-[960px] px-5 pb-16 pt-8 md:pb-24 md:pt-12">
         <div className="text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-            Shared AI Review
+            {isSample ? "Kevixo Sample Analysis" : "Shared Coaching Review"}
           </p>
           <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-50 md:text-5xl">
             A Kevixo coaching summary
@@ -105,7 +107,11 @@ export default async function ShareReviewPage({ params }: SharePageProps) {
           </p>
         </div>
 
-        <ReviewShareCard report={shareReview} showActions={false} />
+        <ReviewShareCard
+          report={shareReview}
+          showActions={false}
+          isSample={isSample}
+        />
 
         <div className="mt-6 grid gap-5 md:grid-cols-2">
           <Card>

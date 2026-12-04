@@ -8,7 +8,7 @@ import { insertHandReview } from "@/lib/supabase-hand-reviews";
 import { parseHandHistory } from "@/lib/hand-history/parser";
 import { getUserFromRequest } from "@/lib/supabase-auth";
 import { insertGrowthEvent } from "@/lib/growth-events";
-import { demoHands } from "@/lib/demo-hands";
+import { demoHands, legacyDemoHands } from "@/lib/demo-hands";
 import { createDemoReport } from "@/lib/demo-reports";
 import { classifyDecisionTheme } from "@/lib/leak-tracker";
 import {
@@ -72,6 +72,7 @@ export async function POST(request: Request) {
   const isDemo = Boolean(demo);
   const quotaEnabled = isAnalysisQuotaEnabled(process.env.ANALYSIS_QUOTA_ENABLED);
   let userId: string | undefined;
+  let reviewPersisted = false;
   let quota: { requestId: string; fingerprint: string; store: AnalysisQuotaStore } | undefined;
   let anonymousSetCookie: string | undefined;
 
@@ -236,6 +237,7 @@ export async function POST(request: Request) {
         decisionTheme: classifyDecisionTheme(result.report.leak),
         isInternal: isInternalTraffic,
       });
+      reviewPersisted = true;
       await savePersistenceEvent({
         eventType: "review_persisted",
         request,
@@ -266,7 +268,7 @@ export async function POST(request: Request) {
   }
 
   return jsonWithAnonymousCookie(
-    { ...result, analysisSource: isDemo ? "demo" : "user_hand" },
+    { ...result, analysisSource: isDemo ? "demo" : "user_hand", reviewPersisted },
     200,
     anonymousSetCookie,
   );
@@ -328,7 +330,9 @@ function getErrorDetails(error: unknown) {
 }
 
 function findDemoHand(handHistory: string) {
-  return demoHands.find((demo) => parseHandHistory(demo.hand).normalizedText === handHistory);
+  return [...demoHands, ...legacyDemoHands].find(
+    (demo) => parseHandHistory(demo.hand).normalizedText === handHistory,
+  );
 }
 
 function isValidRequestId(value: string) {

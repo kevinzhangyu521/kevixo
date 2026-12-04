@@ -87,7 +87,9 @@ export default async function Image({ params }: OpenGraphImageProps) {
               </div>
               <div style={{ display: "flex", flexDirection: "column" }}>
                 <div style={{ fontSize: 27, fontWeight: 800 }}>Kevixo</div>
-                <div style={{ color: "#94A3B8", fontSize: 17 }}>Reviewed by Kevixo AI</div>
+                <div style={{ color: "#94A3B8", fontSize: 17 }}>
+                  {review.reviewSource === "demo" ? "Kevixo Sample Analysis" : "Kevixo Coaching Review"}
+                </div>
               </div>
             </div>
             <div
@@ -108,7 +110,6 @@ export default async function Image({ params }: OpenGraphImageProps) {
           </div>
 
           <div style={{ display: "flex", gap: 24, marginTop: 32 }}>
-            <Panel label="Confidence" value={`${Math.round(report.confidence)}%`} compact />
             <Panel label="Biggest Mistake" value={report.biggestMistake} />
           </div>
           <div style={{ display: "flex", gap: 24, marginTop: 24 }}>
@@ -136,12 +137,10 @@ export default async function Image({ params }: OpenGraphImageProps) {
 }
 
 function Panel({
-  compact = false,
   label,
   muted = false,
   value,
 }: {
-  compact?: boolean;
   label: string;
   muted?: boolean;
   value: string;
@@ -149,7 +148,7 @@ function Panel({
   return (
     <div
       style={{
-        flex: compact ? "0 0 220px" : 1,
+        flex: 1,
         display: "flex",
         flexDirection: "column",
         border: "1px solid #1e293b",
@@ -174,8 +173,8 @@ function Panel({
         style={{
           marginTop: 16,
           color: muted ? "#CBD5E1" : "#F8FAFC",
-          fontSize: compact ? 54 : 27,
-          fontWeight: compact ? 900 : 750,
+          fontSize: 27,
+          fontWeight: 750,
           lineHeight: 1.2,
         }}
       >

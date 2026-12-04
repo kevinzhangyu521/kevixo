@@ -30,6 +30,7 @@ export type PersistedHandReview = {
   sourcePage: string;
   userAgent?: string;
   aiVersion: string;
+  reviewSource: "hand_history" | "demo" | null;
 };
 
 export type UserReviewHistoryItem = {
@@ -222,6 +223,7 @@ function fromRow(row: HandReviewRow): PersistedHandReview {
     sourcePage: row.source_page,
     userAgent: row.user_agent ?? undefined,
     aiVersion: row.ai_version,
+    reviewSource: row.review_source,
   };
 }
 

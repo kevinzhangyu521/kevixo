@@ -23,10 +23,12 @@ import type { CoachingReport } from "@/services/ai";
 
 type ReviewShareCardProps = {
   report: CoachingReport | ShareReview;
+  handHistory?: string;
   showActions?: boolean;
+  isSample?: boolean;
 };
 
-export function ReviewShareCard({ report, showActions = true }: ReviewShareCardProps) {
+export function ReviewShareCard({ report, handHistory, showActions = true, isSample = false }: ReviewShareCardProps) {
   const review = useMemo(
     () => ("keyLesson" in report && "homework" in report ? toShareReview(report as CoachingReport) : report),
     [report],
@@ -42,8 +44,8 @@ export function ReviewShareCard({ report, showActions = true }: ReviewShareCardP
     try {
       if (navigator.share) {
         await navigator.share({
-          title: `Kevixo AI Review: ${review.grade}`,
-          text: `Kevixo found this spot: ${review.biggestMistake}`,
+          title: `${isSample ? "Kevixo Sample Analysis" : "Kevixo Coaching Review"}: ${review.grade}`,
+          text: `${isSample ? "This Kevixo sample highlights" : "Kevixo found this spot"}: ${review.biggestMistake}`,
           url: shareUrl,
         });
         setStatusMessage("Share sheet opened.");
@@ -74,7 +76,7 @@ export function ReviewShareCard({ report, showActions = true }: ReviewShareCardP
     void saveGrowthEvent("image_downloaded", review.reviewId);
 
     try {
-      await downloadReviewImage(review);
+      await downloadReviewImage(review, isSample, handHistory);
       setStatusMessage("Image downloaded.");
     } catch {
       setStatusMessage("Image download failed. Please try again.");
@@ -83,7 +85,7 @@ export function ReviewShareCard({ report, showActions = true }: ReviewShareCardP
 
   return (
     <Card className="fade-in mt-10 overflow-hidden border-primary/25 bg-slate-950/68 p-0">
-      <div className="grid gap-0 lg:grid-cols-[1fr_0.86fr]">
+      <div className={showActions ? "grid gap-0 lg:grid-cols-[1fr_0.86fr]" : "grid gap-0"}>
         <div className="p-5 md:p-6">
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -107,15 +109,14 @@ export function ReviewShareCard({ report, showActions = true }: ReviewShareCardP
                   height={30}
                   className="h-auto w-[118px]"
                 />
-                <span className="hidden text-sm text-slate-500 sm:inline">Reviewed by Kevixo AI</span>
+                <span className="hidden text-sm text-slate-500 sm:inline">{isSample ? "Kevixo Sample Analysis" : "Kevixo Coaching Review"}</span>
               </div>
               <div className="rounded-xl border border-primary/30 bg-primary/10 px-4 py-2 text-3xl font-semibold leading-none text-primary">
                 {review.grade}
               </div>
             </div>
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              <ShareMetric label="Confidence" value={`${Math.round(review.confidence)}%`} />
+            <div className="mt-6 grid gap-3">
               <ShareMetric label="Difficulty" value={`${review.difficulty}/5`} />
             </div>
 
@@ -127,13 +128,12 @@ export function ReviewShareCard({ report, showActions = true }: ReviewShareCardP
           </div>
         </div>
 
-        <div className="border-t border-slate-800 bg-slate-950/46 p-5 md:p-6 lg:border-l lg:border-t-0">
+        {showActions ? <div className="border-t border-slate-800 bg-slate-950/46 p-5 md:p-6 lg:border-l lg:border-t-0">
           <p className="text-sm font-semibold text-slate-100">Public share URL</p>
           <p className="mt-2 break-all rounded-xl border border-slate-800 bg-slate-950/64 px-3 py-3 text-sm leading-6 text-slate-400">
             {sharePath}
           </p>
 
-          {showActions ? (
             <div className="mt-5 grid gap-3">
               <Button type="button" onClick={handleShare} className="shadow-[0_0_28px_rgba(59,201,255,0.16)]">
                 Share
@@ -145,12 +145,11 @@ export function ReviewShareCard({ report, showActions = true }: ReviewShareCardP
                 Download Image
               </Button>
             </div>
-          ) : null}
 
           <p className="mt-4 text-sm leading-6 text-slate-500" role="status" aria-live="polite">
             {statusMessage}
           </p>
-        </div>
+        </div> : null}
       </div>
     </Card>
   );
@@ -208,8 +207,8 @@ async function copyText(value: string) {
   await navigator.clipboard.writeText(value);
 }
 
-async function downloadReviewImage(review: ShareReview) {
-  const svg = createShareCardSvg(review);
+async function downloadReviewImage(review: ShareReview, isSample = false, handHistory?: string) {
+  const svg = createShareCardSvg(review, { isSample, handHistory });
   const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
   const url = URL.createObjectURL(blob);
 

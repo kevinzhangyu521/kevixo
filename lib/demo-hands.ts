@@ -47,7 +47,7 @@ Villain shows [9h 9d]
 Hero mucks [As Qs]
 Villain collected $45.85 from pot
 *** SUMMARY ***
-Total pot $47.00 | Rake $1.15`,
+Total pot $47.25 | Rake $1.40`,
   },
   {
     id: "missed-cbet",
@@ -84,7 +84,7 @@ Hero folds
 Uncalled bet ($2.75) returned to Villain
 Villain collected $3.05 from pot
 *** SUMMARY ***
-Total pot $3.15 | Rake $0.10`,
+Total pot $3.20 | Rake $0.15`,
   },
   {
     id: "turn-barrel",
@@ -162,7 +162,7 @@ Hero shows [Kc Qd]
 Villain shows [Ks Jc]
 Hero collected $11.55 from pot
 *** SUMMARY ***
-Total pot $12.20 | Rake $0.65`,
+Total pot $11.95 | Rake $0.40`,
   },
   {
     id: "three-bet-pot",
@@ -202,9 +202,21 @@ Villain shows [Ks Kd]
 Hero shows [Ad Ac]
 Hero collected $144.20 from pot
 *** SUMMARY ***
-Total pot $148.00 | Rake $3.80`,
+Total pot $146.00 | Rake $1.80`,
   },
 ] satisfies DemoHand[];
+
+// Exact historical variants remain allowlisted for saved browser reviews and old links.
+// They intentionally retain their inconsistent legacy summaries and therefore still
+// render as limited replays rather than being presented as corrected data.
+export const legacyDemoHands = demoHands.map((demo) => ({
+  ...demo,
+  hand: demo.hand
+    .replace("Total pot $47.25 | Rake $1.40", "Total pot $47.00 | Rake $1.15")
+    .replace("Total pot $3.20 | Rake $0.15", "Total pot $3.15 | Rake $0.10")
+    .replace("Total pot $11.95 | Rake $0.40", "Total pot $12.20 | Rake $0.65")
+    .replace("Total pot $146.00 | Rake $1.80", "Total pot $148.00 | Rake $3.80"),
+})) satisfies DemoHand[];
 
 export function getInvalidDemoHands(hands: DemoHand[] = demoHands) {
   return hands

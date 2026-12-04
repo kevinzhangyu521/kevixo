@@ -1,0 +1,131 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
+import { createFullReviewMarkdown } from "@/lib/full-review-export";
+import { buildReplayLedger } from "@/lib/poker-lab/ledger";
+import { formatMoney, type PokerStreet } from "@/lib/poker-lab/model";
+import { parsePokerStarsHand } from "@/lib/poker-lab/parser";
+import type { CoachingReport } from "@/services/ai";
+
+const streetLabels: Array<{ street: PokerStreet; label: string }> = [
+  { street: "preflop", label: "Preflop" }, { street: "flop", label: "Flop" },
+  { street: "turn", label: "Turn" }, { street: "river", label: "River" }, { street: "showdown", label: "Showdown" },
+];
+
+export function PokerReplayLab({ handHistory, report, source = "user_hand" }: { handHistory: string; report?: CoachingReport; source?: "demo" | "user_hand" }) {
+  const parsed = useMemo(() => parsePokerStarsHand(handHistory), [handHistory]);
+  const replay = useMemo(() => parsed.hand ? buildReplayLedger(parsed.hand) : null, [parsed.hand]);
+  const [index, setIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const [includeRaw, setIncludeRaw] = useState(false);
+  const [status, setStatus] = useState("Ready to copy.");
+  const [manualCopyText, setManualCopyText] = useState("");
+  useEffect(() => {
+    if (!playing || !replay) return;
+    if (index >= replay.snapshots.length - 1) return;
+    const timer = window.setTimeout(() => {
+      const nextIndex = Math.min(index + 1, replay.snapshots.length - 1);
+      setIndex(nextIndex);
+      if (nextIndex === replay.snapshots.length - 1) setPlaying(false);
+    }, 900 / speed);
+    return () => window.clearTimeout(timer);
+  }, [index, playing, replay, speed]);
+
+  if (!parsed.hand || !replay) {
+    return <Card className="mt-8 border-amber-400/25 bg-amber-400/5"><CardTitle>Replay unavailable</CardTitle><p className="mt-3 text-sm leading-6 text-slate-300">{parsed.issues[0] ?? "This hand cannot be replayed safely yet."} The original hand and coaching report remain available.</p></Card>;
+  }
+  const snapshot = replay.snapshots[Math.min(index, replay.snapshots.length - 1)];
+  const hand = parsed.hand;
+  const potPoints = replay.snapshots.map((item, pointIndex) => `${(pointIndex / Math.max(1, replay.snapshots.length - 1)) * 100},${42 - (item.pot / Math.max(1, replay.maximumPot)) * 36}`).join(" ");
+
+  async function copyReview() {
+    if (!report) { setStatus("The coaching report is not ready yet."); return; }
+    const markdown = createFullReviewMarkdown({ hand, replay: replay!, report, source, includeRawHand: includeRaw, selectedSnapshotIndex: index });
+    setManualCopyText("");
+    try {
+      await navigator.clipboard.writeText(markdown);
+      setStatus("Full review copied as Markdown.");
+    } catch {
+      setManualCopyText(markdown);
+      setStatus("Clipboard access failed. Select and copy the review below manually.");
+    }
+  }
+
+  return (
+    <section className="fade-in mt-8" aria-label="Visual Replay Lab">
+      <Card className="overflow-hidden border-primary/30 bg-slate-950/72 p-0">
+        <div className="border-b border-slate-800 p-5 md:p-6">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Visual first · verified actions</p>
+          <CardTitle className="mt-2">Visual Replay Lab</CardTitle>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Replay the recorded action one step at a time. Pot, stacks, and odds come from the hand history—not the AI report.</p>
+          {[...parsed.issues, ...replay.issues].length ? <div className="mt-4 rounded-xl border border-amber-400/25 bg-amber-400/5 p-3 text-sm leading-6 text-amber-100">Limited replay: {[...parsed.issues, ...replay.issues].join(" ")}</div> : null}
+        </div>
+
+        <div className="grid gap-0 xl:grid-cols-[minmax(0,1.45fr)_minmax(330px,.55fr)]">
+          <div className="p-4 md:p-6">
+            <div className="relative mx-auto aspect-[4/3] w-full max-w-[760px] overflow-hidden rounded-[38%] border-4 border-slate-700 bg-[radial-gradient(ellipse_at_center,#14532d_0%,#064e3b_55%,#022c22_100%)] shadow-[inset_0_0_80px_rgba(0,0,0,.45)] sm:aspect-[16/10]">
+              <div className="absolute inset-0">
+                {snapshot.players.map((player, playerIndex) => <PlayerSeat key={player.name} player={player} index={playerIndex} playerCount={snapshot.players.length} />)}
+              </div>
+              <div className="absolute left-1/2 top-1/2 z-10 flex w-[44%] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2 sm:w-[46%]">
+                <div className="flex min-h-12 items-center justify-center gap-1.5">{snapshot.board.map((card) => <PlayingCard key={card} card={card} />)}</div>
+                <div className="rounded-full border border-emerald-300/20 bg-slate-950/75 px-4 py-2 text-center text-xs font-semibold text-white shadow-xl sm:text-sm">Pot {formatMoney(snapshot.pot, hand.currency, hand.unitScale)}</div>
+              </div>
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center gap-2" aria-label="Replay controls">
+              <Button type="button" variant="secondary" onClick={() => setPlaying((value) => !value)}>{playing ? "Pause" : "Play"}</Button>
+              <Button type="button" variant="secondary" aria-label="Previous Action" onClick={() => { setPlaying(false); setIndex((value) => Math.max(0, value - 1)); }}>Previous Action</Button>
+              <Button type="button" variant="secondary" aria-label="Next Action" onClick={() => { setPlaying(false); setIndex((value) => Math.min(replay.snapshots.length - 1, value + 1)); }}>Next Action</Button>
+              <Button type="button" variant="secondary" onClick={() => { setPlaying(false); setIndex(0); }}>Restart</Button>
+              <label className="ml-auto flex items-center gap-2 text-xs text-slate-400">Playback Speed<select value={speed} onChange={(event) => setSpeed(Number(event.target.value))} className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-slate-100"><option value={0.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option></select></label>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">{streetLabels.map(({ street, label }) => { const target = replay.snapshots.findIndex((item) => item.street === street); return target >= 0 ? <button key={street} type="button" onClick={() => { setPlaying(false); setIndex(target); }} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${snapshot.street === street ? "border-primary/60 bg-primary/15 text-primary" : "border-slate-700 text-slate-300"}`}>{label}</button> : null; })}</div>
+          </div>
+
+          <div className="border-t border-slate-800 p-4 md:p-6 xl:border-l xl:border-t-0">
+            <CardTitle>Mathematical Facts</CardTitle>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <Fact label="Current pot" value={formatMoney(snapshot.pot, hand.currency, hand.unitScale)} />
+              <Fact label="Amount to call" value={formatMoney(snapshot.amountToCall, hand.currency, hand.unitScale)} />
+              <Fact label="Effective stack" value={snapshot.effectiveStack == null ? "Not available" : formatMoney(snapshot.effectiveStack, hand.currency, hand.unitScale)} />
+              <Fact label="Hero contribution" value={formatMoney(snapshot.heroContribution, hand.currency, hand.unitScale)} />
+              <Fact label="Pot odds" value={snapshot.math.potOddsPercent == null ? "Not applicable" : `${snapshot.math.potOddsPercent}%`} />
+              <Fact label="Stack-to-pot ratio" value={snapshot.math.stackToPotRatio == null ? "Not available" : snapshot.math.stackToPotRatio.toFixed(2)} />
+            </div>
+            <p className="mt-3 text-xs leading-5 text-slate-500">Pot odds = amount to call ÷ (current pot + amount to call). Shown only when Hero faces a known call amount. No equity or solver frequency is inferred.</p>
+
+            <CardTitle className="mt-7">Pot Development</CardTitle>
+            <svg viewBox="0 0 100 48" className="mt-3 h-24 w-full overflow-visible rounded-xl border border-slate-800 bg-slate-950/70 p-2" role="img" aria-label="Pot development by action"><polyline points={potPoints} fill="none" stroke="#38bdf8" strokeWidth="2" vectorEffect="non-scaling-stroke" /><line x1={(index / Math.max(1, replay.snapshots.length - 1)) * 100} y1="2" x2={(index / Math.max(1, replay.snapshots.length - 1)) * 100} y2="46" stroke="#f8fafc" strokeWidth="1" vectorEffect="non-scaling-stroke" /></svg>
+          </div>
+        </div>
+
+        <div className="border-t border-slate-800 p-4 md:p-6">
+          <CardTitle>Action Timeline</CardTitle>
+          <div className="mt-4 max-h-64 space-y-2 overflow-y-auto pr-1">{replay.snapshots.slice(1).map((item, itemIndex) => { const action = item.action!; const player = hand.players.find((candidate) => candidate.name === action.actor); return <button key={action.id} type="button" onClick={() => { setPlaying(false); setIndex(itemIndex + 1); }} className={`grid w-full grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border px-3 py-3 text-left text-sm ${index === itemIndex + 1 ? "border-primary/50 bg-primary/10" : "border-slate-800 bg-slate-950/45 hover:border-slate-700"}`}><span className="text-xs font-semibold uppercase text-primary">{action.street}</span><span className="min-w-0 text-slate-200"><strong>{action.actor}</strong> <span className="text-slate-500">({player?.position})</span> · {actionLabel(action.kind)}{(action.amountTo ?? action.amount) != null ? ` ${formatMoney((action.amountTo ?? action.amount)!, hand.currency, hand.unitScale)}` : ""}</span><span className="text-xs text-slate-500">Pot {formatMoney(item.pot, hand.currency, hand.unitScale)}</span></button>; })}</div>
+        </div>
+
+        <div className="border-t border-slate-800 p-4 md:p-6">
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div><CardTitle>Full Review Export</CardTitle><p className="mt-2 text-sm leading-6 text-slate-400">Copy a structured report. Private raw hand text stays excluded unless you choose to include it.</p><label className="mt-3 flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={includeRaw} onChange={(event) => setIncludeRaw(event.target.checked)} /> Include raw hand history and player names</label></div>
+            <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" disabled={!report} onClick={() => void copyReview()}>Copy Full Review</Button></div>
+          </div><p className="mt-3 text-xs text-slate-500" role="status">{status}</p>
+          {manualCopyText ? <textarea readOnly aria-label="Manual review copy" value={manualCopyText} onFocus={(event) => event.currentTarget.select()} className="mt-3 h-48 w-full rounded-xl border border-amber-300/30 bg-slate-950 p-3 font-mono text-xs leading-5 text-slate-200" /> : null}
+        </div>
+      </Card>
+    </section>
+  );
+}
+
+function PlayerSeat({ player, index, playerCount }: { player: ReturnType<typeof buildReplayLedger>["snapshots"][number]["players"][number]; index: number; playerCount: number }) {
+  const angle = -Math.PI / 2 + (index * Math.PI * 2) / playerCount;
+  const left = 50 + Math.cos(angle) * 42;
+  const top = 50 + Math.sin(angle) * 38;
+  return <div style={{ left: `${left}%`, top: `${top}%` }} className={`absolute z-20 w-[54px] -translate-x-1/2 -translate-y-1/2 rounded-lg border px-1 py-1 text-center shadow-lg sm:w-[88px] sm:rounded-xl sm:px-2 sm:py-1.5 ${player.isHero ? "border-primary bg-primary/25 ring-2 ring-primary/35" : player.lastAction ? "border-amber-300/70 bg-slate-900 ring-1 ring-amber-300/30" : "border-slate-700 bg-slate-950/90"}`}><div className="truncate text-[8px] font-semibold text-white sm:text-[11px]">{player.name} · {player.position}</div><div className="text-[8px] font-semibold text-amber-200 sm:text-[11px]">{formatMoney(player.remainingStack)}</div><div className="mt-0.5 flex justify-center gap-0.5 sm:mt-1">{player.visibleCards.length ? player.visibleCards.map((card) => <PlayingCard key={card} card={card} small />) : <><PlayingCard card="?" small /><PlayingCard card="?" small /></>}</div>{player.lastAction ? <div className="mt-0.5 truncate text-[7px] font-bold uppercase text-primary sm:mt-1 sm:text-[9px]">{actionLabel(player.lastAction)}</div> : null}</div>;
+}
+function PlayingCard({ card, small = false }: { card: string; small?: boolean }) { const red = /[hd]$/i.test(card); return <span className={`inline-flex items-center justify-center rounded border border-slate-300 bg-white font-bold shadow ${small ? "h-5 w-3.5 text-[7px] sm:h-8 sm:w-6 sm:text-xs" : "h-8 w-5 text-[10px] sm:h-14 sm:w-10 sm:text-base"} ${red ? "text-red-600" : "text-slate-950"}`}>{card === "?" ? "◆" : card}</span>; }
+function Fact({ label, value }: { label: string; value: string }) { return <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">{label}</p><p className="mt-1 text-sm font-semibold text-slate-100">{value}</p></div>; }
+function actionLabel(kind: string) { return kind === "return" ? "Return" : kind === "award" ? "Collected" : `${kind[0]?.toUpperCase() ?? ""}${kind.slice(1)}`; }
