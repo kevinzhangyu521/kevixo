@@ -43,8 +43,13 @@ for (const demo of demoHands) {
   assert(demoReport, `report must exist for ${demo.id}`);
   const svg = createShareCardSvg(toShareReview(demoReport), { isSample: true, handHistory: demo.hand });
   assert(svg.includes("POT DEVELOPMENT"), `${demo.id} image must include the deterministic pot chart`);
+  assert(svg.includes("PEAK POT") && svg.includes("AFTER PAYOUT"), `${demo.id} image must distinguish pre-payout pot from the remaining pot`);
   assert(svg.includes("KEY LESSON"), `${demo.id} image must include a wrapped lesson`);
   assert(!svg.includes("..."), `${demo.id} image must not silently truncate lesson text`);
+  const textY = [...svg.matchAll(/<text[^>]+y="([\d.]+)"/g)].map((match) => Number(match[1]));
+  assert(textY.every((value) => value >= 20 && value <= 606), `${demo.id} image text must stay inside the 630px canvas safety area`);
+  const chartPoints = [...svg.matchAll(/(?:polyline points="|circle cx=")([^\"]+)/g)].map((match) => match[1]);
+  assert(chartPoints.length > 0, `${demo.id} image must render chart geometry`);
 }
 const ogSource = readFileSync(new URL("../app/share/[reviewId]/opengraph-image.tsx", import.meta.url), "utf8");
 assert(!ogSource.includes('label="Confidence"'), "public social image must not present uncalibrated confidence");

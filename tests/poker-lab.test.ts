@@ -2,9 +2,39 @@ import { demoHands } from "../lib/demo-hands";
 import { buildReplayLedger } from "../lib/poker-lab/ledger";
 import type { CanonicalHand } from "../lib/poker-lab/model";
 import { parsePokerStarsHand } from "../lib/poker-lab/parser";
+import { createDemoReport } from "../lib/demo-reports";
+import { buildPotChart, findCoachingDecisionIndex, findSupportedDecisionIndex, getSeatPosition } from "../lib/poker-lab/visualization";
 
 function assert(value: unknown, message: string): asserts value {
   if (!value) throw new Error(message);
+}
+
+function testVisualModelsStayInsideTheirRealDataBounds() {
+  const chart = buildPotChart([0, 0, 100, 100, 40], { left: 8, right: 92, top: 6, bottom: 42 });
+  assert(chart.points.every(([x, y]) => x >= 8 && x <= 92 && y >= 6 && y <= 42), "pot chart points must remain inside the plot area");
+  assert(chart.maxValue === 100 && chart.finalValue === 40, "pot chart must distinguish its peak from the post-award remainder");
+  const zeroChart = buildPotChart([0], { left: 8, right: 92, top: 6, bottom: 42 });
+  assert(zeroChart.points.length === 1 && zeroChart.points[0][0] === 50 && zeroChart.points[0][1] === 24, "single zero-pot snapshots must render at the plot center");
+
+  const { hand } = parse(demoHands[0].hand);
+  const replay = buildReplayLedger(hand);
+  const supportedDecision = findSupportedDecisionIndex(replay);
+  assert(supportedDecision > 0, "a supported heads-up decision must be selected instead of the initial snapshot");
+  assert(replay.snapshots[supportedDecision].amountToCall > 0, "River Bluff Catch must focus the verified coaching decision");
+
+  const heroSeat = getSeatPosition(2, 6, 2);
+  assert(heroSeat.left === 50 && heroSeat.top > 85, "Hero must be fixed at the bottom of the table");
+  const rotatedSeat = getSeatPosition(5, 6, 2);
+  assert(rotatedSeat.top < 50, "other seats must rotate around Hero without changing seat identity");
+
+  const expectedStreet: Record<string, string> = { "river-bluff-catch": "river", "missed-cbet": "turn", "turn-barrel": "turn", "thin-value": "turn", "three-bet-pot": "turn" };
+  for (const demo of demoHands) {
+    const demoReport = createDemoReport(demo.id);
+    assert(demoReport, `${demo.id}: report must exist`);
+    const demoReplay = buildReplayLedger(parse(demo.hand).hand);
+    const focus = demoReplay.snapshots[findCoachingDecisionIndex(demoReplay, demoReport)];
+    assert(focus.street === expectedStreet[demo.id], `${demo.id}: coaching focus must use the evidence-backed ${expectedStreet[demo.id]} decision`);
+  }
 }
 
 function parse(input: string): { hand: CanonicalHand; issues: string[] } {
@@ -142,6 +172,7 @@ function testReplayIsDeterministic() {
 }
 
 function run() {
+  testVisualModelsStayInsideTheirRealDataBounds();
   testFiveDemosParseWithoutInventingMoney();
   testFiveDemosHaveLegalBlindAndActionOrder();
   testRaiseToAndMultiWordPlayerNames();

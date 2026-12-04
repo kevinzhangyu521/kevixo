@@ -10,6 +10,7 @@ import { parsePokerStarsHand } from "@/lib/poker-lab/parser";
 import type { CoachingReport } from "@/services/ai";
 import { EquityRangeLab } from "@/components/equity-range-lab";
 import type { MathAnalysisSnapshot } from "@/lib/poker-lab/math-analysis";
+import { buildPotChart, findCoachingDecisionIndex, findSupportedDecisionIndex, getSeatPosition } from "@/lib/poker-lab/visualization";
 
 const streetLabels: Array<{ street: PokerStreet; label: string }> = [
   { street: "preflop", label: "Preflop" }, { street: "flop", label: "Flop" },
@@ -19,7 +20,7 @@ const streetLabels: Array<{ street: PokerStreet; label: string }> = [
 export function PokerReplayLab({ handHistory, report, source = "user_hand" }: { handHistory: string; report?: CoachingReport; source?: "demo" | "user_hand" }) {
   const parsed = useMemo(() => parsePokerStarsHand(handHistory), [handHistory]);
   const replay = useMemo(() => parsed.hand ? buildReplayLedger(parsed.hand) : null, [parsed.hand]);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() => replay ? report ? findCoachingDecisionIndex(replay, report) : findSupportedDecisionIndex(replay) : 0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [includeRaw, setIncludeRaw] = useState(false);
@@ -43,7 +44,10 @@ export function PokerReplayLab({ handHistory, report, source = "user_hand" }: { 
   }
   const snapshot = replay.snapshots[Math.min(index, replay.snapshots.length - 1)];
   const hand = parsed.hand;
-  const potPoints = replay.snapshots.map((item, pointIndex) => `${(pointIndex / Math.max(1, replay.snapshots.length - 1)) * 100},${42 - (item.pot / Math.max(1, replay.maximumPot)) * 36}`).join(" ");
+  const potChart = buildPotChart(replay.snapshots.map((item) => item.pot), { left: 8, right: 92, top: 7, bottom: 37 });
+  const potPoints = potChart.points.map(([x, y]) => `${x},${y}`).join(" ");
+  const currentPotPoint = potChart.points[Math.min(index, potChart.points.length - 1)];
+  const supportedDecisionIndex = report ? findCoachingDecisionIndex(replay, report) : findSupportedDecisionIndex(replay);
 
   async function copyReview() {
     if (!report) { setStatus("The coaching report is not ready yet."); return; }
@@ -72,7 +76,7 @@ export function PokerReplayLab({ handHistory, report, source = "user_hand" }: { 
           <div className="p-4 md:p-6">
             <div className="relative mx-auto aspect-[4/3] w-full max-w-[760px] overflow-hidden rounded-[38%] border-4 border-slate-700 bg-[radial-gradient(ellipse_at_center,#14532d_0%,#064e3b_55%,#022c22_100%)] shadow-[inset_0_0_80px_rgba(0,0,0,.45)] sm:aspect-[16/10]">
               <div className="absolute inset-0">
-                {snapshot.players.map((player, playerIndex) => <PlayerSeat key={player.name} player={player} index={playerIndex} playerCount={snapshot.players.length} />)}
+                {snapshot.players.map((player, playerIndex) => <PlayerSeat key={player.name} player={player} index={playerIndex} heroIndex={snapshot.players.findIndex((candidate) => candidate.isHero)} playerCount={snapshot.players.length} />)}
               </div>
               <div className="absolute left-1/2 top-1/2 z-10 flex w-[44%] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2 sm:w-[46%]">
                 <div className="flex min-h-12 items-center justify-center gap-1.5">{snapshot.board.map((card) => <PlayingCard key={card} card={card} />)}</div>
@@ -103,13 +107,19 @@ export function PokerReplayLab({ handHistory, report, source = "user_hand" }: { 
             <p className="mt-3 text-xs leading-5 text-slate-500">Pot odds = amount to call ÷ (current pot + amount to call). Shown only when Hero faces a known call amount. No equity or solver frequency is inferred.</p>
 
             <CardTitle className="mt-7">Pot Development</CardTitle>
-            <svg viewBox="0 0 100 48" className="mt-3 h-24 w-full overflow-visible rounded-xl border border-slate-800 bg-slate-950/70 p-2" role="img" aria-label="Pot development by action"><polyline points={potPoints} fill="none" stroke="#38bdf8" strokeWidth="2" vectorEffect="non-scaling-stroke" /><line x1={(index / Math.max(1, replay.snapshots.length - 1)) * 100} y1="2" x2={(index / Math.max(1, replay.snapshots.length - 1)) * 100} y2="46" stroke="#f8fafc" strokeWidth="1" vectorEffect="non-scaling-stroke" /></svg>
+            <svg viewBox="0 0 100 48" className="mt-3 h-28 w-full rounded-xl border border-slate-800 bg-slate-950/70" role="img" aria-label="Pot development by action">
+              <line x1="8" y1="37" x2="92" y2="37" stroke="#334155" strokeWidth=".7" />
+              <polyline points={potPoints} fill="none" stroke="#38bdf8" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+              {currentPotPoint ? <><line x1={currentPotPoint[0]} y1="5" x2={currentPotPoint[0]} y2="39" stroke="#f8fafc" strokeWidth="1" vectorEffect="non-scaling-stroke" /><circle cx={currentPotPoint[0]} cy={currentPotPoint[1]} r="2" fill="#f8fafc" /></> : null}
+              <text x="8" y="45" fill="#94a3b8" fontSize="4">Start</text><text x="92" y="45" textAnchor="end" fill="#94a3b8" fontSize="4">After payout</text><text x="8" y="5" fill="#7dd3fc" fontSize="4">Peak {formatMoney(potChart.maxValue, hand.currency, hand.unitScale)}</text>
+            </svg>
+            <p className="mt-2 text-xs text-slate-500">Peak is the pot before payout. The final point is the amount remaining after recorded awards and returns.</p>
           </div>
         </div>
 
         <div className="border-t border-slate-800 p-4 md:p-6">
           <CardTitle>Action Timeline</CardTitle>
-          <div className="mt-4 max-h-64 space-y-2 overflow-y-auto pr-1">{replay.snapshots.slice(1).map((item, itemIndex) => { const action = item.action!; const player = hand.players.find((candidate) => candidate.name === action.actor); return <button key={action.id} type="button" onClick={() => { setPlaying(false); setIndex(itemIndex + 1); }} className={`grid w-full grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border px-3 py-3 text-left text-sm ${index === itemIndex + 1 ? "border-primary/50 bg-primary/10" : "border-slate-800 bg-slate-950/45 hover:border-slate-700"}`}><span className="text-xs font-semibold uppercase text-primary">{action.street}</span><span className="min-w-0 text-slate-200"><strong>{action.actor}</strong> <span className="text-slate-500">({player?.position})</span> · {actionLabel(action.kind)}{(action.amountTo ?? action.amount) != null ? ` ${formatMoney((action.amountTo ?? action.amount)!, hand.currency, hand.unitScale)}` : ""}</span><span className="text-xs text-slate-500">Pot {formatMoney(item.pot, hand.currency, hand.unitScale)}</span></button>; })}</div>
+          <div className="mt-4 max-h-64 space-y-2 overflow-y-auto pr-1">{replay.snapshots.map((item, snapshotIndex) => ({ item, snapshotIndex })).filter(({ item }) => item.action).map(({ item, snapshotIndex }) => { const action = item.action!; const player = hand.players.find((candidate) => candidate.name === action.actor); return <button key={action.id} type="button" onClick={() => { setPlaying(false); setIndex(snapshotIndex); }} className={`grid w-full grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border px-3 py-3 text-left text-sm ${index === snapshotIndex ? "border-primary/50 bg-primary/10" : "border-slate-800 bg-slate-950/45 hover:border-slate-700"}`}><span className="text-xs font-semibold uppercase text-primary">{action.street}</span><span className="min-w-0 text-slate-200"><strong>{action.actor}</strong> <span className="text-slate-500">({player?.position})</span> · {actionLabel(action.kind)}{(action.amountTo ?? action.amount) != null ? ` ${formatMoney((action.amountTo ?? action.amount)!, hand.currency, hand.unitScale)}` : ""}</span><span className="text-xs text-slate-500">Pot {formatMoney(item.pot, hand.currency, hand.unitScale)}</span></button>; })}</div>
         </div>
 
         <div className="border-t border-slate-800 p-4 md:p-6">
@@ -119,18 +129,16 @@ export function PokerReplayLab({ handHistory, report, source = "user_hand" }: { 
           </div><p className="mt-3 text-xs text-slate-500" role="status">{status}</p>
           {manualCopyText ? <textarea readOnly aria-label="Manual review copy" value={manualCopyText} onFocus={(event) => event.currentTarget.select()} className="mt-3 h-48 w-full rounded-xl border border-amber-300/30 bg-slate-950 p-3 font-mono text-xs leading-5 text-slate-200" /> : null}
         </div>
-        <EquityRangeLab hand={hand} snapshot={snapshot} onAnalysisChange={setMathAnalysis} onSelectStreet={(street) => { const target = replay.snapshots.findIndex((item) => item.street === street); if (target >= 0) { setPlaying(false); setIndex(target); } }} />
+        <EquityRangeLab hand={hand} snapshot={snapshot} autoCalculate={source === "demo" && index === supportedDecisionIndex} onJumpToSupportedDecision={index === supportedDecisionIndex ? undefined : () => { setPlaying(false); setIndex(supportedDecisionIndex); }} onAnalysisChange={setMathAnalysis} onSelectStreet={(street) => { const target = replay.snapshots.findIndex((item) => item.street === street); if (target >= 0) { setPlaying(false); setIndex(target); } }} />
       </Card>
     </section>
   );
 }
 
-function PlayerSeat({ player, index, playerCount }: { player: ReturnType<typeof buildReplayLedger>["snapshots"][number]["players"][number]; index: number; playerCount: number }) {
-  const angle = -Math.PI / 2 + (index * Math.PI * 2) / playerCount;
-  const left = 50 + Math.cos(angle) * 42;
-  const top = 50 + Math.sin(angle) * 38;
+function PlayerSeat({ player, index, playerCount, heroIndex }: { player: ReturnType<typeof buildReplayLedger>["snapshots"][number]["players"][number]; index: number; playerCount: number; heroIndex: number }) {
+  const { left, top } = getSeatPosition(index, playerCount, heroIndex);
   return <div style={{ left: `${left}%`, top: `${top}%` }} className={`absolute z-20 w-[54px] -translate-x-1/2 -translate-y-1/2 rounded-lg border px-1 py-1 text-center shadow-lg sm:w-[88px] sm:rounded-xl sm:px-2 sm:py-1.5 ${player.isHero ? "border-primary bg-primary/25 ring-2 ring-primary/35" : player.lastAction ? "border-amber-300/70 bg-slate-900 ring-1 ring-amber-300/30" : "border-slate-700 bg-slate-950/90"}`}><div className="truncate text-[8px] font-semibold text-white sm:text-[11px]">{player.name} · {player.position}</div><div className="text-[8px] font-semibold text-amber-200 sm:text-[11px]">{formatMoney(player.remainingStack)}</div><div className="mt-0.5 flex justify-center gap-0.5 sm:mt-1">{player.visibleCards.length ? player.visibleCards.map((card) => <PlayingCard key={card} card={card} small />) : <><PlayingCard card="?" small /><PlayingCard card="?" small /></>}</div>{player.lastAction ? <div className="mt-0.5 truncate text-[7px] font-bold uppercase text-primary sm:mt-1 sm:text-[9px]">{actionLabel(player.lastAction)}</div> : null}</div>;
 }
-function PlayingCard({ card, small = false }: { card: string; small?: boolean }) { const red = /[hd]$/i.test(card); return <span className={`inline-flex items-center justify-center rounded border border-slate-300 bg-white font-bold shadow ${small ? "h-5 w-3.5 text-[7px] sm:h-8 sm:w-6 sm:text-xs" : "h-8 w-5 text-[10px] sm:h-14 sm:w-10 sm:text-base"} ${red ? "text-red-600" : "text-slate-950"}`}>{card === "?" ? "◆" : card}</span>; }
+function PlayingCard({ card, small = false }: { card: string; small?: boolean }) { const red = /[hd]$/i.test(card); const suit: Record<string, string> = { c: "♣", d: "♦", h: "♥", s: "♠" }; const label = card === "?" ? "◆" : `${card[0]}${suit[card[1]?.toLowerCase()] ?? card.slice(1)}`; return <span translate="no" className={`notranslate inline-flex items-center justify-center rounded border border-slate-300 bg-white font-bold shadow ${small ? "h-5 w-3.5 text-[7px] sm:h-8 sm:w-6 sm:text-xs" : "h-8 w-5 text-[10px] sm:h-14 sm:w-10 sm:text-base"} ${red ? "text-red-600" : "text-slate-950"}`}>{label}</span>; }
 function Fact({ label, value }: { label: string; value: string }) { return <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">{label}</p><p className="mt-1 text-sm font-semibold text-slate-100">{value}</p></div>; }
 function actionLabel(kind: string) { return kind === "return" ? "Return" : kind === "award" ? "Collected" : `${kind[0]?.toUpperCase() ?? ""}${kind.slice(1)}`; }

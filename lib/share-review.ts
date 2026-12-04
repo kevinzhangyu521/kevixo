@@ -3,6 +3,7 @@ import { demoHands } from "@/lib/demo-hands";
 import { buildReplayLedger } from "@/lib/poker-lab/ledger";
 import { formatMoney } from "@/lib/poker-lab/model";
 import { parsePokerStarsHand } from "@/lib/poker-lab/parser";
+import { buildPotChart, findCoachingDecisionIndex } from "@/lib/poker-lab/visualization";
 
 export const shareCardWidth = 1200;
 export const shareCardHeight = 630;
@@ -43,7 +44,7 @@ export function getShareUrl(reviewId: string, origin = "https://www.kevixo.com")
 }
 
 export function createShareCardSvg(review: ShareReview, options: { isSample?: boolean; handHistory?: string } = {}) {
-  const visual = options.isSample && options.handHistory ? getDemoVisual(options.handHistory) : null;
+  const visual = options.isSample && options.handHistory ? getDemoVisual(options.handHistory, review) : null;
   if (visual) return createVisualShareCardSvg(review, visual);
   const title = options.isSample ? "Kevixo Sample Analysis" : "Kevixo Coaching Review";
   const mistakeLines = wrapText(review.biggestMistake, 50, 2);
@@ -81,8 +82,8 @@ export function createShareCardSvg(review: ShareReview, options: { isSample?: bo
 }
 
 function createVisualShareCardSvg(review: ShareReview, visual: NonNullable<ReturnType<typeof getDemoVisual>>) {
-  const lessonLines = wrapTextAll(review.keyLesson, 72);
-  const mistakeLines = wrapTextAll(review.biggestMistake, 58);
+  const lessonLines = wrapSvgSummary(review.keyLesson, 920, 15, 2);
+  const mistakeLines = wrapSvgSummary(review.biggestMistake, 600, 16, 2);
   const chart = visual.potPoints.map(([x, y]) => `${x},${y}`).join(" ");
   const cards = [...visual.heroCards, ...visual.board];
   const cardMarkup = cards.map((card, index) => {
@@ -109,32 +110,31 @@ function createVisualShareCardSvg(review: ShareReview, visual: NonNullable<Retur
   <text x="96" y="410" fill="#94A3B8" font-family="Inter, Arial, sans-serif" font-size="15">Final ${escapeXml(visual.finalPot)} · Rake ${escapeXml(visual.rake)} · Award ${escapeXml(visual.award)}</text>
   <rect x="596" y="166" width="512" height="262" rx="20" fill="#020617" stroke="#1e293b"/>
   <text x="620" y="198" fill="#38BDF8" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700">POT DEVELOPMENT</text>
-  <line x1="628" y1="386" x2="1076" y2="386" stroke="#334155"/><line x1="628" y1="228" x2="628" y2="386" stroke="#334155"/>
+  <text x="628" y="220" fill="#7DD3FC" font-family="Inter, Arial, sans-serif" font-size="12">PEAK POT ${escapeXml(visual.peakPot)}</text>
+  <text x="1076" y="405" text-anchor="end" fill="#94A3B8" font-family="Inter, Arial, sans-serif" font-size="12">AFTER PAYOUT ${escapeXml(visual.afterPayout)}</text>
+  <line x1="628" y1="376" x2="1076" y2="376" stroke="#334155"/><line x1="628" y1="234" x2="628" y2="376" stroke="#334155"/>
   <g clip-path="url(#pot-chart-clip)"><polyline points="${chart}" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
   <circle cx="${visual.potPoints.at(-1)?.[0]}" cy="${visual.potPoints.at(-1)?.[1]}" r="7" fill="#F8FAFC" stroke="#38BDF8" stroke-width="4"/></g>
   <text x="72" y="462" fill="#38BDF8" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700">REPLAY FOCUS</text>
   <text x="72" y="488" fill="#E2E8F0" font-family="Inter, Arial, sans-serif" font-size="17" font-weight="700">${escapeXml(visual.replayFocus)}</text>
   <text x="400" y="462" fill="#38BDF8" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700">COACHING FOCUS</text>
   ${mistakeLines.map((line, index) => `<text x="400" y="${488 + index * 22}" fill="#E2E8F0" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="600">${escapeXml(line)}</text>`).join("")}
-  <text x="72" y="546" fill="#38BDF8" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700">KEY LESSON</text>
-  ${lessonLines.map((line, index) => `<text x="72" y="${570 + index * 20}" fill="#CBD5E1" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="600">${escapeXml(line)}</text>`).join("")}
-  <text x="1088" y="570" text-anchor="end" fill="#7DD3FC" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="800">kevixo.com</text>
+  <text x="72" y="528" fill="#38BDF8" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700">KEY LESSON · SUMMARY</text>
+  ${lessonLines.map((line, index) => `<text x="72" y="${550 + index * 18}" fill="#CBD5E1" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="600">${escapeXml(line)}</text>`).join("")}
+  <text x="1088" y="570" text-anchor="end" fill="#7DD3FC" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="800">kevixo.com</text>
 </svg>`;
 }
 
-function getDemoVisual(handHistory: string) {
+function getDemoVisual(handHistory: string, review: ShareReview) {
   const demo = demoHands.find((candidate) => candidate.hand.trim() === handHistory.trim());
   if (!demo) return null;
   const parsed = parsePokerStarsHand(demo.hand);
   if (!parsed.hand) return null;
   const replay = buildReplayLedger(parsed.hand);
-  const decision = [...replay.snapshots].reverse().find((snapshot) => snapshot.math.potOddsPercent != null);
+  const decision = replay.snapshots[findCoachingDecisionIndex(replay, review)];
   if (!decision) return null;
-  const maxPot = Math.max(1, replay.maximumPot);
-  const potPoints = replay.snapshots.map((snapshot, index) => [
-    640 + (index / Math.max(1, replay.snapshots.length - 1)) * 420,
-    382 - (snapshot.pot / maxPot) * 140,
-  ] as [number, number]);
+  const chart = buildPotChart(replay.snapshots.map((snapshot) => snapshot.pot), { left: 640, right: 1062, top: 242, bottom: 370 });
+  const potPoints = chart.points;
   const hero = parsed.hand.players.find((player) => player.isHero);
   const award = parsed.hand.actions.find((action) => action.kind === "award")?.amount;
   return {
@@ -144,26 +144,39 @@ function getDemoVisual(handHistory: string) {
     street: decision.street,
     pot: formatMoney(decision.pot, parsed.hand.currency, parsed.hand.unitScale),
     amountToCall: formatMoney(decision.amountToCall, parsed.hand.currency, parsed.hand.unitScale),
-    potOdds: `${decision.math.potOddsPercent}%`,
+    potOdds: decision.math.potOddsPercent == null ? "Not applicable" : `${decision.math.potOddsPercent}%`,
     finalPot: parsed.hand.summaryPot == null ? "Not available" : formatMoney(parsed.hand.summaryPot, parsed.hand.currency, parsed.hand.unitScale),
     rake: parsed.hand.summaryRake == null ? "Unknown" : formatMoney(parsed.hand.summaryRake, parsed.hand.currency, parsed.hand.unitScale),
     award: award == null ? "Unknown" : formatMoney(award, parsed.hand.currency, parsed.hand.unitScale),
     replayFocus: `${capitalize(decision.street)} before Hero acts`,
     potPoints,
+    peakPot: formatMoney(chart.maxValue, parsed.hand.currency, parsed.hand.unitScale),
+    afterPayout: formatMoney(chart.finalValue, parsed.hand.currency, parsed.hand.unitScale),
   };
 }
 
-function wrapTextAll(value: string, maxCharacters: number) {
+function wrapSvgSummary(value: string, maxWidth: number, fontSize: number, maxLines: number) {
   const words = value.replace(/\s+/g, " ").trim().split(" ");
   const lines: string[] = [];
   let line = "";
   for (const word of words) {
     const candidate = line ? `${line} ${word}` : word;
-    if (candidate.length > maxCharacters && line) { lines.push(line); line = word; }
+    if (estimateTextWidth(candidate, fontSize) > maxWidth && line) { lines.push(line); line = word; }
     else line = candidate;
+    if (lines.length === maxLines) break;
   }
-  if (line) lines.push(line);
+  if (lines.length < maxLines && line) lines.push(line);
+  if (lines.join(" ").split(" ").length < words.length) {
+    const suffix = "Full lesson in report";
+    const last = lines.length - 1;
+    while (lines[last] && estimateTextWidth(`${lines[last]} · ${suffix}`, fontSize) > maxWidth) lines[last] = lines[last].split(" ").slice(0, -1).join(" ");
+    lines[last] = `${lines[last]} · ${suffix}`;
+  }
   return lines;
+}
+
+function estimateTextWidth(value: string, fontSize: number) {
+  return [...value].reduce((width, character) => width + fontSize * (/\s/.test(character) ? 0.32 : /[MW@#%]/.test(character) ? 0.86 : /[ilI1.,'’]/.test(character) ? 0.3 : 0.56), 0);
 }
 
 function formatCard(card: string) { const suits: Record<string, string> = { c: "♣", d: "♦", h: "♥", s: "♠" }; return `${card[0] ?? "?"}${suits[card[1]?.toLowerCase()] ?? card.slice(1)}`; }

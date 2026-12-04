@@ -5,7 +5,7 @@ export function buildReplayLedger(hand: CanonicalHand): ReplayLedger {
   let currentStreet = "preflop" as ReplaySnapshot["street"];
   let players: ReplayPlayerState[] = hand.players.map((player) => ({ ...player, remainingStack: player.startingStack, streetContribution: 0, totalContribution: 0, status: "active", visibleCards: player.isHero ? player.cards : [] }));
   const initialTotal = players.reduce((sum, player) => sum + player.startingStack, 0);
-  const snapshots: ReplaySnapshot[] = [snapshot(-1, currentStreet, undefined, players, pot, initialTotal, hand)];
+  const snapshots: ReplaySnapshot[] = [snapshot(0, currentStreet, undefined, players, pot, initialTotal, hand)];
   const issues: string[] = [];
   let maximumPot = 0;
 
@@ -13,6 +13,7 @@ export function buildReplayLedger(hand: CanonicalHand): ReplayLedger {
     if (current.street !== currentStreet) {
       currentStreet = current.street;
       players = players.map((player) => ({ ...player, streetContribution: 0, lastAction: undefined }));
+      snapshots.push(snapshot(snapshots.length, currentStreet, undefined, players, pot, initialTotal, hand));
     }
     if (current.kind === "award") maximumPot = pot;
     players = players.map((player) => {
@@ -36,7 +37,7 @@ export function buildReplayLedger(hand: CanonicalHand): ReplayLedger {
       return { ...player, remainingStack, streetContribution, totalContribution, status, visibleCards, lastAction: current.kind };
     });
     if (current.kind !== "award" && current.kind !== "return") maximumPot = pot;
-    snapshots.push(snapshot(current.index, currentStreet, current, players, pot, initialTotal, hand));
+    snapshots.push(snapshot(snapshots.length, currentStreet, current, players, pot, initialTotal, hand));
   }
   if (hand.summaryPot != null && hand.summaryPot !== maximumPot) issues.push(`Action ledger pot ${hand.summaryPot > maximumPot ? "is below" : "exceeds"} the hand summary by ${Math.abs(hand.summaryPot - maximumPot)} minor units.`);
   return { status: issues.length ? "limited" : "complete", issues, snapshots, maximumPot };

@@ -10,7 +10,7 @@ import type { CanonicalHand, PokerStreet, ReplaySnapshot } from "@/lib/poker-lab
 const matrix = buildRangeMatrix();
 const streetOrder: PokerStreet[] = ["preflop", "flop", "turn", "river", "showdown"];
 
-export function EquityRangeLab({ hand, snapshot, onSelectStreet, onAnalysisChange }: { hand: CanonicalHand; snapshot: ReplaySnapshot; onSelectStreet?: (street: PokerStreet) => void; onAnalysisChange?: (analysis?: MathAnalysisSnapshot) => void }) {
+export function EquityRangeLab({ hand, snapshot, autoCalculate = false, onJumpToSupportedDecision, onSelectStreet, onAnalysisChange }: { hand: CanonicalHand; snapshot: ReplaySnapshot; autoCalculate?: boolean; onJumpToSupportedDecision?: () => void; onSelectStreet?: (street: PokerStreet) => void; onAnalysisChange?: (analysis?: MathAnalysisSnapshot) => void }) {
   const hero = hand.players.find((player) => player.isHero);
   const revealedOpponent = hand.actions.find((action) => action.kind === "show" && action.actor !== hand.hero && action.cards?.length === 2)?.cards as [string, string] | undefined;
   const [mode, setMode] = useState<AnalysisMode>("range");
@@ -28,6 +28,7 @@ export function EquityRangeLab({ hand, snapshot, onSelectStreet, onAnalysisChang
   const combos = useMemo(() => expandRangeClasses(selected, knownCards), [selected, knownCards]);
   const calculationKey = `${snapshot.index}:${mode}:${mode === "range" ? selected.slice().sort().join(",") : knownOpponent.slice().sort().join(",")}`;
   const latestKeyRef = useRef(calculationKey);
+  const autoCalculatedKeyRef = useRef<string | undefined>(undefined);
   const activeOpponents = snapshot.players.filter((player) => !player.isHero && player.status !== "folded").length;
   const supportIssue = getAnalysisSupport({ game: hand.game, heroCards: hero?.cards.length ?? 0, activeOpponents, sidePots: snapshot.sidePots.length });
   const knownValid = Boolean(hero && validateKnownOpponentHand(knownOpponent, knownCards));
@@ -65,13 +66,21 @@ export function EquityRangeLab({ hand, snapshot, onSelectStreet, onAnalysisChang
   }
 
   function cancel() { workerRef.current?.terminate(); workerRef.current = null; setStatus("Cancelled · no partial result stored"); setProgress(0); }
+  useEffect(() => {
+    if (!autoCalculate || supportIssue || !hero || !combos.length || autoCalculatedKeyRef.current === calculationKey) return;
+    const timer = window.setTimeout(() => { autoCalculatedKeyRef.current = calculationKey; calculate(); }, 0);
+    return () => window.clearTimeout(timer);
+    // calculate intentionally uses the current replay snapshot and range key.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoCalculate, calculationKey, supportIssue]);
   const potOdds = snapshot.math.potOddsPercent;
   return <section className="border-t border-slate-800 p-4 md:p-6" aria-label="Equity and Range Lab" translate="no">
     <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-primary">Decision-time mathematics</p><h3 className="mt-2 text-xl font-semibold text-white">Equity &amp; Range Lab</h3><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Post-session, heads-up NLHE study using only information available at each replay point. Assumed ranges are not inferred strategy or solver output.</p></div><div className="flex gap-2"><Button type="button" onClick={calculate} disabled={Boolean(supportIssue) || (mode === "range" ? !combos.length : !knownValid) || status.startsWith("Calculating")}>Calculate Analysis</Button>{status.startsWith("Calculating") ? <Button type="button" variant="secondary" onClick={cancel}>Cancel</Button> : null}</div></div>
-    {supportIssue ? <Notice>{supportIssue}</Notice> : null}
+    {supportIssue ? <Notice>{supportIssue}{onJumpToSupportedDecision ? <button type="button" onClick={onJumpToSupportedDecision} className="ml-2 font-semibold text-primary underline">Jump to supported decision</button> : null}</Notice> : null}
+    <div className="mt-5 grid gap-4 xl:grid-cols-[minmax(300px,.72fr)_minmax(0,1.28fr)]"><CurrentResult result={resultCurrent ? result!.current : undefined} potOdds={potOdds} status={status} progress={progress} /><Journey result={resultCurrent ? result : undefined} onSelectStreet={onSelectStreet} /></div>
     <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Equity Lab panels">{(["range", "journey", "outs"] as const).map((item) => <button key={item} type="button" role="tab" aria-selected={panel === item} onClick={() => setPanel(item)} className={`min-h-10 rounded-lg border px-4 text-sm font-semibold ${panel === item ? "border-primary bg-primary/15 text-primary" : "border-slate-700 text-slate-300"}`}>{item === "range" ? "Range & Equity" : item === "journey" ? "Equity Journey" : "Improvement & Outs"}</button>)}</div>
-    {panel === "range" ? <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(300px,.85fr)]"><div className="min-w-0 rounded-2xl border border-slate-800 bg-slate-950/55 p-3 sm:p-4"><div className="flex gap-2"><ModeButton active={mode === "range"} onClick={() => updateMode("range")}>Opponent Range</ModeButton><ModeButton active={mode === "known_hand"} onClick={() => updateMode("known_hand")}>Known Opponent Hand</ModeButton></div>{mode === "range" ? <RangeEditor selected={selected} summary={summary} onUpdate={updateRange} /> : <><h4 className="mt-4 font-semibold text-white">Choose two opponent cards</h4><p className="mt-1 text-xs leading-5 text-slate-400">No later-revealed cards are selected automatically. Your manual choice is a retrospective assumption.</p><CardGrid selected={knownOpponent} dead={knownCards} onToggle={toggleKnownCard} />{revealedOpponent ? <button type="button" className="mt-3 text-xs font-semibold text-primary underline" onClick={() => { invalidate(); setKnownOpponent([...revealedOpponent]); setRetrospective(true); }}>Use hand revealed at showdown</button> : null}{retrospective ? <Notice>Retrospective analysis — uses information revealed later.</Notice> : null}</>}</div><CurrentResult result={resultCurrent ? result!.current : undefined} potOdds={potOdds} status={status} progress={progress} /></div> : null}
-    {panel === "journey" ? <Journey result={resultCurrent ? result : undefined} onSelectStreet={onSelectStreet} /> : null}
+    {panel === "range" ? <div className="mt-5 min-w-0 rounded-2xl border border-slate-800 bg-slate-950/55 p-3 sm:p-4"><div className="flex gap-2"><ModeButton active={mode === "range"} onClick={() => updateMode("range")}>Opponent Range</ModeButton><ModeButton active={mode === "known_hand"} onClick={() => updateMode("known_hand")}>Known Opponent Hand</ModeButton></div>{mode === "range" ? <RangeEditor selected={selected} summary={summary} onUpdate={updateRange} /> : <><h4 className="mt-4 font-semibold text-white">Choose two opponent cards</h4><p className="mt-1 text-xs leading-5 text-slate-400">No later-revealed cards are selected automatically. Your manual choice is a retrospective assumption.</p><CardGrid selected={knownOpponent} dead={knownCards} onToggle={toggleKnownCard} />{revealedOpponent ? <button type="button" className="mt-3 text-xs font-semibold text-primary underline" onClick={() => { invalidate(); setKnownOpponent([...revealedOpponent]); setRetrospective(true); }}>Use hand revealed at showdown</button> : null}{retrospective ? <Notice>Retrospective analysis — uses information revealed later.</Notice> : null}</>}</div> : null}
+    {panel === "journey" ? <p className="mt-5 rounded-xl border border-slate-800 bg-slate-950/45 p-4 text-sm text-slate-400">The interactive Equity Journey is pinned above. Select a street there to synchronize the replay.</p> : null}
     {panel === "outs" ? <OutsExplorer result={resultCurrent ? result : undefined} /> : null}
     <p className="mt-4 text-xs leading-5 text-slate-500">All calculations use an equally weighted combination model. This is not a solver; equity is not EV or an optimal-action recommendation. Multiway and side-pot scenarios safely remain unavailable in Phase 2.</p>
   </section>;
