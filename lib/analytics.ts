@@ -190,6 +190,14 @@ export function trackProductHuntBadgeClick() {
   });
 }
 
+export function trackFreeToolCalculated(tool: string, method?: string) {
+  trackEvent("free_tool_calculated", { tool, calculation_method: method });
+}
+
+export function trackFreeToolReviewClicked(tool: string) {
+  trackEvent("free_tool_review_clicked", { tool, destination: "/review" });
+}
+
 function getBrowserAnalyticsContext(): AnalyticsContext {
   return getAnalyticsContextFromCookieHeader(
     typeof document === "undefined" ? "" : document.cookie,

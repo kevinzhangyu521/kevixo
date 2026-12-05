@@ -48,7 +48,7 @@ function response(body: string, status = 200, contentType = "text/html") {
 
 function testAllowlistComesFromTheSitemap() {
   const urls = getIndexNowAllowlist();
-  assert(urls.length === 24, "Expected the current sitemap to provide 24 IndexNow URLs.");
+  assert(urls.length === 30, "Expected the current sitemap to provide 30 IndexNow URLs.");
   assert(new Set(urls).size === urls.length, "Expected sitemap URLs to be deduplicated.");
   assert(
     urls.every((url) => new URL(url).protocol === "https:" && new URL(url).hostname === INDEXNOW_HOST),

@@ -10,6 +10,12 @@ const productLinks = [
 ];
 
 const pokerToolLinks = [
+  { label: "Free Poker Tools", href: "/tools" },
+  { label: "Equity Calculator", href: "/poker-equity-calculator" },
+  { label: "Pot Odds Calculator", href: "/poker-pot-odds-calculator" },
+  { label: "Range Calculator", href: "/poker-range-calculator" },
+  { label: "Hand Replayer", href: "/poker-hand-replayer" },
+  { label: "Outs Calculator", href: "/poker-outs-calculator" },
   { label: "Poker Review Tool", href: "/poker-review-tool" },
   { label: "Hand History Review", href: "/hand-history-review" },
   { label: "GTO Poker Coach", href: "/gto-poker-coach" },

@@ -64,6 +64,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.8,
     },
+    ...[
+      "tools",
+      "poker-equity-calculator",
+      "poker-pot-odds-calculator",
+      "poker-range-calculator",
+      "poker-hand-replayer",
+      "poker-outs-calculator",
+    ].map((path) => ({
+      url: `https://www.kevixo.com/${path}`,
+      changeFrequency: "monthly" as const,
+      priority: path === "tools" ? 0.85 : 0.8,
+    })),
     ...seoLandingPages.map((page) => ({
       url: getSeoLandingPageUrl(page.slug),
       changeFrequency: "monthly" as const,
