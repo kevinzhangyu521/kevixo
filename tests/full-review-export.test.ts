@@ -3,6 +3,7 @@ import { createDemoReport } from "../lib/demo-reports";
 import { buildReplayLedger } from "../lib/poker-lab/ledger";
 import { parsePokerStarsHand } from "../lib/poker-lab/parser";
 import { createFullReviewMarkdown } from "../lib/full-review-export";
+import { createScenario, acceptScenarioResult } from "../lib/poker-lab/what-if";
 
 function assert(value: unknown, message: string): asserts value { if (!value) throw new Error(message); }
 
@@ -63,8 +64,22 @@ function testMathematicalAnalysisRequiresExplicitValidSnapshot() {
   assert(markdown.includes("post-session study results"), "export must retain the product boundary");
 }
 
+function testWhatIfExportIsOptInAndAnonymous() {
+  const parsed = parsePokerStarsHand(demoHands[0].hand); const report = createDemoReport(demoHands[0].id);
+  assert(parsed.hand && report, "fixture must be valid"); const replay = buildReplayLedger(parsed.hand);
+  const scenario = createScenario({ id: "export", name: "Wider calling range", snapshotIndex: 14, street: "river", board: replay.snapshots[14].board, selectedClasses: ["AA", "KK"] });
+  const result = { key: scenario.taskKey, snapshotIndex: 14, mode: "range" as const, assumption: "Equal weight", selectedClasses: ["AA", "KK"], current: { win: .5, tie: .1, lose: .4, equity: .55, samples: 1000, exact: false, method: "Monte Carlo" as const, estimatedMargin: .03 }, effectiveCombos: 10, blockedCombos: 2, seed: 1, journey: [] };
+  const completed = acceptScenarioResult(scenario, result); assert(completed, "fixture result must attach");
+  const defaultMarkdown = createFullReviewMarkdown({ hand: parsed.hand, replay, report, source: "demo" });
+  assert(!defaultMarkdown.includes("What-If Scenarios"), "what-if export must be off by default");
+  const included = createFullReviewMarkdown({ hand: parsed.hand, replay, report, source: "demo", whatIfScenarios: [completed] });
+  assert(included.includes("## User-selected What-If Scenarios") && included.includes("range uncertainty excluded"), "opt-in export must include assumptions and limits");
+  assert(!included.includes(parsed.hand.id) && !included.includes("PokerStars Hand #"), "what-if export must remain anonymous");
+}
+
 testExportIncludesFactsAndExcludesPrivateRawInputByDefault();
 testRawInputRequiresExplicitChoice();
 testDefaultExportAnonymizesHandAndPlayerIdentifiers();
 testMathematicalAnalysisRequiresExplicitValidSnapshot();
+testWhatIfExportIsOptInAndAnonymous();
 console.log("full review export tests passed");

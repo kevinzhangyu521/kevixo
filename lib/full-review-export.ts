@@ -2,8 +2,9 @@ import type { CanonicalHand, ReplayLedger } from "@/lib/poker-lab/model";
 import { formatMoney } from "@/lib/poker-lab/model";
 import type { CoachingReport } from "@/services/ai";
 import type { MathAnalysisSnapshot } from "@/lib/poker-lab/math-analysis";
+import type { WhatIfScenario } from "@/lib/poker-lab/what-if";
 
-export function createFullReviewMarkdown({ hand, replay, report, source, includeRawHand = false, selectedSnapshotIndex, mathAnalysis }: {
+export function createFullReviewMarkdown({ hand, replay, report, source, includeRawHand = false, selectedSnapshotIndex, mathAnalysis, whatIfScenarios }: {
   hand: CanonicalHand;
   replay: ReplayLedger;
   report: CoachingReport;
@@ -11,6 +12,7 @@ export function createFullReviewMarkdown({ hand, replay, report, source, include
   includeRawHand?: boolean;
   selectedSnapshotIndex?: number;
   mathAnalysis?: MathAnalysisSnapshot;
+  whatIfScenarios?: WhatIfScenario[];
 }) {
   const playerLabels = new Map<string, string>();
   let opponentNumber = 0;
@@ -57,6 +59,25 @@ export function createFullReviewMarkdown({ hand, replay, report, source, include
     "- These figures are post-session study results, not GTO frequencies, EV, or live-play advice.",
     "",
   ] : [];
+  const whatIfSection = whatIfScenarios?.filter((scenario) => scenario.result).length ? [
+    "## User-selected What-If Scenarios",
+    "These are post-session assumptions calculated locally. They do not change the recorded hand and are not EV, profit, GTO, or optimal-action claims.",
+    ...whatIfScenarios.filter((scenario) => scenario.result).flatMap((scenario) => {
+      const analysis = scenario.result!; const result = analysis.current;
+      return [
+        `### ${scenario.name}`,
+        `- Replay point: ${capitalize(scenario.street)} · snapshot ${scenario.snapshotIndex}`,
+        `- Known board at that point: ${scenario.originalBoard.map(formatCard).join(" ") || "Preflop"}`,
+        `- Hypothetical future board: ${scenario.hypotheticalBoard.map(formatCard).join(" ") || "None"}`,
+        `- Assumption mode: ${scenario.mode === "range" ? "Equally weighted opponent range" : "User-selected known opponent hand"}`,
+        ...(scenario.mode === "range" ? [`- Selected range classes: ${scenario.selectedClasses.join(", ") || "None"}`] : [`- Opponent cards: ${scenario.knownOpponent.map(formatCard).join(" ") || "Not available"}`, `- Retrospective mode: ${scenario.retrospective ? "Explicitly enabled" : "Not enabled"}`]),
+        `- Effective / blocked combinations: ${analysis.effectiveCombos} / ${analysis.blockedCombos}`,
+        `- Win / Tie / Lose / Equity: ${formatPercent(result.win)} / ${formatPercent(result.tie)} / ${formatPercent(result.lose)} / ${formatPercent(result.equity)}`,
+        `- Method and samples: ${result.method} · ${result.samples}`,
+        result.estimatedMargin != null ? `- Approximate 95% sampling margin: ±${formatPercent(result.estimatedMargin)}; range uncertainty excluded.` : "- Exact enumeration over the stated cards and assumptions.",
+      ];
+    }), "",
+  ] : [];
   return [
     "# Kevixo Poker Hand Review",
     "",
@@ -85,6 +106,7 @@ export function createFullReviewMarkdown({ hand, replay, report, source, include
     ...(knownShowdowns.length ? ["- Revealed at showdown:", ...knownShowdowns.map((action) => `  - ${playerLabels.get(action.actor) ?? "Unknown player"}: ${action.cards!.map(formatCard).join(" ")}`)] : ["- Revealed at showdown: None recorded"]),
     "",
     ...mathSection,
+    ...whatIfSection,
     "## Coaching Report",
     `### Key Lesson\n${report.keyLesson}`,
     `### Biggest Mistake\n${report.biggestMistake}`,
