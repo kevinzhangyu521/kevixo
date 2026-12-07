@@ -4,9 +4,11 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
+import { ShareDialog } from "@/components/share-dialog";
 import {
   trackCopyLinkClicked,
   trackImageDownloaded,
+  trackShareDialogOpened,
   trackShareClicked,
 } from "@/lib/analytics";
 import {
@@ -20,6 +22,7 @@ import {
 } from "@/lib/share-review";
 import { saveGrowthEvent } from "@/lib/growth-client";
 import type { CoachingReport } from "@/services/ai";
+import { getAuthHeaders } from "@/lib/auth-client";
 
 type ReviewShareCardProps = {
   report: CoachingReport | ShareReview;
@@ -34,37 +37,75 @@ export function ReviewShareCard({ report, handHistory, showActions = true, isSam
     [report],
   );
   const [statusMessage, setStatusMessage] = useState("Ready to share.");
+  const [shareDialogOpen, setShareDialogOpen] = useState(false);
+  const [previewSvg, setPreviewSvg] = useState("");
+  const [previewState, setPreviewState] = useState<"loading" | "ready" | "error">("loading");
+  const [authorizationState, setAuthorizationState] = useState<"private" | "creating" | "public" | "revoking" | "error">(isSample ? "public" : "private");
+  const [authorizationError, setAuthorizationError] = useState("");
+  const [publicUrl, setPublicUrl] = useState(isSample ? getShareUrl(review.reviewId) : "");
   const sharePath = getSharePath(review.reviewId);
 
-  async function handleShare() {
-    trackShareClicked(review.reviewId);
-    void saveGrowthEvent("share_clicked", review.reviewId);
-    const shareUrl = getBrowserShareUrl(review.reviewId);
+  function preparePreview() {
+    setPreviewState("loading");
+    Promise.resolve().then(() => {
+      try { setPreviewSvg(createShareCardSvg(review, { isSample, handHistory })); setPreviewState("ready"); }
+      catch { setPreviewSvg(""); setPreviewState("error"); }
+    });
+  }
 
+  function handleShare() {
+    trackShareClicked();
+    trackShareDialogOpened(isSample ? "demo" : "review");
+    void saveGrowthEvent("share_clicked");
+    setShareDialogOpen(true);
+    preparePreview();
+    if (!isSample) void loadShareStatus();
+  }
+
+  async function shareRequest(method: "GET" | "POST" | "DELETE") {
+    const headers = await getAuthHeaders();
+    if (!headers.Authorization) throw new Error("Sign in and save this review before creating a public link.");
+    const response = await fetch(`/api/review-shares/${encodeURIComponent(review.reviewId)}`, { method, headers, cache: "no-store" });
+    const payload = await response.json() as { ok?: boolean; share?: { active?: boolean; publicUrl?: string }; error?: string };
+    if (!response.ok || !payload.ok) throw new Error(payload.error ?? "Sharing is temporarily unavailable.");
+    return payload.share;
+  }
+
+  async function loadShareStatus() {
     try {
-      if (navigator.share) {
-        await navigator.share({
-          title: `${isSample ? "Kevixo Sample Analysis" : "Kevixo Coaching Review"}: ${review.grade}`,
-          text: `${isSample ? "This Kevixo sample highlights" : "Kevixo found this spot"}: ${review.biggestMistake}`,
-          url: shareUrl,
-        });
-        setStatusMessage("Share sheet opened.");
-        return;
-      }
-
-      await copyText(shareUrl);
-      setStatusMessage("Share link copied.");
-    } catch {
-      setStatusMessage("Sharing was cancelled.");
+      const share = await shareRequest("GET");
+      setPublicUrl(share?.publicUrl ?? "");
+      setAuthorizationState(share?.active && share.publicUrl ? "public" : "private");
+      setAuthorizationError("");
+    } catch (error) {
+      setAuthorizationState("private");
+      setAuthorizationError(error instanceof Error ? error.message : "Sharing status is unavailable.");
     }
   }
 
+  async function createPublicLink() {
+    setAuthorizationState("creating"); setAuthorizationError("");
+    try {
+      const share = await shareRequest("POST");
+      if (!share?.active || !share.publicUrl) throw new Error("Public link was not returned.");
+      setPublicUrl(share.publicUrl); setAuthorizationState("public");
+    } catch (error) { setAuthorizationState("error"); setAuthorizationError(error instanceof Error ? error.message : "Public link could not be created."); }
+  }
+
+  async function disablePublicLink() {
+    if (!window.confirm("Disable this public link? Anyone using the old link will receive a not found response.")) return;
+    setAuthorizationState("revoking"); setAuthorizationError("");
+    try { await shareRequest("DELETE"); setPublicUrl(""); setAuthorizationState("private"); setStatusMessage("Public link disabled."); }
+    catch (error) { setAuthorizationState("public"); setAuthorizationError(error instanceof Error ? error.message : "Public link could not be disabled."); }
+  }
+
   async function handleCopyLink() {
-    trackCopyLinkClicked(review.reviewId);
-    void saveGrowthEvent("copy_link_clicked", review.reviewId);
+    if (!publicUrl) { setStatusMessage("Create a public link before copying it."); return; }
+    trackCopyLinkClicked();
+    void saveGrowthEvent("copy_link_clicked");
 
     try {
-      await copyText(getBrowserShareUrl(review.reviewId));
+      await copyText(publicUrl);
       setStatusMessage("Public review link copied.");
     } catch {
       setStatusMessage("Copy failed. Open the share page and copy the URL.");
@@ -72,8 +113,8 @@ export function ReviewShareCard({ report, handHistory, showActions = true, isSam
   }
 
   async function handleDownloadImage() {
-    trackImageDownloaded(review.reviewId);
-    void saveGrowthEvent("image_downloaded", review.reviewId);
+    trackImageDownloaded();
+    void saveGrowthEvent("image_downloaded");
 
     try {
       await downloadReviewImage(review, isSample, handHistory);
@@ -95,7 +136,7 @@ export function ReviewShareCard({ report, handHistory, showActions = true, isSam
               </p>
             </div>
             <span className="rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-              Public link
+              {isSample ? "Public sample" : authorizationState === "public" ? "Public link" : "Private"}
             </span>
           </div>
 
@@ -130,15 +171,13 @@ export function ReviewShareCard({ report, handHistory, showActions = true, isSam
 
         {showActions ? <div className="border-t border-slate-800 bg-slate-950/46 p-5 md:p-6 lg:border-l lg:border-t-0">
           <p className="text-sm font-semibold text-slate-100">Public share URL</p>
-          <p className="mt-2 break-all rounded-xl border border-slate-800 bg-slate-950/64 px-3 py-3 text-sm leading-6 text-slate-400">
-            {sharePath}
-          </p>
+          <p className="mt-2 break-all rounded-xl border border-slate-800 bg-slate-950/64 px-3 py-3 text-sm leading-6 text-slate-400">{isSample ? sharePath : publicUrl ? new URL(publicUrl).pathname : "No public link has been created."}</p>
 
             <div className="mt-5 grid gap-3">
               <Button type="button" onClick={handleShare} className="shadow-[0_0_28px_rgba(59,201,255,0.16)]">
                 Share
               </Button>
-              <Button type="button" variant="secondary" onClick={handleCopyLink}>
+              <Button type="button" variant="secondary" onClick={handleCopyLink} disabled={!publicUrl}>
                 Copy Link
               </Button>
               <Button type="button" variant="secondary" onClick={handleDownloadImage}>
@@ -151,6 +190,22 @@ export function ReviewShareCard({ report, handHistory, showActions = true, isSam
           </p>
         </div> : null}
       </div>
+      <ShareDialog
+        open={shareDialogOpen}
+        onClose={() => setShareDialogOpen(false)}
+        sourceType={isSample ? "demo" : "review"}
+        publicUrl={publicUrl || undefined}
+        title={`${isSample ? "Kevixo Sample Analysis" : "Kevixo Coaching Review"}: ${review.grade}`}
+        previewSvg={previewSvg}
+        previewState={previewState}
+        onRetryPreview={preparePreview}
+        onDownloadImage={async () => { await handleDownloadImage(); }}
+        onCreateImageFile={async () => new File([await createReviewPngBlob(review, isSample, handHistory)], `kevixo-review-${review.reviewId.slice(0, 8)}.png`, { type: "image/png" })}
+        authorizationState={authorizationState}
+        authorizationError={authorizationError}
+        onCreatePublicLink={isSample ? undefined : createPublicLink}
+        onDisablePublicLink={isSample ? undefined : disablePublicLink}
+      />
     </Card>
   );
 }
@@ -191,14 +246,6 @@ function ShareTextBlock({
   );
 }
 
-function getBrowserShareUrl(reviewId: string) {
-  if (typeof window === "undefined") {
-    return getShareUrl(reviewId);
-  }
-
-  return getShareUrl(reviewId, window.location.origin);
-}
-
 async function copyText(value: string) {
   if (!navigator.clipboard) {
     throw new Error("Clipboard is unavailable.");
@@ -208,32 +255,27 @@ async function copyText(value: string) {
 }
 
 async function downloadReviewImage(review: ShareReview, isSample = false, handHistory?: string) {
-  const svg = createShareCardSvg(review, { isSample, handHistory });
-  const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
+  const pngBlob = await createReviewPngBlob(review, isSample, handHistory);
+  const pngUrl = URL.createObjectURL(pngBlob);
 
   try {
-    const image = new window.Image();
-    image.decoding = "async";
-    image.src = url;
-    await image.decode();
-
-    const canvas = document.createElement("canvas");
-    canvas.width = shareCardWidth;
-    canvas.height = shareCardHeight;
-    const context = canvas.getContext("2d");
-
-    if (!context) {
-      throw new Error("Canvas is unavailable.");
-    }
-
-    context.drawImage(image, 0, 0);
-    const pngUrl = canvas.toDataURL("image/png");
     const link = document.createElement("a");
     link.href = pngUrl;
     link.download = `kevixo-review-${review.reviewId.slice(0, 8)}.png`;
     link.click();
   } finally {
-    URL.revokeObjectURL(url);
+    URL.revokeObjectURL(pngUrl);
   }
+}
+
+async function createReviewPngBlob(review: ShareReview, isSample = false, handHistory?: string) {
+  const svg = createShareCardSvg(review, { isSample, handHistory });
+  const svgUrl = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+  try {
+    const image = new window.Image(); image.decoding = "async"; image.src = svgUrl; await image.decode();
+    const canvas = document.createElement("canvas"); canvas.width = shareCardWidth; canvas.height = shareCardHeight;
+    const context = canvas.getContext("2d"); if (!context) throw new Error("Canvas is unavailable.");
+    context.drawImage(image, 0, 0);
+    return await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("PNG generation failed.")), "image/png"));
+  } finally { URL.revokeObjectURL(svgUrl); }
 }

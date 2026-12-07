@@ -53,8 +53,13 @@ for (const demo of demoHands) {
 }
 const ogSource = readFileSync(new URL("../app/share/[reviewId]/opengraph-image.tsx", import.meta.url), "utf8");
 assert(!ogSource.includes('label="Confidence"'), "public social image must not present uncalibrated confidence");
-assert(ogSource.includes('review.reviewSource === "demo"'), "public social image must distinguish saved demo samples");
+assert(ogSource.includes('review.isSample'), "public social image must distinguish allowlisted demo samples");
 const publicShareSource = readFileSync(new URL("../app/share/[reviewId]/page.tsx", import.meta.url), "utf8");
-assert(publicShareSource.includes('review.reviewSource === "demo"'), "public share page must distinguish saved demo samples");
+assert(publicShareSource.includes('review.isSample'), "public share page must distinguish allowlisted demo samples");
 assert(publicShareSource.includes("Kevixo Sample Analysis"), "public share page must use the sample label");
+assert(publicShareSource.includes('href="/review"') && publicShareSource.includes('href="/tools"'), "public share page must offer both review and free-tool conversion paths");
+const shareCardSource = readFileSync(new URL("../components/review-share-card.tsx", import.meta.url), "utf8");
+assert(shareCardSource.includes("<ShareDialog"), "review Share must open the shared Kevixo dialog");
+assert(!shareCardSource.includes("await navigator.share({"), "review Share button must no longer invoke the OS sheet directly");
+assert(shareCardSource.includes("createShareCardSvg"), "review dialog must reuse the existing share-image generator");
 console.log("poker replay UI tests passed");

@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
-import { findHandReviewByReviewId } from "@/lib/supabase-hand-reviews";
-import { shareCardHeight, shareCardWidth, toShareReview } from "@/lib/share-review";
+import { findPublicReviewByToken } from "@/lib/supabase-hand-reviews";
+import { getPublicDemoReview } from "@/lib/review-sharing";
+import { shareCardHeight, shareCardWidth } from "@/lib/share-review";
 
 export const size = {
   width: shareCardWidth,
@@ -8,6 +9,8 @@ export const size = {
 };
 
 export const contentType = "image/png";
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 type OpenGraphImageProps = {
   params: Promise<{ reviewId: string }>;
@@ -36,11 +39,11 @@ export default async function Image({ params }: OpenGraphImageProps) {
           Review not available.
         </div>
       ),
-      size,
+      { ...size, status: 404, headers: { "Cache-Control": "public, no-store, max-age=0" } },
     );
   }
 
-  const report = toShareReview(review.report);
+  const report = review.summary;
 
   return new ImageResponse(
     (
@@ -88,7 +91,7 @@ export default async function Image({ params }: OpenGraphImageProps) {
               <div style={{ display: "flex", flexDirection: "column" }}>
                 <div style={{ fontSize: 27, fontWeight: 800 }}>Kevixo</div>
                 <div style={{ color: "#94A3B8", fontSize: 17 }}>
-                  {review.reviewSource === "demo" ? "Kevixo Sample Analysis" : "Kevixo Coaching Review"}
+                  {review.isSample ? "Kevixo Sample Analysis" : "Kevixo Coaching Review"}
                 </div>
               </div>
             </div>
@@ -127,12 +130,12 @@ export default async function Image({ params }: OpenGraphImageProps) {
             }}
           >
             <span>Analyze your own hand at kevixo.com</span>
-            <span>Review {report.reviewId.slice(0, 8)}</span>
+            <span>Shared coaching summary</span>
           </div>
         </div>
       </div>
     ),
-    size,
+    { ...size, headers: { "Cache-Control": "public, no-store, max-age=0" } },
   );
 }
 
@@ -190,7 +193,7 @@ async function findPublicReview(reviewId: string) {
   }
 
   try {
-    return await findHandReviewByReviewId(reviewId);
+    return getPublicDemoReview(reviewId) ?? await findPublicReviewByToken(reviewId);
   } catch {
     return null;
   }

@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { PokerReplayLab } from "@/components/poker-replay-lab";
+import { ShareDialog } from "@/components/share-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { demoHands } from "@/lib/demo-hands";
-import { trackFreeToolCalculated, trackFreeToolReviewClicked } from "@/lib/analytics";
+import { trackFreeToolCalculated, trackFreeToolReviewClicked, trackShareDialogOpened } from "@/lib/analytics";
 import { holdemDeck } from "@/lib/poker-lab/browser-equity-engine";
 import type { MathAnalysisSnapshot } from "@/lib/poker-lab/math-analysis";
 import { buildRangeMatrix, exampleRangePreset, getRangeSummary } from "@/lib/poker-lab/range";
@@ -49,7 +50,7 @@ export function PokerEquityCalculator() {
       </div>
       <EquityResult result={calculation.result} status={calculation.status} progress={calculation.progress} />
     </div>
-    <ToolCta tool="poker_equity_calculator" />
+    <ToolCta tool="poker_equity_calculator" sharePath="/poker-equity-calculator" shareTitle="Poker Equity Calculator" />
   </ToolPanel>;
 }
 
@@ -63,7 +64,7 @@ export function PokerPotOddsCalculator() {
     <div className="grid gap-6 lg:grid-cols-2"><div className="grid gap-4 sm:grid-cols-3"><NumberInput label="Current Pot" value={pot} onChange={setPot} /><NumberInput label="Amount to Call" value={call} onChange={setCall} /><NumberInput label="Assumed Equity" value={equity} onChange={setEquity} suffix="%" /></div>
       <div className="rounded-2xl border border-slate-700 bg-slate-950/60 p-5"><p className="text-xs font-semibold uppercase tracking-wider text-primary">Required Equity</p><p className="mt-2 text-5xl font-black text-white">{result.requiredEquity.toFixed(2)}%</p><div className="mt-5 h-4 overflow-hidden rounded-full bg-slate-800"><div className="h-full bg-primary" style={{ width: `${Math.min(100, result.requiredEquity)}%` }} /></div><p className={`mt-4 font-semibold ${positive ? "text-emerald-300" : "text-amber-300"}`}>Assumed equity is {Math.abs(result.edge ?? 0).toFixed(2)} points {positive ? "above" : "below"} the call threshold.</p></div></div>
     <div className="mt-5 rounded-xl border border-slate-800 bg-slate-950/45 p-4 text-sm leading-6 text-slate-300">Formula: amount to call ÷ (current pot + amount to call) = {result.amountToCall} ÷ {result.finalPot}. This compares a break-even threshold with your own equity assumption; it is not a complete EV or GTO recommendation.</div>
-    <ToolCta tool="poker_pot_odds_calculator" />
+    <ToolCta tool="poker_pot_odds_calculator" sharePath="/poker-pot-odds-calculator" shareTitle="Poker Pot Odds Calculator" />
   </ToolPanel>;
 }
 
@@ -74,14 +75,14 @@ export function PokerRangeCalculator() {
   const summary = getRangeSummary(selected, validation.valid ? blockers.filter(Boolean) : []);
   return <ToolPanel title="Range Composition">
     <div className="grid gap-5 xl:grid-cols-[280px_minmax(0,1fr)]"><div><CardPicker title="Hero and board blockers" values={blockers} onChange={setBlockers} optional />{!validation.valid ? <Notice>{validation.error}</Notice> : null}<div className="mt-4 grid grid-cols-2 gap-3"><Metric label="Selected" value={`${summary.selectedCombos} combos`} /><Metric label="Effective" value={`${summary.effectiveCombos} combos`} /><Metric label="Blocked" value={`${summary.blockedCombos} combos`} /><Metric label="Range" value={`${summary.percentOfAllCombos}% of 1,326`} /></div></div><RangeMatrix selected={selected} onChange={setSelected} summary={summary} /></div>
-    <p className="mt-4 text-xs leading-5 text-slate-400">Every selected combination is equally weighted. The example range is a study preset, not a solver strategy or GTO frequency.</p><ToolCta tool="poker_range_calculator" />
+    <p className="mt-4 text-xs leading-5 text-slate-400">Every selected combination is equally weighted. The example range is a study preset, not a solver strategy or GTO frequency.</p><ToolCta tool="poker_range_calculator" sharePath="/poker-range-calculator" shareTitle="Poker Range Calculator" />
   </ToolPanel>;
 }
 
 export function PokerHandReplayerTool() {
   const [history, setHistory] = useState(demoHands[0].hand);
   const [active, setActive] = useState(demoHands[0].hand);
-  return <div className="space-y-6"><Card><CardTitle>Completed Hand History</CardTitle><textarea value={history} onChange={(event) => setHistory(event.target.value)} className="mt-4 h-56 w-full rounded-xl border border-slate-700 bg-slate-950 p-4 font-mono text-xs leading-5 text-slate-200" aria-label="Completed hand history" /><div className="mt-4 flex flex-wrap gap-3"><Button onClick={() => { setActive(history); trackFreeToolCalculated("poker_hand_replayer", "local_parser"); }}>Replay Hand</Button><Button variant="secondary" onClick={() => { setHistory(demoHands[0].hand); setActive(demoHands[0].hand); }}>Load Example</Button></div><p className="mt-3 text-xs text-slate-400">Parsing and replay run locally in your browser. Unsupported or incomplete formats are reported instead of guessed.</p></Card><PokerReplayLab handHistory={active} source="user_hand" /><ToolCta tool="poker_hand_replayer" /></div>;
+  return <div className="space-y-6"><Card><CardTitle>Completed Hand History</CardTitle><textarea value={history} onChange={(event) => setHistory(event.target.value)} className="mt-4 h-56 w-full rounded-xl border border-slate-700 bg-slate-950 p-4 font-mono text-xs leading-5 text-slate-200" aria-label="Completed hand history" /><div className="mt-4 flex flex-wrap gap-3"><Button onClick={() => { setActive(history); trackFreeToolCalculated("poker_hand_replayer", "local_parser"); }}>Replay Hand</Button><Button variant="secondary" onClick={() => { setHistory(demoHands[0].hand); setActive(demoHands[0].hand); }}>Load Example</Button></div><p className="mt-3 text-xs text-slate-400">Parsing and replay run locally in your browser. Unsupported or incomplete formats are reported instead of guessed.</p></Card><PokerReplayLab handHistory={active} source="user_hand" /><ToolCta tool="poker_hand_replayer" sharePath="/poker-hand-replayer" shareTitle="Poker Hand Replayer" /></div>;
 }
 
 export function PokerOutsCalculator() {
@@ -96,7 +97,7 @@ export function PokerOutsCalculator() {
     if (!validation.valid) return calculation.fail(validation.error!);
     calculation.run({ key: `outs:${known.join(":")}:${selected.join(",")}`, snapshotIndex: 0, hero, currentBoard: board, streetBoards: [{ street: "Turn", board }], mode: "range", selectedClasses: selected, trials: 5000, seed: 20261205 }, "poker_outs_calculator");
   }
-  return <ToolPanel title="Turn to River Explorer" action={<CalculateButtons calculation={calculation} onCalculate={calculate} />}><div className="grid gap-5 xl:grid-cols-[minmax(280px,.72fr)_minmax(0,1.28fr)]"><div className="space-y-4"><CardPicker title="Hero cards" values={hero} onChange={(values) => setHero(values as [string, string])} /><CardPicker title="Turn board (four cards)" values={board} onChange={setBoard} /><RangeMatrix selected={selected} onChange={setSelected} summary={summary} compact /></div><OutsResult result={calculation.result} status={calculation.status} /></div><ToolCta tool="poker_outs_calculator" /></ToolPanel>;
+  return <ToolPanel title="Turn to River Explorer" action={<CalculateButtons calculation={calculation} onCalculate={calculate} />}><div className="grid gap-5 xl:grid-cols-[minmax(280px,.72fr)_minmax(0,1.28fr)]"><div className="space-y-4"><CardPicker title="Hero cards" values={hero} onChange={(values) => setHero(values as [string, string])} /><CardPicker title="Turn board (four cards)" values={board} onChange={setBoard} /><RangeMatrix selected={selected} onChange={setSelected} summary={summary} compact /></div><OutsResult result={calculation.result} status={calculation.status} /></div><ToolCta tool="poker_outs_calculator" sharePath="/poker-outs-calculator" shareTitle="Poker Outs Calculator" /></ToolPanel>;
 }
 
 function useToolCalculation() {
@@ -124,7 +125,8 @@ function RangeMatrix({ selected, onChange, summary, compact = false }: { selecte
 function CardPicker({ title, values, onChange, optional = false }: { title: string; values: string[]; onChange: (next: string[]) => void; optional?: boolean }) { return <div><p className="mb-2 text-sm font-semibold text-slate-200">{title}</p><div className="flex flex-wrap gap-2">{values.map((value, index) => <select key={index} value={value} onChange={(event) => onChange(values.map((card, cardIndex) => cardIndex === index ? event.target.value : card))} className="min-h-11 rounded-lg border border-slate-700 bg-slate-950 px-2 text-sm text-white" aria-label={`${title} ${index + 1}`}><option value="">{optional ? "—" : "Choose"}</option>{holdemDeck.map((card) => <option key={card} value={card}>{cardLabel(card)}</option>)}</select>)}</div></div>; }
 function ToolPanel({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) { return <Card className="p-4 sm:p-6"><div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><CardTitle>{title}</CardTitle>{action}</div>{children}</Card>; }
 function EmptyResult({ status, progress }: { status: string; progress: number }) { return <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-700 bg-slate-950/40 p-6 text-center"><p className="font-semibold text-slate-200">{status}</p><p className="mt-2 text-sm text-slate-400">Results appear here after a local browser calculation.</p>{progress > 0 ? <div className="mt-4 h-2 w-full max-w-xs overflow-hidden rounded-full bg-slate-800"><div className="h-full bg-primary" style={{ width: `${progress}%` }} /></div> : null}</div>; }
-function ToolCta({ tool }: { tool: string }) { return <div className="mt-6 flex flex-col items-start justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4 sm:flex-row sm:items-center"><div><p className="font-semibold text-white">Want the complete decision story?</p><p className="mt-1 text-sm text-slate-300">Use Kevixo’s full post-session hand review for structured coaching.</p></div><Button asChild><Link href="/review" onClick={() => trackFreeToolReviewClicked(tool)}>Analyze Your Full Hand</Link></Button></div>; }
+function ToolCta({ tool, sharePath, shareTitle }: { tool: string; sharePath: string; shareTitle: string }) { return <div className="mt-6 flex flex-col items-start justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4 sm:flex-row sm:items-center"><div><p className="font-semibold text-white">Want the complete decision story?</p><p className="mt-1 text-sm text-slate-300">Use Kevixo’s full post-session hand review for structured coaching.</p></div><div className="flex flex-wrap gap-2"><ToolShareButton tool={tool} sharePath={sharePath} shareTitle={shareTitle} /><Button asChild><Link href="/review" onClick={() => trackFreeToolReviewClicked(tool)}>Analyze Your Full Hand</Link></Button></div></div>; }
+function ToolShareButton({ tool, sharePath, shareTitle }: { tool: string; sharePath: string; shareTitle: string }) { const [open, setOpen] = useState(false); const publicUrl = `https://www.kevixo.com${sharePath}`; return <><Button type="button" variant="secondary" onClick={() => { trackShareDialogOpened("free_tool", tool); setOpen(true); }}>Share this tool</Button><ShareDialog open={open} onClose={() => setOpen(false)} sourceType="free_tool" toolName={tool} publicUrl={publicUrl} title={shareTitle} /></>; }
 function ModeButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) { return <button type="button" onClick={onClick} className={`min-h-10 rounded-lg border px-3 text-sm font-semibold ${active ? "border-primary bg-primary/15 text-primary" : "border-slate-700 text-slate-300"}`}>{children}</button>; }
 function SmallButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) { return <button type="button" onClick={onClick} className="min-h-9 rounded-lg border border-slate-700 px-3 text-xs font-semibold text-slate-300 hover:border-slate-500">{children}</button>; }
 function NumberInput({ label, value, onChange, suffix }: { label: string; value: number; onChange: (value: number) => void; suffix?: string }) { return <label className="text-sm font-semibold text-slate-200">{label}<span className="relative mt-2 block"><input type="number" min="0" step="0.01" value={value} onChange={(event) => onChange(Number(event.target.value))} className="min-h-12 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 text-white" />{suffix ? <span className="absolute right-3 top-3 text-slate-500">{suffix}</span> : null}</span></label>; }

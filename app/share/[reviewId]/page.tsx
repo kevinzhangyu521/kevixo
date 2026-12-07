@@ -5,10 +5,13 @@ import { ReviewShareCard } from "@/components/review-share-card";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
-import { findHandReviewByReviewId } from "@/lib/supabase-hand-reviews";
-import { getSharePath, toShareReview } from "@/lib/share-review";
+import { findPublicReviewByToken } from "@/lib/supabase-hand-reviews";
+import { getPublicDemoReview } from "@/lib/review-sharing";
+import { getSharePath } from "@/lib/share-review";
 
 const siteUrl = "https://www.kevixo.com";
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 type SharePageProps = {
   params: Promise<{ reviewId: string }>;
@@ -25,8 +28,8 @@ export async function generateMetadata({ params }: SharePageProps): Promise<Meta
     };
   }
 
-  const shareReview = toShareReview(review.report);
-  const isSample = review.reviewSource === "demo";
+  const shareReview = review.summary;
+  const isSample = review.isSample;
   const title = `${isSample ? "Kevixo Sample Analysis" : "Kevixo Coaching Review"}: ${shareReview.grade} | ${shareReview.biggestMistake}`;
   const description = `${isSample ? "This pre-generated Kevixo sample shows" : "Kevixo found"} the better decision: ${shareReview.betterDecision}`;
   const path = getSharePath(reviewId);
@@ -69,8 +72,8 @@ export default async function ShareReviewPage({ params }: SharePageProps) {
     notFound();
   }
 
-  const shareReview = toShareReview(review.report);
-  const isSample = review.reviewSource === "demo";
+  const shareReview = review.summary;
+  const isSample = review.isSample;
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -108,7 +111,7 @@ export default async function ShareReviewPage({ params }: SharePageProps) {
         </div>
 
         <ReviewShareCard
-          report={shareReview}
+          report={{ ...shareReview, reviewId, confidence: 0 }}
           showActions={false}
           isSample={isSample}
         />
@@ -127,11 +130,14 @@ export default async function ShareReviewPage({ params }: SharePageProps) {
         <Card className="mt-6 border-primary/25 bg-primary/5 text-center">
           <CardTitle>Try Kevixo AI Hand Review</CardTitle>
           <p className="mx-auto mt-3 max-w-2xl text-base leading-7 text-slate-300">
-            Upload or paste one hand and get your own coaching report in under 60 seconds.
+            Paste a text hand history or enter one manually to get a structured coaching review.
           </p>
-          <div className="mt-5">
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
             <Button asChild className="shadow-[0_0_28px_rgba(59,201,255,0.18)]">
               <Link href="/review">Analyze Your Own Hand</Link>
+            </Button>
+            <Button asChild variant="secondary">
+              <Link href="/tools">Explore Free Poker Tools</Link>
             </Button>
           </div>
         </Card>
@@ -146,7 +152,7 @@ async function findPublicReview(reviewId: string) {
   }
 
   try {
-    return await findHandReviewByReviewId(reviewId);
+    return getPublicDemoReview(reviewId) ?? await findPublicReviewByToken(reviewId);
   } catch {
     return null;
   }

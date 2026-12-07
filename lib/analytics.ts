@@ -166,22 +166,24 @@ export function trackQuestion() {
   trackEvent("followup_question_sent");
 }
 
-export function trackShareClicked(reviewId?: string) {
-  trackEvent("share_clicked", {
-    review_id: reviewId,
-  });
+export function trackShareClicked() {
+  trackEvent("share_clicked");
 }
 
-export function trackCopyLinkClicked(reviewId?: string) {
-  trackEvent("copy_link_clicked", {
-    review_id: reviewId,
-  });
+export function trackCopyLinkClicked() {
+  trackEvent("copy_link_clicked");
 }
 
-export function trackImageDownloaded(reviewId?: string) {
-  trackEvent("image_downloaded", {
-    review_id: reviewId,
-  });
+export function trackImageDownloaded() {
+  trackEvent("image_downloaded");
+}
+
+export function trackShareDialogOpened(sourceType: "review" | "demo" | "free_tool", toolName?: string) {
+  trackEvent("share_dialog_opened", { source_type: sourceType, tool_name: toolName });
+}
+
+export function trackSharePlatformClicked(platform: string, sourceType: "review" | "demo" | "free_tool", toolName?: string) {
+  trackEvent("share_platform_clicked", { platform, source_type: sourceType, tool_name: toolName });
 }
 
 export function trackProductHuntBadgeClick() {

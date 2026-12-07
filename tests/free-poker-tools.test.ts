@@ -37,4 +37,10 @@ assert(analytics.includes("free_tool_calculated"), "analytics must track complet
 assert(analytics.includes("free_tool_review_clicked"), "analytics must track full-review CTA clicks");
 assert(!analytics.includes("hand_history:"), "analytics must not send raw hand history");
 
+const toolUi = readFileSync(new URL("../components/free-poker-tools.tsx", import.meta.url), "utf8");
+assert(toolUi.includes("<ToolShareButton") && toolUi.includes("<ShareDialog"), "all free tools must reuse the shared dialog");
+for (const route of routes.slice(1)) assert(toolUi.includes(`/${route}`), `${route} must share only its canonical public route`);
+assert(toolUi.includes("Share this tool"), "tool share entry must be explicit");
+assert(!toolUi.includes("window.location.href") && !toolUi.includes("handHistory:"), "tool sharing must not serialize private calculations or hand text");
+
 console.log("free poker tools tests passed");

@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { CoachingReport } from "@/services/ai";
 import { detectHandHistoryPlatform } from "@/lib/hand-history/detector";
 import { buildLeakTracker, type DecisionTheme, type LeakEvidence } from "@/lib/leak-tracker";
+import { createPublicShareSummary, generateReviewShareToken, isValidReviewShareToken, type PublicSharedReview } from "@/lib/review-sharing";
 
 type HandReviewRow = {
   id: string;
@@ -31,7 +32,11 @@ export type PersistedHandReview = {
   userAgent?: string;
   aiVersion: string;
   reviewSource: "hand_history" | "demo" | null;
+  userId?: string;
 };
+
+type ReviewShareRow = { review_id: string; owner_id: string; share_token: string; created_at: string; revoked_at: string | null };
+export type ReviewShareStatus = { active: boolean; publicUrl?: string; createdAt?: string };
 
 export type UserReviewHistoryItem = {
   id: string;
@@ -117,6 +122,49 @@ export async function findHandReviewByReviewId(reviewId: string) {
   }
 
   return data ? fromRow(data) : null;
+}
+
+export async function getReviewShareStatus(ownerId: string, reviewId: string, origin = "https://www.kevixo.com"): Promise<ReviewShareStatus> {
+  const row = await findActiveShare(ownerId, reviewId);
+  return row ? { active: true, publicUrl: `${origin}/share/${row.share_token}`, createdAt: row.created_at } : { active: false };
+}
+
+export async function createReviewShare(ownerId: string, reviewId: string, origin = "https://www.kevixo.com"): Promise<ReviewShareStatus> {
+  const existing = await findActiveShare(ownerId, reviewId);
+  if (existing) return { active: true, publicUrl: `${origin}/share/${existing.share_token}`, createdAt: existing.created_at };
+  const token = generateReviewShareToken();
+  const client = getHandReviewAdminClient();
+  const { data, error } = await client.from("review_shares").insert({ review_id: reviewId, owner_id: ownerId, share_token: token }).select("review_id, owner_id, share_token, created_at, revoked_at").single<ReviewShareRow>();
+  if (error) {
+    if (error.code === "23505") {
+      const concurrent = await findActiveShare(ownerId, reviewId);
+      if (concurrent) return { active: true, publicUrl: `${origin}/share/${concurrent.share_token}`, createdAt: concurrent.created_at };
+    }
+    throw new Error("Public link could not be created.");
+  }
+  return { active: true, publicUrl: `${origin}/share/${data.share_token}`, createdAt: data.created_at };
+}
+
+export async function revokeReviewShare(ownerId: string, reviewId: string): Promise<void> {
+  const client = getHandReviewAdminClient();
+  const { error } = await client.from("review_shares").update({ revoked_at: new Date().toISOString() }).eq("owner_id", ownerId).eq("review_id", reviewId).is("revoked_at", null);
+  if (error) throw new Error("Public link could not be disabled.");
+}
+
+export async function findPublicReviewByToken(token: string): Promise<PublicSharedReview | null> {
+  if (!isValidReviewShareToken(token)) return null;
+  const client = getHandReviewAdminClient();
+  const { data: share, error } = await client.from("review_shares").select("review_id").eq("share_token", token).is("revoked_at", null).maybeSingle<{ review_id: string }>();
+  if (error || !share) return null;
+  const review = await findHandReviewByReviewId(share.review_id);
+  return review ? { summary: createPublicShareSummary(review), isSample: false } : null;
+}
+
+async function findActiveShare(ownerId: string, reviewId: string) {
+  const client = getHandReviewAdminClient();
+  const { data, error } = await client.from("review_shares").select("review_id, owner_id, share_token, created_at, revoked_at").eq("owner_id", ownerId).eq("review_id", reviewId).is("revoked_at", null).maybeSingle<ReviewShareRow>();
+  if (error) throw new Error("Public link status could not be loaded.");
+  return data;
 }
 
 export async function findHandReviewForUserByReviewId(userId: string, reviewId: string) {
@@ -224,6 +272,7 @@ function fromRow(row: HandReviewRow): PersistedHandReview {
     userAgent: row.user_agent ?? undefined,
     aiVersion: row.ai_version,
     reviewSource: row.review_source,
+    userId: row.user_id ?? undefined,
   };
 }
 

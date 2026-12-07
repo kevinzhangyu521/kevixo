@@ -77,7 +77,7 @@ export function createShareCardSvg(review: ShareReview, options: { isSample?: bo
   ${noteLines.map((line, index) => `<text x="612" y="${433 + index * 27}" fill="#CBD5E1" font-family="Inter, Arial, sans-serif" font-size="21">${escapeXml(line)}</text>`).join("")}
 
   <text x="84" y="540" fill="#64748B" font-family="Inter, Arial, sans-serif" font-size="18">Analyze your own hand at kevixo.com</text>
-  <text x="905" y="540" fill="#64748B" font-family="Inter, Arial, sans-serif" font-size="16">Review ${escapeXml(review.reviewId.slice(0, 8))}</text>
+  <text x="905" y="540" fill="#64748B" font-family="Inter, Arial, sans-serif" font-size="16">Shared coaching summary</text>
 </svg>`;
 }
 
