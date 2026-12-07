@@ -405,7 +405,6 @@ function logSignupFailure(error: unknown) {
     name: getAuthErrorName(error),
     code: readAuthErrorProperty(error, "code"),
     status: readAuthErrorProperty(error, "status"),
-    fullError: getSerializableAuthError(error),
   });
 }
 
@@ -481,31 +480,6 @@ function readStringProperty(value: object, key: string) {
   }
 
   return "";
-}
-
-function getSerializableAuthError(error: unknown) {
-  if (error instanceof Error) {
-    return {
-      name: error.name,
-      message: error.message,
-      ...copyEnumerableProperties(error),
-    };
-  }
-
-  if (typeof error === "object" && error !== null) {
-    return copyEnumerableProperties(error);
-  }
-
-  return error;
-}
-
-function copyEnumerableProperties(value: object) {
-  return Object.fromEntries(
-    Object.entries(value).map(([key, property]) => [
-      key,
-      typeof property === "bigint" ? property.toString() : property,
-    ]),
-  );
 }
 
 function normalizeAuthMessage(message: string) {

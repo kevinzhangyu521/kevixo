@@ -2,6 +2,7 @@
 
 import type { GrowthEventType } from "@/lib/growth-events";
 import { getAuthHeaders, getCurrentUserId } from "@/lib/auth-client";
+import { redactSensitiveLogText } from "@/lib/log-privacy";
 
 const visitorKey = "kevixo.visitorId.v1";
 
@@ -35,7 +36,10 @@ export async function saveGrowthEvent(eventType: GrowthEventType, reviewId?: str
       }),
     });
   } catch (error) {
-    console.info("Kevixo growth event was not saved", error);
+    console.info(
+      "Kevixo growth event was not saved",
+      redactSensitiveLogText(error instanceof Error ? error.message : String(error)),
+    );
   }
 }
 

@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { redactSensitiveLogText } from "@/lib/log-privacy";
 import {
   isReviewFeedbackEntry,
   type ReviewFeedbackEntry,
@@ -177,7 +178,10 @@ export async function insertReviewFeedback(entry: ReviewFeedbackEntry, userId?: 
 
   if (error) {
     const details = getSupabaseErrorDetails(error);
-    console.error("[Kevixo feedback insert failed]", details);
+    console.error("[Kevixo feedback insert failed]", {
+      code: details.code,
+      message: redactSensitiveLogText(details.message),
+    });
     throw new SupabaseFeedbackError(details);
   }
 
@@ -342,7 +346,14 @@ function logFeedbackInsertPayload(payload: ReturnType<typeof toInsertRow>) {
     return;
   }
 
-  console.info("[Kevixo feedback insert payload]", payload);
+  console.info("[Kevixo feedback insert payload]", {
+    status: payload.status,
+    useful_part: payload.useful_part,
+    grade: payload.grade,
+    has_email: Boolean(payload.email),
+    has_review: Boolean(payload.review_id),
+    has_user: Boolean(payload.user_id),
+  });
 }
 
 function fromRow(row: ReviewFeedbackRow): ReviewFeedbackEntry {

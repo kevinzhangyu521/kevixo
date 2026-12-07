@@ -18,6 +18,7 @@ const html = renderToStaticMarkup(<ShareDialog
 />);
 
 assert(html.includes('role="dialog"') && html.includes('aria-modal="true"'), "share UI must expose modal dialog semantics");
+assert(html.includes('data-clarity-mask="true"'), "share dialog must mask public tokens and review content from Clarity recordings");
 assert(html.includes("Share your poker review"), "review dialog must use the approved title");
 assert(html.includes("Anyone with the link can view the shared summary."), "review dialog must explain public-link visibility");
 for (const label of ["Copy Link", "X", "Reddit", "LinkedIn", "Facebook", "Telegram", "WhatsApp", "Download Image", "More sharing options"]) {
@@ -26,6 +27,7 @@ for (const label of ["Copy Link", "X", "Reddit", "LinkedIn", "Facebook", "Telegr
 assert(html.includes("Preview of the public review summary"), "dialog must preview the existing share card");
 assert(!html.includes("Discuss with ChatGPT"), "deprecated external AI sharing must remain absent");
 assert(!html.includes("Include What-If") && !html.includes("Opponent Range"), "private mathematical scenario data must not enter the share dialog");
+assert(!html.includes('href="https://x.com/intent/tweet'), "platform targets containing public tokens must not be rendered as outbound links collected by GA4 enhanced measurement");
 
 const toolHtml = renderToStaticMarkup(<ShareDialog open onClose={() => undefined} sourceType="free_tool" toolName="poker_equity_calculator" publicUrl="https://www.kevixo.com/poker-equity-calculator" title="Poker Equity Calculator" />);
 assert(toolHtml.includes("Share this tool"), "free tools must use a tool-specific dialog heading");

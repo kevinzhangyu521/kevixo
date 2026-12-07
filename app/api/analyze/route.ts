@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { redactSensitiveLogText } from "@/lib/log-privacy";
 import {
   analyzeHandHistory,
   answerFollowUpQuestion,
@@ -102,7 +103,7 @@ export async function POST(request: Request) {
         try {
           isCoach = await isCoachUser(userId);
         } catch (error) {
-          console.error("[Kevixo analysis entitlement lookup failed]", { userId, error: getErrorDetails(error) });
+          console.error("[Kevixo analysis entitlement lookup failed]", { error: getErrorDetails(error) });
           return NextResponse.json({ error: "Analysis is temporarily unavailable." }, { status: 503 });
         }
         quotaSubjectId = userId;
@@ -136,7 +137,7 @@ export async function POST(request: Request) {
           limit,
         }, store);
       } catch (error) {
-        console.error("[Kevixo analysis quota reservation failed]", { userId, requestId, error: getErrorDetails(error) });
+        console.error("[Kevixo analysis quota reservation failed]", { error: getErrorDetails(error) });
         return jsonWithAnonymousCookie({ error: "Analysis is temporarily unavailable." }, 503, anonymousSetCookie);
       }
 
@@ -185,7 +186,7 @@ export async function POST(request: Request) {
     : await analyzeHandHistory(normalizedHandHistory);
 
   if (!result.ok) {
-    if (quota) await safelyReleaseQuota(quota, userId);
+    if (quota) await safelyReleaseQuota(quota);
     return jsonWithAnonymousCookie(
       { error: result.error, code: result.code },
       result.code === "analysis_unavailable" ? 503 : 422,
@@ -207,8 +208,6 @@ export async function POST(request: Request) {
       }
     } catch (error) {
       console.error("[Kevixo analysis quota confirmation failed]", {
-        userId,
-        requestId: quota.requestId,
         error: getErrorDetails(error),
       });
       return jsonWithAnonymousCookie({ error: "Analysis is temporarily unavailable." }, 503, anonymousSetCookie);
@@ -220,7 +219,6 @@ export async function POST(request: Request) {
       userId = (await getUserFromRequest(request))?.id;
     } catch (error) {
       console.warn("[Kevixo review persistence auth lookup failed]", {
-        reviewId: result.report.reviewId,
         error: getErrorDetails(error),
       });
     }
@@ -250,10 +248,8 @@ export async function POST(request: Request) {
       const errorDetails = getErrorDetails(error);
       console.error("[Kevixo hand review persistence failed]", {
         eventType: "review_persist_failed",
-        reviewId: result.report.reviewId,
-        visitorId: body.visitorId,
         isInternal: isInternalTraffic,
-        userId,
+        hasUser: Boolean(userId),
         error: errorDetails,
       });
       await savePersistenceEvent({
@@ -308,8 +304,7 @@ async function savePersistenceEvent({
   } catch (error) {
     console.error("[Kevixo review persistence event failed]", {
       eventType,
-      reviewId,
-      userId,
+      hasUser: Boolean(userId),
       error: getErrorDetails(error),
     });
   }
@@ -323,10 +318,10 @@ function sanitizeVisitorId(visitorId: string | undefined) {
 
 function getErrorDetails(error: unknown) {
   if (error instanceof Error) {
-    return { name: error.name, message: error.message };
+    return { name: error.name, message: redactSensitiveLogText(error.message) };
   }
 
-  return { name: "UnknownError", message: String(error) };
+  return { name: "UnknownError", message: redactSensitiveLogText(String(error)) };
 }
 
 function findDemoHand(handHistory: string) {
@@ -347,14 +342,11 @@ function isSuccessfulAnalysisResult(value: unknown): value is { ok: true; report
 
 async function safelyReleaseQuota(
   quota: { requestId: string; fingerprint: string; store: AnalysisQuotaStore },
-  userId: string | undefined,
 ) {
   try {
     await releaseAnalysisQuota(quota.requestId, quota.fingerprint, quota.store);
   } catch (error) {
     console.error("[Kevixo analysis quota release failed]", {
-      userId,
-      requestId: quota.requestId,
       error: getErrorDetails(error),
     });
   }

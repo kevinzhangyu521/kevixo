@@ -5,6 +5,7 @@ import {
   getAnalyticsContextFromCookieHeader,
   type AnalyticsContext,
 } from "@/lib/analytics-context";
+import { getPrivacySafePageLocation, sanitizeAnalyticsParams } from "@/lib/analytics-privacy";
 
 export const GA_MEASUREMENT_ID =
   process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "G-4QJ105MCSE";
@@ -92,14 +93,20 @@ export function initializeClarity(context = getBrowserAnalyticsContext()) {
   window.clarity("set", "traffic_type", getClarityTrafficType(context));
 }
 
-export function trackPageView(path: string) {
+export function trackPageView() {
   if (!isAnalyticsEnabled()) {
     return;
   }
 
+  const safeLocation = getPrivacySafePageLocation(window.location.href);
+  const safeUrl = new URL(safeLocation);
+  const safeReferrer = document.referrer
+    ? getPrivacySafePageLocation(document.referrer)
+    : undefined;
   window.gtag?.("event", "page_view", buildAnalyticsEventParams(getBrowserAnalyticsContext(), {
-    page_location: window.location.href,
-    page_path: path,
+    page_location: safeLocation,
+    page_path: `${safeUrl.pathname}${safeUrl.search}`,
+    page_referrer: safeReferrer,
   }));
 }
 
@@ -108,7 +115,14 @@ function trackEvent(eventName: string, params: AnalyticsParams = {}) {
     return;
   }
 
-  window.gtag?.("event", eventName, buildAnalyticsEventParams(getBrowserAnalyticsContext(), params));
+  window.gtag?.(
+    "event",
+    eventName,
+    buildAnalyticsEventParams(
+      getBrowserAnalyticsContext(),
+      sanitizeAnalyticsParams(params) as AnalyticsParams,
+    ),
+  );
 }
 
 export function trackFunnelEvent(eventName: GrowthEventType, params: AnalyticsParams = {}) {
@@ -125,13 +139,21 @@ export function trackReviewCompleted(report?: {
   confidence?: number;
   difficulty?: number;
 }, analysisSource?: "demo" | "user_hand") {
-  trackEvent("review_completed", {
-    analysis_id: report?.reviewId,
+  trackEvent("review_completed", buildReviewCompletedEventParams(report, analysisSource));
+}
+
+export function buildReviewCompletedEventParams(report?: {
+  reviewId?: string;
+  grade?: string;
+  confidence?: number;
+  difficulty?: number;
+}, analysisSource?: "demo" | "user_hand") {
+  return {
     analysis_source: analysisSource,
     grade: report?.grade,
     confidence: report?.confidence,
     difficulty: report?.difficulty,
-  });
+  };
 }
 
 export function trackSignUp() {

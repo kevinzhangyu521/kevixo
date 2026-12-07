@@ -89,7 +89,7 @@ export function ShareDialog({ open, onClose, sourceType, publicUrl, title, toolN
   }
 
   const content = <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/78 p-0 backdrop-blur-sm sm:items-center sm:p-5" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="share-dialog-title" className="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-slate-700 bg-[#07111f] shadow-[0_24px_100px_rgba(0,0,0,.65)] sm:max-h-[90vh] sm:rounded-3xl">
+    <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="share-dialog-title" data-clarity-mask="true" className="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-slate-700 bg-[#07111f] shadow-[0_24px_100px_rgba(0,0,0,.65)] sm:max-h-[90vh] sm:rounded-3xl">
       <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4 sm:px-6">
         <div><p className="text-xs font-semibold uppercase tracking-[.16em] text-primary">Kevixo sharing</p><h2 id="share-dialog-title" className="mt-1 text-xl font-semibold text-white">{sourceType === "free_tool" ? "Share this tool" : "Share your poker review"}</h2></div>
         <button ref={closeRef} type="button" onClick={onClose} className="grid h-11 w-11 place-items-center rounded-full border border-slate-700 text-xl text-slate-300 hover:border-slate-500 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-label="Close share dialog">×</button>
@@ -117,7 +117,12 @@ export function ShareDialog({ open, onClose, sourceType, publicUrl, title, toolN
 }
 
 function ShareLink({ href, id, label, mark, sourceType, toolName }: { href: string; id: string; label: string; mark: string; sourceType: ShareSourceType; toolName?: string }) {
-  return <a href={href} target="_blank" rel="noopener noreferrer" onClick={() => trackSharePlatformClicked(id, sourceType, toolName)} className="group flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center text-[11px] font-semibold text-slate-300 hover:bg-slate-800/60 hover:text-white focus-visible:outline-2 focus-visible:outline-primary"><span className="grid h-11 w-11 place-items-center rounded-full border border-slate-700 bg-slate-950 text-sm font-black text-primary group-hover:border-primary/50">{mark}</span><span className="min-h-7 max-w-full leading-3">{label}</span></a>;
+  function openShareComposer() {
+    trackSharePlatformClicked(id, sourceType, toolName);
+    window.open(href, "_blank", "noopener,noreferrer");
+  }
+
+  return <button type="button" onClick={openShareComposer} className="group flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center text-[11px] font-semibold text-slate-300 hover:bg-slate-800/60 hover:text-white focus-visible:outline-2 focus-visible:outline-primary"><span className="grid h-11 w-11 place-items-center rounded-full border border-slate-700 bg-slate-950 text-sm font-black text-primary group-hover:border-primary/50">{mark}</span><span className="min-h-7 max-w-full leading-3">{label}</span></button>;
 }
 
 function ShareAction({ disabled, label, mark, onClick }: { disabled?: boolean; label: string; mark: string; onClick: () => void }) {

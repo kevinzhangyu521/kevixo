@@ -280,7 +280,6 @@ export default function ReviewPage() {
       if (shouldTrackReviewCompletionInStorage(window.localStorage, payload.report.reviewId)) {
         trackReviewCompleted(payload.report, completedSource);
         trackFunnelEvent("analyze_succeeded", {
-          analysis_id: payload.report.reviewId,
           analysis_source: completedSource,
         });
         void saveGrowthEvent("review_completed", payload.report.reviewId);
@@ -359,13 +358,11 @@ export default function ReviewPage() {
         usefulPart: payload.feedback.usefulPart,
         hasImprovementText: payload.feedback.improvement.length > 0,
       });
-      console.log("Kevixo review feedback", payload.feedback);
       setFeedbackImprovement(payload.feedback.improvement);
       setFeedbackEmail(payload.feedback.email ?? "");
       setIsFeedbackSent(true);
       setFeedbackStatusMessage("Feedback sent. Thank you.");
     } catch (caughtError) {
-      console.error("Kevixo feedback insert failed", caughtError);
       setFeedbackImprovement(feedbackEntry.improvement);
       setFeedbackEmail(feedbackEntry.email ?? "");
       setIsFeedbackSent(false);

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { AnalyticsScripts } from "@/components/google-analytics";
 import "./globals.css";
 
@@ -101,7 +102,9 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
-        <AnalyticsScripts />
+        <Suspense fallback={null}>
+          <AnalyticsScripts />
+        </Suspense>
         {children}
       </body>
     </html>

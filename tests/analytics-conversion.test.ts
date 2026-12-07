@@ -11,7 +11,15 @@ import {
   shouldTrackReviewCompletionInStorage,
 } from "../lib/analytics-context";
 import { buildPurchaseMeasurementPayload } from "../lib/ga4-server";
-import { createGoogleTagQueue } from "../lib/analytics";
+import { redactSensitiveLogText } from "../lib/log-privacy";
+import { buildReviewCompletedEventParams, createGoogleTagQueue } from "../lib/analytics";
+import {
+  getPrivacySafePageLocation,
+  getSharePrivacyHeaders,
+  isThirdPartyAnalyticsAllowed,
+  sanitizeAnalyticsParams,
+  shouldForceDocumentNavigation,
+} from "../lib/analytics-privacy";
 
 function testQueuesGoogleTagCommandsInOfficialArgumentsFormat() {
   const dataLayer: unknown[] = [];
@@ -26,6 +34,86 @@ function testQueuesGoogleTagCommandsInOfficialArgumentsFormat() {
     "page_view",
     { page_path: "/?utm_source=chatgpt" },
   ]);
+}
+
+function testBlocksThirdPartyAnalyticsOnEveryShareRoute() {
+  assert.equal(isThirdPartyAnalyticsAllowed("/"), true);
+  assert.equal(isThirdPartyAnalyticsAllowed("/review"), true);
+  assert.equal(isThirdPartyAnalyticsAllowed("/review", "reviewId=private-review-id"), false);
+  assert.equal(isThirdPartyAnalyticsAllowed("/share/demo-river-bluff-catch-sample-v1"), false);
+  assert.equal(isThirdPartyAnalyticsAllowed("/share/synthetic-private-token"), false);
+  assert.equal(isThirdPartyAnalyticsAllowed("/share/synthetic-private-token/opengraph-image"), false);
+}
+
+function testForcesDocumentNavigationAcrossSharePrivacyBoundary() {
+  const origin = "https://www.kevixo.com";
+  assert.equal(shouldForceDocumentNavigation(`${origin}/review`, `${origin}/share/token`, origin), true);
+  assert.equal(shouldForceDocumentNavigation(`${origin}/share/token`, `${origin}/review`, origin), true);
+  assert.equal(shouldForceDocumentNavigation(`${origin}/review`, `${origin}/review?reviewId=private`, origin), true);
+  assert.equal(shouldForceDocumentNavigation(`${origin}/review`, `${origin}/tools`, origin), false);
+  assert.equal(shouldForceDocumentNavigation(`${origin}/share/token`, "https://x.com/intent/tweet", origin), false);
+}
+
+function testShareResponsesBlockTrackingAndReferrers() {
+  const headers = getSharePrivacyHeaders();
+  assert.equal(headers["Referrer-Policy"], "no-referrer");
+  assert.match(headers["Content-Security-Policy"], /connect-src 'self'/);
+  assert.doesNotMatch(headers["Content-Security-Policy"], /google|clarity|googletagmanager/);
+}
+
+function testReviewCompletedPayloadNeverContainsPrivateIdentifiers() {
+  assert.deepEqual(
+    buildReviewCompletedEventParams(
+      { reviewId: "private-review-id", grade: "B", confidence: 80, difficulty: 3 },
+      "user_hand",
+    ),
+    { analysis_source: "user_hand", grade: "B", confidence: 80, difficulty: 3 },
+  );
+}
+
+function testStripsPrivateIdentifiersFromEveryClientAnalyticsPayload() {
+  assert.deepEqual(
+    sanitizeAnalyticsParams({
+      analysis_id: "private-review-id",
+      email: "private@example.com",
+      handHistory: "private hand",
+      reviewId: "private-review-id",
+      share_token: "private-token",
+      source_type: "review",
+    }),
+    { source_type: "review" },
+  );
+  assert.deepEqual(
+    sanitizeAnalyticsParams({
+      nested: { shareUrl: "https://www.kevixo.com/share/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" },
+      destination: "https://x.com/intent/tweet?url=https%3A%2F%2Fwww.kevixo.com%2Fshare%2FAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      link_url: "https://www.kevixo.com/share/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      source_type: "review",
+    }),
+    {
+      nested: {},
+      destination: "https://x.com/intent/tweet?url=https%3A%2F%2Fwww.kevixo.com%2Fshare",
+      link_url: "https://www.kevixo.com/share",
+      source_type: "review",
+    },
+  );
+  assert.equal(
+    getPrivacySafePageLocation("https://www.kevixo.com/review?reviewId=private-review-id&utm_source=test"),
+    "https://www.kevixo.com/review?utm_source=test",
+  );
+  assert.equal(
+    getPrivacySafePageLocation("https://www.kevixo.com/share/private-token"),
+    "https://www.kevixo.com/share",
+  );
+}
+
+function testRedactsPrivateIdentifiersFromApplicationLogs() {
+  const message = redactSensitiveLogText(
+    "review 123e4567-e89b-42d3-a456-426614174000 token AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA email private@example.com",
+  );
+  assert.equal(message.includes("123e4567-e89b-42d3-a456-426614174000"), false);
+  assert.equal(message.includes("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"), false);
+  assert.equal(message.includes("private@example.com"), false);
 }
 
 function testReadsPersistentInternalTrafficBeforeAnalyticsStarts() {
@@ -162,5 +250,11 @@ testDistinguishesDemoFromSubmittedHands();
 testBuildsPrivacySafeTrustedPurchasePayload();
 testDeduplicatesCompletedReviewsAcrossRefreshes();
 testQueuesGoogleTagCommandsInOfficialArgumentsFormat();
+testBlocksThirdPartyAnalyticsOnEveryShareRoute();
+testForcesDocumentNavigationAcrossSharePrivacyBoundary();
+testShareResponsesBlockTrackingAndReferrers();
+testReviewCompletedPayloadNeverContainsPrivateIdentifiers();
+testStripsPrivateIdentifiersFromEveryClientAnalyticsPayload();
+testRedactsPrivateIdentifiersFromApplicationLogs();
 
 console.log("analytics conversion tests passed");

@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { redactSensitiveLogText } from "@/lib/log-privacy";
 import type { CoachingReport } from "@/services/ai";
 import { detectHandHistoryPlatform } from "@/lib/hand-history/detector";
 import { buildLeakTracker, type DecisionTheme, type LeakEvidence } from "@/lib/leak-tracker";
@@ -99,9 +100,7 @@ export async function insertHandReview({
   if (error) {
     console.error("[Kevixo hand review insert failed]", {
       code: error.code,
-      message: error.message,
-      details: error.details,
-      hint: error.hint,
+      message: redactSensitiveLogText(error.message),
     });
     throw new Error(error.message);
   }
@@ -367,7 +366,10 @@ function logHandReviewInsertPayload(payload: {
   }
 
   console.info("[Kevixo hand review insert payload]", {
-    ...payload,
-    hand_history: `${payload.hand_history.slice(0, 120)}...`,
+    difficulty: payload.difficulty,
+    grade: payload.grade,
+    has_user: Boolean(payload.user_id),
+    is_internal: payload.is_internal,
+    review_source: payload.review_source,
   });
 }

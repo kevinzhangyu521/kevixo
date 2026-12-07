@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { insertEmailCapture } from "@/lib/growth-events";
 import { getUserFromRequest } from "@/lib/supabase-auth";
+import { redactSensitiveLogText } from "@/lib/log-privacy";
 
 export async function POST(request: Request) {
   const body = (await request.json()) as {
@@ -29,7 +30,10 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error("[Kevixo email capture failed]", error instanceof Error ? error.message : error);
+    console.error(
+      "[Kevixo email capture failed]",
+      redactSensitiveLogText(error instanceof Error ? error.message : String(error)),
+    );
     return NextResponse.json(
       { ok: false, error: "Email could not be saved. Please try again later." },
       { status: 500 },
