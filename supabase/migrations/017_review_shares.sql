@@ -1,3 +1,5 @@
+begin;
+
 create extension if not exists pgcrypto;
 
 create table if not exists public.review_shares (
@@ -27,7 +29,7 @@ create or replace function public.enforce_review_share_ownership()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog, pg_temp
 as $$
 begin
   if not exists (
@@ -51,3 +53,5 @@ revoke all on public.review_shares from public, anon, authenticated;
 grant all on public.review_shares to service_role;
 revoke all on function public.enforce_review_share_ownership() from public, anon, authenticated;
 grant execute on function public.enforce_review_share_ownership() to service_role;
+
+commit;
