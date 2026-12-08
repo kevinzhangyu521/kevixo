@@ -262,12 +262,12 @@ function BillingCard({
         ) : (
           <div className="flex flex-col items-start gap-3">
             <p className="text-sm leading-6 text-slate-400">
-              Coach is available for $9.99/month. No monthly product analysis quota applies to
-              Coach. Free includes 10 successful hand analyses per UTC month. Both plans use the same analysis
-              and study tools today. Demo hands and follow-up questions do not use analysis credits.
+              New Coach purchases are currently paused while AI coaching is unavailable. Existing Coach
+              subscribers keep their billing-management and cancellation access. Local Analysis remains free
+              for visual replay, equity, ranges, and poker math.
             </p>
             <Button asChild variant="secondary">
-              <Link href="/pricing">View Coach plan</Link>
+              <Link href="/pricing">View current availability</Link>
             </Button>
           </div>
         )}

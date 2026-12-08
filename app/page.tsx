@@ -84,7 +84,7 @@ const faqs = [
   {
     question: "What is Kevixo Coach?",
     answer:
-      "Guest: One free real hand analysis. No signup required. Free includes 10 successful hand analyses per UTC month. Coach is available for $9.99/month. No monthly product analysis quota applies to Coach. Demo hands and follow-up questions do not use analysis credits. Free and Coach use the same analysis and study tools today; Coach does not include a separate AI model or other unverified premium features. Normal technical, service, and reasonable-use safeguards still apply. You can cancel anytime through the Paddle Customer Portal. Kevixo is an AI coaching assistant, not a poker solver.",
+      "Local Analysis is free and available now for visual replay, equity, ranges, and poker math. AI coaching and new Coach purchases are currently paused. Existing subscribers can continue to manage or cancel billing through the Paddle Customer Portal. When AI coaching is available, the established entitlements remain one free real hand analysis for Guests, 10 successful hand analyses per UTC month for Free, and no monthly product analysis quota for Coach. Kevixo is an educational review tool, not a poker solver.",
   },
 ];
 

@@ -13,6 +13,7 @@ import {
   trackDemoSelected,
   trackFeedback,
   trackFunnelEvent,
+  trackLocalAnalysis,
   trackReviewCompleted,
 } from "@/lib/analytics";
 import { demoHands } from "@/lib/demo-hands";
@@ -38,6 +39,9 @@ import { parseHandHistory } from "@/lib/hand-history/parser";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import type { CoachingReport } from "@/services/ai";
 import { getAnalysisSource, shouldTrackReviewCompletionInStorage } from "@/lib/analytics-context";
+import { createLocalAnalysis, type LocalAnalysisResult } from "@/lib/local-analysis";
+import { isAiCoachingAvailable } from "@/lib/service-availability";
+import { formatMoney } from "@/lib/poker-lab/model";
 
 const loadingSteps = [
   "Reading hand history",
@@ -49,6 +53,7 @@ const loadingSteps = [
 ];
 
 const minimumLoadingMs = 3200;
+const aiCoachingAvailable = isAiCoachingAvailable();
 
 type AnalyzeResponse =
   | { ok: true; report: CoachingReport; analysisSource?: "demo" | "user_hand"; reviewPersisted?: boolean }
@@ -73,6 +78,8 @@ export default function ReviewPage() {
   const [handHistory, setHandHistory] = useState(demoHands[0].hand);
   const [selectedDemoId, setSelectedDemoId] = useState(demoHands[0].id);
   const [report, setReport] = useState<CoachingReport | null>(null);
+  const [localAnalysis, setLocalAnalysis] = useState<Extract<LocalAnalysisResult, { ok: true }> | null>(null);
+  const [localAnalysisError, setLocalAnalysisError] = useState("");
   const [reportSource, setReportSource] = useState<"demo" | "user_hand" | null>(null);
   const [isReportPersisted, setIsReportPersisted] = useState(false);
   const [memoryReviews, setMemoryReviews] = useState<PlayerMemoryEntry[]>([]);
@@ -204,6 +211,24 @@ export default function ReviewPage() {
   const characterCount = handHistory.length;
   const parsedHand = useMemo(() => parseHandHistory(handHistory), [handHistory]);
   const canAnalyze = useMemo(() => trimmedHand.length > 0 && !isLoading, [trimmedHand, isLoading]);
+
+  function handleLocalAnalysis() {
+    trackLocalAnalysis("started");
+    const result = createLocalAnalysis(handHistory);
+    if (!result.ok) {
+      setLocalAnalysis(null);
+      setLocalAnalysisError(result.error);
+      trackLocalAnalysis("failed", result.error.includes("PokerStars") ? "unsupported_format" : "incomplete_hand");
+      return;
+    }
+    setReport(null);
+    setReportSource(null);
+    setLocalAnalysis(result);
+    setLocalAnalysisError("");
+    setError("");
+    setAnalysisErrorCode("");
+    trackLocalAnalysis("completed");
+  }
 
   async function handleAnalyze(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -384,6 +409,8 @@ export default function ReviewPage() {
     setReportSource(null);
     setError("");
     setAnalysisErrorCode("");
+    setLocalAnalysis(null);
+    setLocalAnalysisError("");
     setReviewLookupMessage("");
     trackDemoSelected(demo.id);
   }
@@ -397,6 +424,8 @@ export default function ReviewPage() {
     setError("");
     setAnalysisErrorCode("");
     setReviewLookupMessage("");
+    setLocalAnalysis(null);
+    setLocalAnalysisError("");
 
     window.requestAnimationFrame(() => {
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -506,6 +535,8 @@ export default function ReviewPage() {
               onChange={(event) => {
                 setSelectedDemoId("");
                 setHandHistory(event.target.value);
+                setLocalAnalysis(null);
+                setLocalAnalysisError("");
               }}
               placeholder="Paste a complete hand history here..."
               aria-describedby={error ? "review-error" : "character-counter"}
@@ -517,14 +548,16 @@ export default function ReviewPage() {
             </div>
 
             <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
                 <Button
-                  type="submit"
+                  type="button"
                   disabled={!canAnalyze}
+                  onClick={handleLocalAnalysis}
                   className="min-w-36 shadow-[0_0_28px_rgba(59,201,255,0.18)] hover:-translate-y-0.5"
                 >
-                  Analyze
+                  Analyze Hand — Free
                 </Button>
+                <Button type="submit" variant="secondary" disabled={!canAnalyze || !aiCoachingAvailable}>AI Coaching Unavailable</Button>
                 <Button
                   type="button"
                   variant="secondary"
@@ -534,17 +567,21 @@ export default function ReviewPage() {
                 </Button>
               </div>
               <p className="max-w-sm text-sm leading-6 text-slate-500">
-                Guest: One free real hand analysis. No signup required. Free: 10 successful hand analyses per UTC month. Coach: $9.99/month. No monthly product analysis quota.
+                Visualize your hand, explore equity, and review the math. No AI credits required.
               </p>
             </div>
             <p className="mt-4 text-sm leading-6 text-slate-500">
-              Demo hands and follow-up questions do not use analysis credits. Failed analyses do not use a credit.
+              AI Coaching is currently unavailable. Local Analysis runs in this browser and does not call OpenAI or use an analysis credit.
+            </p>
+            <p className="mt-2 text-xs leading-5 text-slate-600">
+              Existing AI entitlement rules remain: One free real hand analysis. No signup required. Demo hands and follow-up questions do not use analysis credits. These allowances are not used while AI Coaching is unavailable.
             </p>
           </form>
         </Card>
 
         {isLoading ? <LoadingState activeStep={activeStep} /> : null}
         {reviewLookupMessage ? <ReviewUnavailable message={reviewLookupMessage} /> : null}
+        {localAnalysisError ? <LocalAnalysisUnavailable message={localAnalysisError} /> : null}
         {error && (analysisErrorCode === "anonymous_analysis_limit_reached" || analysisErrorCode === "free_monthly_analysis_limit_reached") ? (
           <AnalysisQuotaLimit code={analysisErrorCode} message={error} />
         ) : error && analysisErrorCode === "invalid_input" ? (
@@ -553,6 +590,8 @@ export default function ReviewPage() {
           <AnalysisUnavailable message={error} />
         ) : null}
         {report && reportSource === "demo" ? <SampleAnalysisNotice /> : null}
+        {localAnalysis ? <LocalAnalysisSummary result={localAnalysis} /> : null}
+        {localAnalysis ? <PokerReplayLab key={`local-${handHistory}`} handHistory={handHistory} source="user_hand" /> : null}
         {report ? <PokerReplayLab key={handHistory} handHistory={handHistory} report={report} source={reportSource ?? "user_hand"} /> : null}
         {report ? <ReportCards report={report} /> : null}
         {report ? <ReviewShareCard report={report} handHistory={reportSource === "demo" ? handHistory : undefined} isSample={reportSource === "demo"} /> : null}
@@ -856,6 +895,39 @@ function AnalysisUnavailable({ message }: { message: string }) {
       </p>
     </Card>
   );
+}
+
+function LocalAnalysisUnavailable({ message }: { message: string }) {
+  return (
+    <Card className="fade-in mt-8 border-amber-400/25 bg-amber-400/5 p-5 md:p-6" id="local-analysis-error">
+      <CardTitle>Local analysis needs more hand detail</CardTitle>
+      <p className="mt-3 text-sm leading-6 text-slate-200" role="status">{message}</p>
+      <p className="mt-2 text-sm leading-6 text-slate-400">Paste a completed PokerStars NLHE history with seats, stacks, Hero cards, board cards, actions, and the summary. Your input has been kept.</p>
+    </Card>
+  );
+}
+
+function LocalAnalysisSummary({ result }: { result: Extract<LocalAnalysisResult, { ok: true }> }) {
+  const { hand, summary } = result;
+  const money = (value: number) => formatMoney(value, hand.currency, hand.unitScale);
+  return (
+    <Card className="fade-in mt-8 border-emerald-400/25 bg-emerald-400/5 p-5 md:p-6" aria-label="Local Analysis summary">
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-300">Local Analysis</p>
+      <CardTitle className="mt-2">Mathematical facts, not AI coaching or GTO advice.</CardTitle>
+      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <LocalFact label="Decision point" value={summary.street} />
+        <LocalFact label="Final recorded pot" value={money(summary.finalPot)} />
+        <LocalFact label="Hero contribution" value={money(summary.heroContribution)} />
+        <LocalFact label="Required equity" value={summary.requiredEquity == null ? "Not available" : `${summary.requiredEquity}%`} />
+      </div>
+      <p className="mt-4 text-xs leading-5 text-slate-400">The default point is the latest deterministic heads-up decision supported by the action ledger. Opponent ranges remain explicit user assumptions. No grade, leak score, best action, EV claim, or opponent range is inferred.</p>
+      {summary.limitations.length ? <p className="mt-3 text-xs leading-5 text-amber-200">Data limits: {summary.limitations.join(" ")}</p> : null}
+    </Card>
+  );
+}
+
+function LocalFact({ label, value }: { label: string; value: string }) {
+  return <div className="rounded-xl border border-slate-800 bg-slate-950/55 p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">{label}</p><p className="mt-1 capitalize text-sm font-semibold text-slate-100">{value}</p></div>;
 }
 
 function SampleAnalysisNotice() {

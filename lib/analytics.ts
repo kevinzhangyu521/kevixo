@@ -133,6 +133,10 @@ export function trackAnalyze(analysisSource?: "demo" | "user_hand" | "cta") {
   trackEvent("analyze_button_clicked", { analysis_source: analysisSource });
 }
 
+export function trackLocalAnalysis(status: "started" | "completed" | "failed", reason?: string) {
+  trackEvent(`local_analysis_${status}`, reason ? { failure_reason: reason } : {});
+}
+
 export function trackReviewCompleted(report?: {
   reviewId?: string;
   grade?: string;

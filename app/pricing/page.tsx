@@ -16,6 +16,7 @@ import {
 } from "@/lib/coach-checkout";
 import { saveGrowthEvent } from "@/lib/growth-client";
 import { trackBeginCheckout } from "@/lib/analytics";
+import { isAiCoachingAvailable } from "@/lib/service-availability";
 
 type PaddleCheckoutConfiguration = {
   clientToken: string;
@@ -64,14 +65,14 @@ const coachFeatures = [
   "Normal technical, service, and reasonable-use safeguards apply",
 ];
 
-const globalCheckoutEnabled = isCoachCheckoutEnabled(process.env.NEXT_PUBLIC_COACH_CHECKOUT_ENABLED);
+const globalCheckoutEnabled = isAiCoachingAvailable() && isCoachCheckoutEnabled(process.env.NEXT_PUBLIC_COACH_CHECKOUT_ENABLED);
 
 export default function PricingPage() {
   const [checkoutEnabled, setCheckoutEnabled] = useState(globalCheckoutEnabled);
   const [status, setStatus] = useState(
     globalCheckoutEnabled
       ? "Choose Coach when you need no monthly product analysis quota."
-      : "Coach checkout is temporarily unavailable.",
+      : "AI coaching is currently unavailable, so new Coach checkout is paused. Existing subscribers can still manage or cancel billing from Account.",
   );
   const [checkoutPhase, setCheckoutPhase] = useState<"idle" | "opening" | "open" | "completed" | "failed">("idle");
   const [subscriptionUi, setSubscriptionUi] = useState<CoachCheckoutSubscriptionUi | null>(null);
@@ -185,8 +186,8 @@ export default function PricingPage() {
         <div className="mx-auto max-w-3xl text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">Kevixo plans</p>
           <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-50 md:text-6xl">AI poker coaching plans</h1>
-          <p className="mt-5 text-base leading-7 text-slate-400 md:text-lg">Guest: One free real hand analysis. No signup required. Free includes 10 successful hand analyses per UTC month. Coach: $9.99/month. No monthly product analysis quota.</p>
-          <p className="mt-3 text-sm leading-6 text-slate-500">Demo hands and follow-up questions do not use analysis credits.</p>
+          <p className="mt-5 text-base leading-7 text-slate-400 md:text-lg">Local Analysis is free and available now for visual replay, equity, ranges, and poker math. No AI credit is required.</p>
+          <p className="mt-3 text-sm leading-6 text-amber-200">AI coaching is currently unavailable. New Coach purchases are paused until the service is ready. Existing subscribers keep access to billing management and cancellation.</p>
         </div>
 
         <div className="mt-10 grid items-stretch gap-5 lg:grid-cols-2 lg:grid-rows-[auto_auto_auto_1fr_auto]">

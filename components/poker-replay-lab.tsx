@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { createFullReviewMarkdown } from "@/lib/full-review-export";
+import { createLocalAnalysisMarkdown } from "@/lib/local-analysis";
 import { buildReplayLedger } from "@/lib/poker-lab/ledger";
 import { formatMoney, type PokerStreet } from "@/lib/poker-lab/model";
 import { parsePokerStarsHand } from "@/lib/poker-lab/parser";
@@ -54,8 +55,9 @@ export function PokerReplayLab({ handHistory, report, source = "user_hand" }: { 
   const supportedDecisionIndex = report ? findCoachingDecisionIndex(replay, report) : findSupportedDecisionIndex(replay);
 
   async function copyReview() {
-    if (!report) { setStatus("The coaching report is not ready yet."); return; }
-    const markdown = createFullReviewMarkdown({ hand, replay: replay!, report, source, includeRawHand: includeRaw, selectedSnapshotIndex: index, mathAnalysis: includeMath && mathAnalysis?.snapshotIndex === snapshot.index ? mathAnalysis : undefined, whatIfScenarios: includeWhatIf ? whatIfScenarios : undefined });
+    const markdown = report
+      ? createFullReviewMarkdown({ hand, replay: replay!, report, source, includeRawHand: includeRaw, selectedSnapshotIndex: index, mathAnalysis: includeMath && mathAnalysis?.snapshotIndex === snapshot.index ? mathAnalysis : undefined, whatIfScenarios: includeWhatIf ? whatIfScenarios : undefined })
+      : createLocalAnalysisMarkdown(hand, replay!, index);
     setManualCopyText("");
     try {
       await navigator.clipboard.writeText(markdown);
@@ -128,8 +130,8 @@ export function PokerReplayLab({ handHistory, report, source = "user_hand" }: { 
 
         <div className="border-t border-slate-800 p-4 md:p-6">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div><CardTitle>Full Review Export</CardTitle><p className="mt-2 text-sm leading-6 text-slate-400">Copy a structured report. Private raw hand text stays excluded unless you choose to include it.</p><label className="mt-3 flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={includeRaw} onChange={(event) => setIncludeRaw(event.target.checked)} /> Include raw hand history and player names</label><label className="mt-2 flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={includeMath} disabled={!mathAnalysis || mathAnalysis.snapshotIndex !== snapshot.index} onChange={(event) => setIncludeMath(event.target.checked)} /> Include current mathematical analysis</label><label className="mt-2 flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={includeWhatIf} disabled={!whatIfScenarios.some((item) => item.result)} onChange={(event) => setIncludeWhatIf(event.target.checked)} /> Include What-If scenarios</label></div>
-            <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" disabled={!report} onClick={() => void copyReview()}>Copy Full Review</Button></div>
+            <div><CardTitle>{report ? "Full Review Export" : "Local Analysis Export"}</CardTitle><p className="mt-2 text-sm leading-6 text-slate-400">Copy a structured, anonymous summary. Raw hand text and player names stay private.</p>{report ? <label className="mt-3 flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={includeRaw} onChange={(event) => setIncludeRaw(event.target.checked)} /> Include raw hand history and player names</label> : null}<label className="mt-2 flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={includeMath} disabled={!mathAnalysis || mathAnalysis.snapshotIndex !== snapshot.index} onChange={(event) => setIncludeMath(event.target.checked)} /> Include current mathematical analysis</label><label className="mt-2 flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={includeWhatIf} disabled={!whatIfScenarios.some((item) => item.result)} onChange={(event) => setIncludeWhatIf(event.target.checked)} /> Include What-If scenarios</label></div>
+            <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" onClick={() => void copyReview()}>Copy Full Review</Button></div>
           </div><p className="mt-3 text-xs text-slate-500" role="status">{status}</p>
           {manualCopyText ? <textarea readOnly aria-label="Manual review copy" value={manualCopyText} onFocus={(event) => event.currentTarget.select()} className="mt-3 h-48 w-full rounded-xl border border-amber-300/30 bg-slate-950 p-3 font-mono text-xs leading-5 text-slate-200" /> : null}
         </div>

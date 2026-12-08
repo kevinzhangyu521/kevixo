@@ -4,6 +4,7 @@ import { getUserFromRequest } from "@/lib/supabase-auth";
 import { getBlockingPaddleSubscriptionStatus } from "@/lib/subscription";
 import { getCoachCheckoutAccess } from "@/lib/coach-checkout";
 import { getAnalyticsContextFromCookieHeader } from "@/lib/analytics-context";
+import { isAiCoachingAvailable } from "@/lib/service-availability";
 
 export async function GET(request: Request) {
   const user = await getUserFromRequest(request);
@@ -14,7 +15,7 @@ export async function GET(request: Request) {
 
   try {
     const access = getCoachCheckoutAccess({
-      globalEnabled: process.env.COACH_CHECKOUT_ENABLED,
+      globalEnabled: isAiCoachingAvailable() ? process.env.COACH_CHECKOUT_ENABLED : "false",
       subscriptionStatus: await getBlockingPaddleSubscriptionStatus(user.id),
       testUserIds: process.env.COACH_CHECKOUT_TEST_USER_IDS,
       userId: user.id,
@@ -43,7 +44,7 @@ export async function POST(request: Request) {
 
   try {
     const access = getCoachCheckoutAccess({
-      globalEnabled: process.env.COACH_CHECKOUT_ENABLED,
+      globalEnabled: isAiCoachingAvailable() ? process.env.COACH_CHECKOUT_ENABLED : "false",
       subscriptionStatus: await getBlockingPaddleSubscriptionStatus(user.id),
       testUserIds: process.env.COACH_CHECKOUT_TEST_USER_IDS,
       userId: user.id,
