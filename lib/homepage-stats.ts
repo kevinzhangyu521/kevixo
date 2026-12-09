@@ -64,7 +64,7 @@ function getAdminClient() {
 }
 
 async function countRows(supabase: ReturnType<typeof getAdminClient>, createdAfter?: string) {
-  let request = supabase.from(reviewTable).select("id", { count: "exact", head: true });
+  let request = supabase.from(reviewTable).select("id", { count: "exact", head: true }).not("review_json", "is", null);
 
   if (createdAfter) {
     request = request.gte("created_at", createdAfter);
@@ -83,6 +83,7 @@ async function listConfidenceRows(supabase: ReturnType<typeof getAdminClient>) {
   const { data, error } = await supabase
     .from(reviewTable)
     .select("confidence")
+    .not("review_json", "is", null)
     .not("confidence", "is", null)
     .limit(500)
     .returns<Array<{ confidence: number | null }>>();

@@ -311,6 +311,7 @@ async function listDashboardReviews(
     supabase
       .from(reviewTable)
       .select("created_at, review_id, grade, confidence, user_agent, user_id, is_internal")
+      .not("review_json", "is", null)
       .lt("created_at", filters.before.toISOString())
       .order("created_at", { ascending: true })
       .order("review_id", { ascending: true })

@@ -59,6 +59,7 @@ export function buildHandReviewQuery(db: TrainingDatabase, userId: string) {
     .from("hand_reviews")
     .select("review_id,created_at,review_source,review_json")
     .eq("user_id", userId)
+    .not("review_json", "is", null)
     .order("created_at", { ascending: false });
 }
 

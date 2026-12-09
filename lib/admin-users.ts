@@ -177,6 +177,7 @@ async function listReviewCounts() {
   const { data, error } = await supabase
     .from(reviewTable)
     .select("user_id")
+    .not("review_json", "is", null)
     .not("user_id", "is", null)
     .returns<ReviewCountRow[]>();
 

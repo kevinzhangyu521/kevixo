@@ -10,7 +10,7 @@ type HandReviewRow = {
   review_id: string;
   created_at: string;
   hand_history: string;
-  review_json: CoachingReport;
+  review_json: CoachingReport | null;
   grade: string | null;
   confidence: number | null;
   difficulty: string | null;
@@ -105,6 +105,10 @@ export async function insertHandReview({
     throw new Error(error.message);
   }
 
+  if (!isStoredAiReviewRow(data)) {
+    throw new Error("Saved AI review payload is unavailable.");
+  }
+
   return fromRow(data);
 }
 
@@ -114,13 +118,14 @@ export async function findHandReviewByReviewId(reviewId: string) {
     .from(tableName)
     .select("*")
     .eq("review_id", reviewId)
+    .not("review_json", "is", null)
     .maybeSingle<HandReviewRow>();
 
   if (error) {
     throw new Error(error.message);
   }
 
-  return data ? fromRow(data) : null;
+  return data && isStoredAiReviewRow(data) ? fromRow(data) : null;
 }
 
 export async function getReviewShareStatus(ownerId: string, reviewId: string, origin = "https://www.kevixo.com"): Promise<ReviewShareStatus> {
@@ -129,6 +134,8 @@ export async function getReviewShareStatus(ownerId: string, reviewId: string, or
 }
 
 export async function createReviewShare(ownerId: string, reviewId: string, origin = "https://www.kevixo.com"): Promise<ReviewShareStatus> {
+  const review = await findHandReviewForUserByReviewId(ownerId, reviewId);
+  if (!review) throw new Error("Public sharing is not available for this saved hand.");
   const existing = await findActiveShare(ownerId, reviewId);
   if (existing) return { active: true, publicUrl: `${origin}/share/${existing.share_token}`, createdAt: existing.created_at };
   const token = generateReviewShareToken();
@@ -173,13 +180,14 @@ export async function findHandReviewForUserByReviewId(userId: string, reviewId: 
     .select("*")
     .eq("user_id", userId)
     .eq("review_id", reviewId)
+    .not("review_json", "is", null)
     .maybeSingle<HandReviewRow>();
 
   if (error) {
     throw new Error(error.message);
   }
 
-  return data ? fromRow(data) : null;
+  return data && isStoredAiReviewRow(data) ? fromRow(data) : null;
 }
 
 export async function listHandReviewsForUser(userId: string) {
@@ -188,6 +196,7 @@ export async function listHandReviewsForUser(userId: string) {
     .from(tableName)
     .select("id, review_id, created_at, hand_history, review_json, grade, confidence")
     .eq("user_id", userId)
+    .not("review_json", "is", null)
     .order("created_at", { ascending: false })
     .returns<
       Array<
@@ -208,7 +217,7 @@ export async function listHandReviewsForUser(userId: string) {
     throw new Error(error.message);
   }
 
-  return (data ?? []).map(toUserHistoryItem);
+  return (data ?? []).filter(isStoredAiReviewRow).map(toUserHistoryItem);
 }
 
 
@@ -217,6 +226,7 @@ export async function getLeakTrackerForUser(userId: string) {
   const { data, error } = await supabase.from(tableName)
     .select("review_id, created_at, hand_history, review_source, decision_theme")
     .eq("user_id", userId)
+    .not("review_json", "is", null)
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
   const evidence: LeakEvidence[] = (data ?? []).map((row) => ({
@@ -230,10 +240,10 @@ export async function getLeakTrackerForUser(userId: string) {
 }
 function getHandReviewServerClient() {
   const supabaseUrl = getSupabaseUrl();
-  const supabaseKey = getSupabaseServiceRoleKey() ?? getSupabaseAnonKey();
+  const supabaseKey = getSupabaseServiceRoleKey();
 
   if (!supabaseUrl || !supabaseKey) {
-    throw new Error("Supabase hand review insert is not configured.");
+    throw new Error("Supabase hand review server access is not configured.");
   }
 
   return createClient(supabaseUrl, supabaseKey, {
@@ -260,7 +270,7 @@ function getHandReviewAdminClient() {
   });
 }
 
-function fromRow(row: HandReviewRow): PersistedHandReview {
+function fromRow(row: HandReviewRow & { review_json: CoachingReport }): PersistedHandReview {
   return {
     id: row.id,
     reviewId: row.review_id,
@@ -275,11 +285,17 @@ function fromRow(row: HandReviewRow): PersistedHandReview {
   };
 }
 
+export function isStoredAiReviewRow<T extends { review_json: CoachingReport | null }>(
+  row: T,
+): row is T & { review_json: CoachingReport } {
+  return row.review_json !== null && typeof row.review_json === "object";
+}
+
 function toUserHistoryItem(
   row: Pick<
     HandReviewRow,
     "id" | "review_id" | "created_at" | "hand_history" | "review_json" | "grade" | "confidence"
-  >,
+  > & { review_json: CoachingReport },
 ): UserReviewHistoryItem {
   const report = row.review_json;
 
@@ -316,10 +332,6 @@ function buildHandTitle(handHistory: string) {
 
 function getSupabaseUrl() {
   return normalizeSupabaseProjectUrl(readRuntimeEnv("NEXT_PUBLIC_SUPABASE_URL"));
-}
-
-function getSupabaseAnonKey() {
-  return readRuntimeEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
 }
 
 function getSupabaseServiceRoleKey() {

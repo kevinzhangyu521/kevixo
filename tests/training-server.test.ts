@@ -6,26 +6,45 @@ import {
 } from "../lib/training-server";
 
 type QueryResult = { data: unknown[] | null; error: unknown };
+type QueryBuilder = {
+  eq: (column: string, value: string) => QueryBuilder;
+  not: (column: string, operator: string, value: unknown) => QueryBuilder;
+  order: () => Promise<QueryResult>;
+};
 
 function createDatabase(result: QueryResult) {
-  const queried: { table: string; column: string; value: string }[] = [];
+  const queried: { table: string; method: "eq" | "not"; column: string; value: unknown }[] = [];
+  function buildQuery(table: string): QueryBuilder {
+    return {
+      eq: (column: string, value: string) => {
+        queried.push({ table, method: "eq", column, value });
+        return buildQuery(table);
+      },
+      not: (column: string, _operator: string, value: unknown) => {
+        queried.push({ table, method: "not", column, value });
+        return buildQuery(table);
+      },
+      order: () => Promise.resolve(result),
+    };
+  }
   const database = {
     from: (table: string) => ({
-      select: () => ({
-        eq: (column: string, value: string) => {
-          queried.push({ table, column, value });
-          return { order: () => Promise.resolve(result) };
-        },
-      }),
+      select: () => buildQuery(table),
     }),
   };
   return {
     database,
     assertScope: (table: string, userId: string) => {
       const matchingQuery = queried.find(
-        (query) => query.table === table && query.column === "user_id" && query.value === userId,
+        (query) => query.table === table && query.method === "eq" && query.column === "user_id" && query.value === userId,
       );
       if (!matchingQuery) throw new Error(`Expected ${table} user_id filter for ${userId}`);
+    },
+    assertAiOnly: (table: string) => {
+      const matchingQuery = queried.find(
+        (query) => query.table === table && query.method === "not" && query.column === "review_json" && query.value === null,
+      );
+      if (!matchingQuery) throw new Error(`Expected ${table} review_json IS NOT NULL filter`);
     },
   };
 }
@@ -34,6 +53,7 @@ function verifyHandReviewScope(userId: string) {
   const query = createDatabase({ data: [], error: null });
   buildHandReviewQuery(query.database as unknown as TrainingDatabase, userId);
   query.assertScope("hand_reviews", userId);
+  query.assertAiOnly("hand_reviews");
 }
 
 async function verifyTrainingRecordScope(userId: string) {
