@@ -74,6 +74,7 @@ type ReviewLookupResponse = {
 
 export default function ReviewPage() {
   const hasTrackedReviewView = useRef(false);
+  const localReplayRef = useRef<HTMLDivElement>(null);
   const analysisRequestRef = useRef<{ hand: string; requestId: string } | null>(null);
   const [handHistory, setHandHistory] = useState(demoHands[0].hand);
   const [selectedDemoId, setSelectedDemoId] = useState(demoHands[0].id);
@@ -206,6 +207,14 @@ export default function ReviewPage() {
 
     return () => data.subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    const target = localReplayRef.current;
+    if (!localAnalysis || !target) return;
+
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [localAnalysis]);
 
   const trimmedHand = handHistory.trim();
   const characterCount = handHistory.length;
@@ -570,6 +579,7 @@ export default function ReviewPage() {
                 Visualize your hand, explore equity, and review the math. No AI credits required.
               </p>
             </div>
+            {localAnalysisError ? <LocalAnalysisUnavailable message={localAnalysisError} /> : null}
             <p className="mt-4 text-sm leading-6 text-slate-500">
               AI Coaching is currently unavailable. Local Analysis runs in this browser and does not call OpenAI or use an analysis credit.
             </p>
@@ -581,7 +591,6 @@ export default function ReviewPage() {
 
         {isLoading ? <LoadingState activeStep={activeStep} /> : null}
         {reviewLookupMessage ? <ReviewUnavailable message={reviewLookupMessage} /> : null}
-        {localAnalysisError ? <LocalAnalysisUnavailable message={localAnalysisError} /> : null}
         {error && (analysisErrorCode === "anonymous_analysis_limit_reached" || analysisErrorCode === "free_monthly_analysis_limit_reached") ? (
           <AnalysisQuotaLimit code={analysisErrorCode} message={error} />
         ) : error && analysisErrorCode === "invalid_input" ? (
@@ -591,7 +600,11 @@ export default function ReviewPage() {
         ) : null}
         {report && reportSource === "demo" ? <SampleAnalysisNotice /> : null}
         {localAnalysis ? <LocalAnalysisSummary result={localAnalysis} /> : null}
-        {localAnalysis ? <PokerReplayLab key={`local-${handHistory}`} handHistory={handHistory} source="user_hand" /> : null}
+        {localAnalysis ? (
+          <div ref={localReplayRef} role="group" aria-label="Local analysis replay" tabIndex={-1} className="scroll-mt-4">
+            <PokerReplayLab key={`local-${handHistory}`} handHistory={handHistory} source="user_hand" />
+          </div>
+        ) : null}
         {report ? <PokerReplayLab key={handHistory} handHistory={handHistory} report={report} source={reportSource ?? "user_hand"} /> : null}
         {report ? <ReportCards report={report} /> : null}
         {report ? <ReviewShareCard report={report} handHistory={reportSource === "demo" ? handHistory : undefined} isSample={reportSource === "demo"} /> : null}
