@@ -21,29 +21,6 @@ const exampleReview = {
     "Before calling river, write down value hands, then list at least three believable bluffs. If the bluff list is short, fold with confidence.",
 };
 
-const benefits = [
-  {
-    title: "Make clearer close decisions",
-    description:
-      "Turn confusing river, turn, and 3-bet spots into a clear decision you can repeat next session.",
-  },
-  {
-    title: "Find the leak behind the hand",
-    description:
-      "Kevixo points to the pattern, not just the result, so one review becomes useful beyond one pot.",
-  },
-  {
-    title: "Study without solver friction",
-    description:
-      "Get practical range thinking, bet-size context, and next-step homework in plain language.",
-  },
-  {
-    title: "Build a review habit",
-    description:
-      "Saved reviews, profile trends, and weekly progress help your study compound over time.",
-  },
-];
-
 const proBenefits = [
   "Review hands with practical coaching feedback",
   "Save your reviews across devices with a free account",
@@ -146,7 +123,6 @@ export default async function LandingPage() {
       <StatsSection stats={stats} />
       <SupportedSitesSection />
       <ExampleReviewSection />
-      <WhyPlayersChooseSection />
       <FaqSection />
       <KevixoProSection />
       <LearningToolsSection />
@@ -159,20 +135,7 @@ export default async function LandingPage() {
 function LearningToolsSection() {
   return (
     <section className="mx-auto w-full max-w-6xl px-5 py-7 md:py-14">
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div className="max-w-3xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-            Poker Learning Tools
-          </p>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
-            Choose the review path that fits the hand.
-          </h2>
-        </div>
-        <p className="max-w-sm text-sm leading-6 text-slate-400">
-          Explore Kevixo&apos;s hand review, coaching, leak detection, and study guides
-          without changing your current workflow.
-        </p>
-      </div>
+      <h2 className="text-2xl font-semibold tracking-tight text-slate-50 md:text-4xl">Poker learning tools</h2>
       <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-3">
         {learningTools.map((tool) => (
           <Link
@@ -245,20 +208,8 @@ function StatsSection({ stats }: { stats: HomepageStats }) {
 function SupportedSitesSection() {
   return (
     <section className="mx-auto w-full max-w-6xl px-5 py-7 md:py-14">
-      <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-        <div className="max-w-3xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-            Supported Poker Sites
-          </p>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
-            Paste raw hand histories from common poker rooms.
-          </h2>
-        </div>
-        <p className="max-w-md text-sm leading-6 text-slate-400">
-          Kevixo recognizes the source automatically and cleans common formatting issues before
-          review.
-        </p>
-      </div>
+      <h2 className="text-2xl font-semibold tracking-tight text-slate-50 md:text-4xl">Supported poker sites</h2>
+      <p className="mt-2 text-sm leading-6 text-slate-400">Paste a raw hand history. Kevixo detects the source.</p>
       <div className="mt-4 flex flex-wrap gap-2">
         {supportedPokerSites.map((site) => (
           <div
@@ -276,60 +227,22 @@ function SupportedSitesSection() {
 function ExampleReviewSection() {
   return (
     <section id="example-review" className="mx-auto w-full max-w-6xl px-5 py-7 md:py-14">
-      <div className="grid gap-8 lg:grid-cols-[0.82fr_1.18fr] lg:items-start">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-            Example AI Review
-          </p>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
-            See an example coaching report.
-          </h2>
-          <p className="mt-4 text-base leading-7 text-slate-400">
-            A Kevixo review is designed to make one decision clearer, not bury you in solver
-            language.
-          </p>
+      <details className="rounded-2xl border border-primary/25 bg-slate-950/62 p-4 md:p-6">
+        <summary className="cursor-pointer text-sm font-semibold text-slate-100">View a sample AI coaching report</summary>
+        <p className="mt-3 text-sm leading-6 text-slate-400">This is an archived example. AI coaching is currently paused.</p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <ExampleMetric label="Grade" value={exampleReview.grade} />
+          <ExampleMetric label="Focus" value="River decision" />
         </div>
-        <details className="rounded-2xl border border-primary/25 bg-slate-950/62 p-4 md:p-6">
-          <summary className="cursor-pointer text-sm font-semibold text-slate-100">View example review</summary>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <ExampleMetric label="Grade" value={exampleReview.grade} />
-            <ExampleMetric label="Focus" value="River decision" />
-          </div>
-          <div className="mt-5 grid gap-4">
-            <ExampleBlock label="Biggest Mistake" value={exampleReview.biggestMistake} />
-            <ExampleBlock label="Better Decision" value={exampleReview.betterDecision} />
-            <ExampleBlock label="Coach Recommendation" value={exampleReview.coachRecommendation} />
-          </div>
-          <div className="mt-6">
-            <Button asChild>
-              <Link href="/review">Analyze Your Own Hand</Link>
-            </Button>
-          </div>
-        </details>
-      </div>
-    </section>
-  );
-}
-
-function WhyPlayersChooseSection() {
-  return (
-    <section className="mx-auto w-full max-w-6xl px-5 py-7 md:py-14">
-      <div className="max-w-3xl">
-        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-          Why Players Choose Kevixo
-        </p>
-        <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
-          Built around outcomes players can feel at the table.
-        </h2>
-      </div>
-      <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
-        {benefits.map((benefit) => (
-          <Card key={benefit.title} className="p-3 md:p-5">
-            <CardTitle>{benefit.title}</CardTitle>
-            <p className="mt-3 text-sm leading-6 text-slate-400">{benefit.description}</p>
-          </Card>
-        ))}
-      </div>
+        <div className="mt-5 grid gap-4">
+          <ExampleBlock label="Biggest Mistake" value={exampleReview.biggestMistake} />
+          <ExampleBlock label="Better Decision" value={exampleReview.betterDecision} />
+          <ExampleBlock label="Coach Recommendation" value={exampleReview.coachRecommendation} />
+        </div>
+        <div className="mt-6">
+          <Button asChild><Link href="/review">Analyze Your Own Hand</Link></Button>
+        </div>
+      </details>
     </section>
   );
 }
@@ -337,12 +250,7 @@ function WhyPlayersChooseSection() {
 function FaqSection() {
   return (
     <section className="mx-auto w-full max-w-6xl px-5 py-7 md:py-14">
-      <div className="max-w-3xl">
-        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">FAQ</p>
-        <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
-          Clear answers before you paste a hand.
-        </h2>
-      </div>
+      <h2 className="text-2xl font-semibold tracking-tight text-slate-50 md:text-4xl">Frequently asked questions</h2>
       <div className="mt-4 grid gap-2">
         {faqs.map((faq) => (
           <details
@@ -366,36 +274,14 @@ function FaqSection() {
 function KevixoProSection() {
   return (
     <section className="mx-auto w-full max-w-6xl px-5 py-7 md:py-14">
-      <Card className="border-primary/25 bg-primary/5 p-6 md:p-8">
-        <div className="grid gap-8 lg:grid-cols-[0.82fr_1.18fr] lg:items-center">
-          <div>
-              <CardTitle>Study with Kevixo</CardTitle>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
-              Build a repeatable study habit.
-            </h2>
-            <p className="mt-4 text-base leading-7 text-slate-300">
-              Save your reviews, practice decisions, and use your progress to keep working on the
-              next spot that matters.
-            </p>
-            <div className="mt-6">
-              <Button asChild>
-                <Link href="/pricing">
-                  Explore free tools
-                </Link>
-              </Button>
-            </div>
-          </div>
-          <div className="grid gap-3">
-            {proBenefits.map((benefit) => (
-              <div
-                key={benefit}
-                className="rounded-xl border border-slate-800 bg-slate-950/48 px-4 py-3 text-sm leading-6 text-slate-200"
-              >
-                {benefit}
-              </div>
-            ))}
-          </div>
+      <Card className="border-primary/25 bg-primary/5 p-4 md:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-2xl font-semibold tracking-tight text-slate-50">Study with Kevixo</h2>
+          <Button asChild><Link href="/pricing">Explore free tools</Link></Button>
         </div>
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-300">
+          {proBenefits.map((benefit) => <li key={benefit}>{benefit}</li>)}
+        </ul>
       </Card>
     </section>
   );
@@ -405,14 +291,7 @@ function BlogPreviewSection() {
   return (
     <section className="mx-auto w-full max-w-6xl px-5 py-7 md:py-14">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div className="max-w-3xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-            Latest Articles
-          </p>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
-            Learn how to review poker hands with more structure.
-          </h2>
-        </div>
+        <h2 className="text-2xl font-semibold tracking-tight text-slate-50 md:text-4xl">Latest poker articles</h2>
         <Link href="/blog" className="text-sm font-semibold text-primary hover:text-sky-200">
           View all articles
         </Link>
