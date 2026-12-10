@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
+import { AiServiceNotice } from "@/components/ai-service-notice";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -57,15 +58,17 @@ export async function generateMetadata({ params }: SeoLandingPageProps): Promise
 
   const url = getSeoLandingPageUrl(page.slug);
 
+  const description = `${page.metaDescription} See current coaching availability on the page.`;
+
   return {
     title: page.metaTitle,
-    description: page.metaDescription,
+    description,
     alternates: {
       canonical: url,
     },
     openGraph: {
       title: page.metaTitle,
-      description: page.metaDescription,
+      description,
       url,
       siteName: "Kevixo",
       type: "website",
@@ -81,7 +84,7 @@ export async function generateMetadata({ params }: SeoLandingPageProps): Promise
     twitter: {
       card: "summary_large_image",
       title: page.metaTitle,
-      description: page.metaDescription,
+      description,
       images: ["https://www.kevixo.com/brand/og-image.png"],
     },
   };
@@ -147,6 +150,7 @@ export default async function SeoLandingPage({ params }: SeoLandingPageProps) {
           <h1 className="mt-4 text-5xl font-semibold leading-[0.98] tracking-tight text-slate-50 md:text-6xl">
             {page.heroTitle}
           </h1>
+          <AiServiceNotice />
           <p className="mt-5 text-lg leading-8 text-slate-300">{page.heroDescription}</p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Button asChild className="min-h-13 min-w-52 shadow-[0_0_36px_rgba(59,201,255,0.2)]">
@@ -159,7 +163,7 @@ export default async function SeoLandingPage({ params }: SeoLandingPageProps) {
         </div>
 
         <Card className="border-slate-700/70 bg-surface/86 p-5 shadow-[0_0_0_1px_rgba(59,201,255,0.12),0_34px_110px_rgba(0,0,0,0.45)] md:p-6">
-          <CardTitle>What Kevixo gives you</CardTitle>
+          <CardTitle>What a coaching report can include</CardTitle>
           <div className="mt-5 grid gap-3">
             {productExplanationCards.map((item) => (
               <div

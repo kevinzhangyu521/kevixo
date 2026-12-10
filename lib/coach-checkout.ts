@@ -65,32 +65,19 @@ export type CoachCheckoutPaddle = {
   }) => void;
 };
 
-export type CoachCheckoutOpenOptions = {
+export type CoachCheckoutOpenOptions = { transactionId: string } | {
   items: Array<{ priceId: string; quantity: number }>;
   customer: { email: string };
   customData: Record<string, string>;
 };
 
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-export function parseCoachCheckoutTestUserIds(value: string | undefined) {
-  return new Set(
-    (value ?? "")
-      .split(",")
-      .map((entry) => entry.trim().toLowerCase())
-      .filter((entry) => uuidPattern.test(entry)),
-  );
-}
-
 export function getCoachCheckoutAccess({
   globalEnabled,
   subscriptionStatus,
-  testUserIds,
   userId,
 }: {
   globalEnabled: string | undefined;
   subscriptionStatus: string | null | undefined;
-  testUserIds: string | undefined;
   userId: string | undefined;
 }): CoachCheckoutAccess {
   if (!userId) return "unauthenticated";
@@ -98,7 +85,7 @@ export function getCoachCheckoutAccess({
   if (subscriptionStatus === "past_due") return "payment_update_required";
   if (subscriptionStatus === "paused") return "subscription_paused";
   if (isCoachCheckoutEnabled(globalEnabled)) return "allowed";
-  return parseCoachCheckoutTestUserIds(testUserIds).has(userId.toLowerCase()) ? "allowed" : "closed";
+  return "closed";
 }
 
 export function getCoachCheckoutEventState(

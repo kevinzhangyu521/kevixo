@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { getPaddleCheckoutConfiguration } from "@/lib/paddle-admin";
+import { prepareTrackedCoachCheckout } from "@/lib/paddle-checkout-attempt";
 import { getUserFromRequest } from "@/lib/supabase-auth";
 import { getBlockingPaddleSubscriptionStatus } from "@/lib/subscription";
 import { getCoachCheckoutAccess } from "@/lib/coach-checkout";
 import { getAnalyticsContextFromCookieHeader } from "@/lib/analytics-context";
-import { isAiCoachingAvailable } from "@/lib/service-availability";
+import { getPaidServiceRuntimePolicy } from "@/lib/paid-service-policy";
 
 export async function GET(request: Request) {
   const user = await getUserFromRequest(request);
@@ -15,9 +15,8 @@ export async function GET(request: Request) {
 
   try {
     const access = getCoachCheckoutAccess({
-      globalEnabled: isAiCoachingAvailable() ? process.env.COACH_CHECKOUT_ENABLED : "false",
+      globalEnabled: (await getPaidServiceRuntimePolicy()).newCoachCheckoutOpen ? "true" : "false",
       subscriptionStatus: await getBlockingPaddleSubscriptionStatus(user.id),
-      testUserIds: process.env.COACH_CHECKOUT_TEST_USER_IDS,
       userId: user.id,
     });
 
@@ -44,9 +43,8 @@ export async function POST(request: Request) {
 
   try {
     const access = getCoachCheckoutAccess({
-      globalEnabled: isAiCoachingAvailable() ? process.env.COACH_CHECKOUT_ENABLED : "false",
+      globalEnabled: (await getPaidServiceRuntimePolicy()).newCoachCheckoutOpen ? "true" : "false",
       subscriptionStatus: await getBlockingPaddleSubscriptionStatus(user.id),
-      testUserIds: process.env.COACH_CHECKOUT_TEST_USER_IDS,
       userId: user.id,
     });
 
@@ -65,20 +63,22 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json({
-      ok: true,
-      checkout: getPaddleCheckoutConfiguration(
-        user,
-        getAnalyticsContextFromCookieHeader(request.headers.get("cookie") ?? ""),
-      ),
+    const prepared = await prepareTrackedCoachCheckout(
+      user,
+      getAnalyticsContextFromCookieHeader(request.headers.get("cookie") ?? ""),
+    );
+    if (prepared.kind !== "open") {
+      return NextResponse.json({ ok: false, error: prepared.kind === "retry"
+        ? "The previous checkout is closed. You can try again."
+        : "A previous checkout is being confirmed. Do not pay again; check Account before retrying." }, { status: 409 });
+    }
+    return NextResponse.json({ ok: true, checkout: prepared.checkout }, {
+      headers: { "Cache-Control": "no-store" },
     });
-  } catch (error) {
+  } catch {
     return NextResponse.json(
-      {
-        ok: false,
-        error: error instanceof Error ? error.message : "Checkout could not be started.",
-      },
-      { status: 500 },
+      { ok: false, error: "Checkout could not be confirmed. Check Account before trying again." },
+      { status: 503 },
     );
   }
 }

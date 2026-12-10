@@ -215,22 +215,22 @@ assertIncludes(coachPage, "$9.99/month", "AI Poker Coach Coach price");
 assertIncludes(coachPage, "no monthly product analysis quota", "AI Poker Coach Coach allowance");
 assertIncludes(coachPage, 'href="/pricing"', "AI Poker Coach pricing link");
 
-assertIncludes(reviewLayout, "Free AI Poker Hand Analyzer | Kevixo", "Review metadata title");
+assertIncludes(reviewLayout, "Free Poker Hand Analyzer & Visual Replay | Kevixo", "Review metadata title");
 assertIncludes(
   reviewLayout,
-  "Analyze one poker hand for free with no sign-up required.",
+  "No sign-up needed for Local Analysis.",
   "Review metadata description",
 );
-assertIncludes(reviewPage, "Free AI Poker Hand Analyzer", "Review H1");
-assertIncludes(reviewPage, "One free hand analysis without signing up.", "Review guest allowance");
+assertIncludes(reviewPage, "Free Poker Hand Analyzer", "Review H1");
+assertIncludes(reviewPage, "Run free Local Analysis without signing up.", "Review guest allowance");
 assertIncludes(
   reviewPage,
-  "Free accounts receive 10 successful analyses per UTC calendar month.",
+  "Free accounts receive 10 successful AI analyses per UTC calendar month.",
   "Review Free allowance",
 );
 assertIncludes(
   reviewPage,
-  "Coach subscription: $9.99/month, with no monthly analysis quota.",
+  "Coach is $9.99/month, with no monthly product analysis quota.",
   "Review Coach allowance",
 );
 

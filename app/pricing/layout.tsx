@@ -6,7 +6,7 @@ const siteUrl = "https://www.kevixo.com";
 const pageUrl = `${siteUrl}/pricing`;
 const title = "AI Poker Coaching Plans | Kevixo";
 const description =
-  "Compare Guest, Free, and Coach: one free real hand analysis for Guest, 10 successful hand analyses per UTC month for Free, and Coach at $9.99/month. No monthly product analysis quota applies to Coach.";
+  "Free visual poker tools and Coach at $9.99/month. When AI coaching is available, Free includes 10 successful hand analyses per UTC month. No monthly product analysis quota applies to Coach. See current availability.";
 
 export const metadata: Metadata = {
   title,

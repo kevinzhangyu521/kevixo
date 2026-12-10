@@ -3,6 +3,7 @@
 import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useServiceStatus } from "@/lib/use-service-status";
 import { useRouter } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ type ReviewHistorySummary = {
 };
 
 export default function AccountPage() {
+  const { aiAvailable, newCoachCheckoutOpen } = useServiceStatus();
   const router = useRouter();
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -328,7 +330,7 @@ export default function AccountPage() {
                 <InfoRow label="Current Plan" value={isCoach ? "Kevixo Coach" : "Free"} />
                 <InfoRow label="Account Status" value={formatSubscriptionStatus(subscription)} />
                 <InfoRow
-                  label="Renewal Date"
+                  label="Billing period date"
                   value={
                     subscription?.currentPeriodEnd
                       ? formatDate(subscription.currentPeriodEnd)
@@ -341,7 +343,8 @@ export default function AccountPage() {
                 after Paddle confirms each change.
               </p>
               <p className="mt-3 text-sm leading-6 text-slate-400">
-                Free includes 10 successful hand analyses per UTC month. Coach is $9.99/month. No
+                {!aiAvailable ? "Live AI coaching is paused. " : ""}{!newCoachCheckoutOpen ? "New Coach purchases are paused. " : ""}
+                When AI coaching is available, Free includes 10 successful hand analyses per UTC month. Coach is $9.99/month. No
                 monthly product analysis quota applies to Coach. Demo hands and follow-up questions do not use
                 analysis credits. Both plans use the same analysis and study tools today.
               </p>

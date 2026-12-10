@@ -5,7 +5,6 @@ import {
   getCoachCheckoutAccess,
   isCoachCheckoutEnabled,
   openCoachPaddleCheckout,
-  parseCoachCheckoutTestUserIds,
 } from "../lib/coach-checkout";
 import { selectBlockingPaddleSubscriptionStatus } from "../lib/subscription";
 import { readFileSync } from "fs";
@@ -27,42 +26,19 @@ function testCheckoutRequiresExplicitTrue() {
 const testUserId = "11111111-1111-4111-8111-111111111111";
 const otherUserId = "22222222-2222-4222-8222-222222222222";
 
-function testParsesOnlyValidTestUserIds() {
-  const ids = parseCoachCheckoutTestUserIds(
-    ` ${testUserId},not-a-uuid,${otherUserId.toUpperCase()},${testUserId} `,
-  );
-  assert(ids.size === 2, "Expected invalid and duplicate allowlist entries to be ignored.");
-  assert(ids.has(testUserId), "Expected the configured test user to be included.");
-  assert(ids.has(otherUserId), "Expected UUID matching to be case-insensitive.");
+function testClosedCheckoutRejectsAuthenticatedUsers() {
+  for (const globalEnabled of [undefined, "false"]) {
+    assert(getCoachCheckoutAccess({ globalEnabled, subscriptionStatus: null, userId: testUserId }) === "closed",
+      "Expected the closed server Checkout gate to apply to every account.");
+  }
 }
 
-function testAllowsOnlyWhitelistedUsersWhileGloballyClosed() {
-  assert(
-    getCoachCheckoutAccess({
-      globalEnabled: undefined,
-      subscriptionStatus: null,
-      testUserIds: testUserId,
-      userId: testUserId,
-    }) === "allowed",
-    "Expected the whitelisted user to access checkout.",
-  );
-  assert(
-    getCoachCheckoutAccess({
-      globalEnabled: "false",
-      subscriptionStatus: null,
-      testUserIds: testUserId,
-      userId: otherUserId,
-    }) === "closed",
-    "Expected a non-whitelisted user to remain blocked.",
-  );
-}
-
-function testRejectsAnonymousUsersEvenIfAllowlistExists() {
+function testRejectsAnonymousUsersEvenWhenOpen() {
   assert(
     getCoachCheckoutAccess({
       globalEnabled: "true",
       subscriptionStatus: null,
-      testUserIds: testUserId,
+
       userId: undefined,
     }) === "unauthenticated",
     "Expected anonymous users to be rejected before checkout access.",
@@ -74,7 +50,7 @@ function testGlobalSwitchAllowsAuthenticatedUsers() {
     getCoachCheckoutAccess({
       globalEnabled: "true",
       subscriptionStatus: null,
-      testUserIds: undefined,
+
       userId: otherUserId,
     }) === "allowed",
     "Expected the global switch to allow authenticated users.",
@@ -86,7 +62,7 @@ function testExistingCoachCannotPurchaseAgain() {
     getCoachCheckoutAccess({
       globalEnabled: "true",
       subscriptionStatus: "active",
-      testUserIds: testUserId,
+
       userId: testUserId,
     }) === "already_subscribed",
     "Expected an existing Coach user to remain protected from duplicate purchase.",
@@ -123,7 +99,7 @@ function testCheckoutAccessExplainsEveryBlockingSubscriptionState() {
       getCoachCheckoutAccess({
         globalEnabled: "true",
         subscriptionStatus,
-        testUserIds: undefined,
+
         userId: testUserId,
       }) === access,
       `Expected ${subscriptionStatus} to return ${access} instead of opening Checkout.`,
@@ -134,7 +110,7 @@ function testCheckoutAccessExplainsEveryBlockingSubscriptionState() {
     getCoachCheckoutAccess({
       globalEnabled: "true",
       subscriptionStatus: null,
-      testUserIds: undefined,
+
       userId: testUserId,
     }) === "allowed",
     "Expected canceled-only users to purchase again when Checkout is globally enabled.",
@@ -310,13 +286,13 @@ function testPreparedCheckoutRemainsGated() {
   const account = readFileSync("app/account/page.tsx", "utf8");
   const review = readFileSync("app/review/page.tsx", "utf8");
 
-  assert(/COACH_CHECKOUT_ENABLED/.test(route), "Expected a private server-side checkout gate.");
-  assert(/COACH_CHECKOUT_TEST_USER_IDS/.test(route), "Expected a private server-side test allowlist.");
+  assert(/getPaidServiceRuntimePolicy\(\)\)\.newCoachCheckoutOpen/.test(route), "Expected a private server-side checkout gate.");
+  assert(!/COACH_CHECKOUT_TEST_USER_IDS/.test(route), "Live Checkout must not use a test allowlist.");
   assert(/export async function GET\(request: Request\)/.test(route), "Expected pricing eligibility to use the authenticated Checkout route.");
   assert(!/request\.json\(|searchParams/.test(route), "Expected the Checkout route not to accept a client-provided user ID.");
   assert((route.match(/getBlockingPaddleSubscriptionStatus\(user\.id\)/g) ?? []).length === 2, "Expected both Checkout methods to inspect all existing Paddle subscription rows.");
   assert(!/isCoachUser\(user\.id\)/.test(route), "Expected Checkout duplicate protection not to depend on Coach entitlement alone.");
-  assert(/getPaddleCheckoutConfiguration\(\s*user,/.test(route), "Expected Checkout configuration to include server-derived analytics context.");
+  assert(/prepareTrackedCoachCheckout\(\s*user,/.test(route), "Expected Checkout configuration to include server-derived analytics context.");
   assert(/NEXT_PUBLIC_COACH_CHECKOUT_ENABLED/.test(pricing), "Expected the pricing CTA to use an explicit public gate.");
   assert(!/if \(globalCheckoutEnabled\) return/.test(pricing), "Expected existing subscriptions to be checked even when public Checkout is globally enabled.");
   assert(/openCoachPaddleCheckout\(/.test(pricing), "Expected pricing to use the tested Paddle Checkout event binding path.");
@@ -348,9 +324,8 @@ function testPreparedCheckoutRemainsGated() {
 
 testCheckoutDefaultsClosed();
 testCheckoutRequiresExplicitTrue();
-testParsesOnlyValidTestUserIds();
-testAllowsOnlyWhitelistedUsersWhileGloballyClosed();
-testRejectsAnonymousUsersEvenIfAllowlistExists();
+testClosedCheckoutRejectsAuthenticatedUsers();
+testRejectsAnonymousUsersEvenWhenOpen();
 testGlobalSwitchAllowsAuthenticatedUsers();
 testExistingCoachCannotPurchaseAgain();
 testSelectsBlockingSubscriptionAcrossAllPaddleRows();
