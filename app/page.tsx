@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { AnalyticsLink } from "@/components/analytics-link";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,25 @@ import { getHomepageStats, supportedPokerSites, type HomepageStats } from "@/lib
 
 export const dynamic = "force-dynamic";
 
+const title = "Kevixo - Visual Poker Hand Analyzer & Equity Lab";
+const description =
+  "Replay Texas Hold’em hands, calculate equity, and try What-If scenarios for free. No signup required for Local Analysis.";
+const socialImage = "/brand/kevixo-icon-512.png";
+
+export const metadata: Metadata = {
+  title,
+  description,
+  openGraph: {
+    title,
+    description,
+    url: "/",
+    siteName: "Kevixo",
+    type: "website",
+    images: [{ url: socialImage, width: 512, height: 512, alt: "Kevixo logo" }],
+  },
+  twitter: { card: "summary", title, description, images: [socialImage] },
+};
+
 const exampleReview = {
   grade: "B-",
   biggestMistake:
@@ -22,9 +42,8 @@ const exampleReview = {
 };
 
 const proBenefits = [
-  "Review hands with practical coaching feedback",
-  "Save your reviews across devices with a free account",
-  "Use Daily practice, progress, and personal training tools",
+  "Try daily practice spots",
+  "Use progress and personal training tools with an account",
 ];
 
 const faqs = [
@@ -41,17 +60,17 @@ const faqs = [
   {
     question: "Is Kevixo a solver?",
     answer:
-      "Kevixo is a coaching assistant. It explains the decision, the likely leak, and the better line in practical language. It is GTO-inspired, but it is designed for fast study rather than solver browsing.",
+      "No. Local Analysis replays recorded actions and calculates poker math. It does not recommend an optimal strategy or generate an AI coaching report.",
   },
   {
     question: "Can beginners use Kevixo?",
     answer:
-      "Yes. Kevixo is written for beginner and intermediate players who want clear feedback on one hand at a time without learning solver workflows first.",
+      "Yes. Start with the sample hand and use Replay, Equity Lab, or What-If Lab without learning a solver.",
   },
   {
     question: "Is my review public?",
     answer:
-      "Reviews are private by default in your browser. If you choose to share a review, Kevixo creates a public summary page that does not show personal feedback data.",
+      "Local analyses aren’t saved to your account or shared as public review pages. You can copy a summary if you choose.",
   },
   {
     question: "What is Kevixo Coach?",
@@ -82,8 +101,8 @@ const learningTools = [
     href: "/poker-hand-analyzer",
   },
   {
-    title: "AI Poker Coach",
-    description: "Use coaching-style feedback to build a repeatable study routine.",
+    title: "AI Poker Coach Guide",
+    description: "Learn about AI coaching. Live AI coaching is currently paused.",
     href: "/ai-poker-coach",
   },
   {
@@ -97,7 +116,7 @@ const learningTools = [
     href: "/hand-history-review",
   },
   {
-    title: "GTO Poker Coach",
+    title: "GTO Poker Coach Guide",
     description: "Connect range thinking and sizing logic to real hand decisions.",
     href: "/gto-poker-coach",
   },

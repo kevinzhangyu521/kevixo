@@ -8,6 +8,7 @@ const siteName = "Kevixo";
 const title = "Kevixo - AI Poker Hand Review & Coaching";
 const description =
   "Kevixo is an AI poker coaching platform that helps players review hands, analyze decisions, and improve their strategy with clear explanations.";
+const structuredDescription = "Kevixo helps poker players study Texas Hold’em hands with visual replay, equity, and What-If scenarios.";
 const ogImage = `${siteUrl}/brand/og-image.png`;
 
 const structuredData = {
@@ -19,14 +20,14 @@ const structuredData = {
       name: siteName,
       url: siteUrl,
       logo: `${siteUrl}/brand/kevixo-icon-512.png`,
-      description,
+      description: structuredDescription,
     },
     {
       "@type": "WebSite",
       "@id": `${siteUrl}/#website`,
       name: siteName,
       url: siteUrl,
-      description,
+      description: structuredDescription,
       publisher: {
         "@id": `${siteUrl}/#organization`,
       },
