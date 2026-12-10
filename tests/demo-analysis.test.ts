@@ -158,7 +158,7 @@ async function testModifiedOrClientClaimedDemoCannotBypassRealHandProtection() {
 function testReviewUiLabelsSamplesAndKeepsErrorClassification() {
   const source = readFileSync(new URL("../app/review/page.tsx", import.meta.url), "utf8");
   assert.match(source, /Sample Analysis/);
-  assert.match(source, /This is a pre-generated example\. Submit your own hand for a personalized AI review\./);
+  assert.match(source, /This is a pre-generated example\. Use free Local Analysis to replay your own hand\./);
   assert.match(source, /analysisErrorCode === "invalid_input"[\s\S]{0,120}<HandCompletionAssistant/);
   assert.match(source, /<AnalysisUnavailable message=\{error\}/);
   assert.match(source, /const completedSource = payload\.analysisSource \?\? analysisSource/);

@@ -260,7 +260,7 @@ export const seoLandingPages = [
     category: "GTO-inspired Coaching",
     heroTitle: "GTO-inspired poker coaching without solver overload.",
     heroDescription:
-      "Kevixo helps players learn range thinking, EV logic, and better decisions through practical AI hand reviews.",
+      "Study range thinking and EV with free Local Analysis. This guide explains how live AI coaching can add context when available.",
     whyTitle: "Why GTO ideas need practical coaching",
     whyParagraphs: [
       "GTO poker can feel intimidating because many players first meet it through charts, solver trees, and abstract frequencies. Those tools are useful, but they do not automatically teach you how to think during a real hand. A practical GTO poker coach should translate the ideas into decisions: which range has advantage, what size makes sense, what hands call, and which bluffs are believable.",

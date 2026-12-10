@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { demoHands } from "../lib/demo-hands";
 import { createLocalAnalysis } from "../lib/local-analysis";
-import { isAiCoachingAvailable } from "../lib/service-availability";
+import { getPaidServicePolicy } from "../lib/paid-service-policy";
 
 function assert(value: unknown, message: string): asserts value {
   if (!value) throw new Error(message);
@@ -45,10 +45,9 @@ function testAiSalesAreClosedWhileExistingBillingManagementStaysSeparate() {
   const pricing = readFileSync("app/pricing/page.tsx", "utf8");
   const home = readFileSync("app/page.tsx", "utf8");
   const profile = readFileSync("app/profile/page.tsx", "utf8");
-  assert(isAiCoachingAvailable() === false, "AI coaching must be explicitly unavailable during zero-cost validation");
-  assert(isAiCoachingAvailable(" true ") === true, "AI coaching must be recoverable only through an explicit true configuration");
-  assert(/isAiCoachingAvailable/.test(checkoutRoute), "the server checkout route must enforce service availability");
-  assert(/AI coaching is currently unavailable/.test(pricing), "Pricing must not promise immediate unavailable coaching");
+  assert(!getPaidServicePolicy({}).aiAvailable, "AI coaching must default to closed");
+  assert(/getPaidServicePolicy\(\)\.newCoachCheckoutOpen/.test(checkoutRoute), "the server checkout route must enforce service availability");
+  assert(/Live AI coaching is paused/.test(pricing), "Pricing must not promise immediate unavailable coaching");
   assert(!/Coach is available for \$9\.99\/month/.test(home + profile), "public purchase copy must not claim paused Coach sales are available");
 }
 

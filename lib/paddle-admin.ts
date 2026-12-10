@@ -4,7 +4,6 @@ import {
   getPaddleFunnelEventType,
   getVerifiedPaddlePurchase,
   getVerifiedPaddleSubscription,
-  isPaddleEventNewer,
   shouldRetryPaddlePurchaseMeasurement,
   verifyCheckoutBinding,
   verifyPaddleSignature,
@@ -205,44 +204,54 @@ async function upsertPaddleSubscription(event: PaddleEvent) {
     throw new Error("Paddle subscription is missing a valid Kevixo account binding.");
   }
 
+  const occurredAt = new Date(event.occurred_at);
+  if (!Number.isFinite(occurredAt.getTime())) throw new Error("Invalid Paddle event timestamp.");
+  // Keep Paddle's fractional-second precision; restrict the value before using a PostgREST filter.
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/.test(event.occurred_at)) {
+    throw new Error("Expected a UTC Paddle event timestamp.");
+  }
   const supabase = getAdminClient();
-  const { data: existing, error: existingError } = await supabase
-    .from(subscriptionsTable)
-    .select("last_event_occurred_at, is_internal")
+  const row = {
+    user_id: subscription.userId,
+    provider: "paddle",
+    plan: "coach",
+    status: subscription.status,
+    paddle_customer_id: subscription.customerId,
+    paddle_subscription_id: subscription.subscriptionId,
+    paddle_transaction_id: subscription.transactionId,
+    current_period_end: subscription.nextBilledAt,
+    next_billed_at: subscription.nextBilledAt,
+    scheduled_change: subscription.scheduledChange,
+    last_event_occurred_at: event.occurred_at,
+    ...(readRecord(event.data.custom_data)?.kevixo_traffic_type === "internal" ? { is_internal: true } : {}),
+    updated_at: new Date().toISOString(),
+  };
+  const updateIfNewer = () => supabase.from(subscriptionsTable)
+    .update(row)
     .eq("paddle_subscription_id", subscription.subscriptionId)
-    .maybeSingle<{ last_event_occurred_at: string | null; is_internal: boolean }>();
+    .or(`last_event_occurred_at.is.null,last_event_occurred_at.lt.${event.occurred_at}`)
+    .select("paddle_subscription_id");
 
-  if (existingError) {
-    throw new Error(existingError.message);
-  }
+  const updated = await updateIfNewer();
+  if (updated.error) throw new Error(updated.error.message);
+  if (updated.data?.length) return;
 
-  if (!isPaddleEventNewer(event.occurred_at, existing?.last_event_occurred_at)) {
-    return;
-  }
+  // First delivery may race another delivery. Use the existing unique index, then
+  // retry the atomic conditional update. Duplicate/older events remain no-ops.
+  const inserted = await supabase.from(subscriptionsTable).insert(row);
+  if (!inserted.error) return;
+  if (inserted.error.code !== "23505") throw new Error(inserted.error.message);
 
-  const { error } = await supabase.from(subscriptionsTable).upsert(
-    {
-      user_id: subscription.userId,
-      provider: "paddle",
-      plan: "coach",
-      status: subscription.status,
-      paddle_customer_id: subscription.customerId,
-      paddle_subscription_id: subscription.subscriptionId,
-      paddle_transaction_id: subscription.transactionId,
-      current_period_end: subscription.nextBilledAt,
-      next_billed_at: subscription.nextBilledAt,
-      scheduled_change: subscription.scheduledChange,
-      last_event_occurred_at: event.occurred_at,
-      is_internal:
-        existing?.is_internal === true ||
-        readRecord(event.data.custom_data)?.kevixo_traffic_type === "internal",
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "paddle_subscription_id" },
-  );
-
-  if (error) {
-    throw new Error(error.message);
+  const retried = await updateIfNewer();
+  if (retried.error) throw new Error(retried.error.message);
+  if (!retried.data?.length) {
+    const existing = await supabase.from(subscriptionsTable)
+      .select("paddle_subscription_id")
+      .eq("paddle_subscription_id", subscription.subscriptionId)
+      .maybeSingle();
+    if (existing.error || !existing.data) {
+      throw new Error(existing.error?.message ?? inserted.error.message);
+    }
   }
 }
 

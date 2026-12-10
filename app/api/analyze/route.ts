@@ -28,6 +28,7 @@ import {
 } from "@/lib/anonymous-analysis-identity";
 import { createSupabaseAnonymousAnalysisQuotaStore } from "@/lib/anonymous-analysis-quota";
 import { getAnalyticsContextFromCookieHeader } from "@/lib/analytics-context";
+import { getPaidServicePolicy } from "@/lib/paid-service-policy";
 
 export async function POST(request: Request) {
   const body = (await request.json()) as {
@@ -52,6 +53,16 @@ export async function POST(request: Request) {
   const parsedHand = parseHandHistory(handHistory);
   const normalizedHandHistory = parsedHand.normalizedText || handHistory;
 
+  const demo = findDemoHand(normalizedHandHistory);
+  const isDemo = Boolean(demo);
+  const isFollowUp = Boolean(body.question && body.report);
+  if ((!isDemo || isFollowUp) && !getPaidServicePolicy().aiAvailable) {
+    return NextResponse.json({
+      error: "Poker hand analysis is temporarily unavailable. Please try again later. Your analysis allowance has not been used.",
+      code: "analysis_unavailable",
+    }, { status: 503 });
+  }
+
   if (body.question && body.report) {
     const followUp = await answerFollowUpQuestion({
       handHistory: normalizedHandHistory,
@@ -69,8 +80,6 @@ export async function POST(request: Request) {
     return NextResponse.json(followUp);
   }
 
-  const demo = findDemoHand(normalizedHandHistory);
-  const isDemo = Boolean(demo);
   const quotaEnabled = isAnalysisQuotaEnabled(process.env.ANALYSIS_QUOTA_ENABLED);
   let userId: string | undefined;
   let reviewPersisted = false;

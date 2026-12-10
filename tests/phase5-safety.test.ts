@@ -1,0 +1,157 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { POST } from "../app/api/analyze/route";
+import { demoHands } from "../lib/demo-hands";
+
+test("paused AI rejects real analysis and follow-ups without contacting any service; built-in demo still works", async () => {
+  Object.assign(process.env, {
+    NEXT_PUBLIC_AI_COACHING_ENABLED: "false",
+    AI_COACHING_SERVER_ENABLED: "false",
+    OPENAI_API_KEY: "offline-placeholder",
+    ANALYSIS_QUOTA_ENABLED: "false",
+  });
+  const original = globalThis.fetch;
+  const calls: string[] = [];
+  globalThis.fetch = (async (input) => {
+    calls.push(String(input));
+    throw new Error("Offline test: outbound request forbidden");
+  }) as typeof fetch;
+  const req = (handHistory: string, extras = {}) => new Request("http://localhost/api/analyze", {
+    method: "POST", body: JSON.stringify({ handHistory, ...extras }),
+  });
+
+  try {
+    const demo = await POST(req(demoHands[0].hand));
+    assert.equal(demo.status, 200);
+    assert.equal((await demo.json()).analysisSource, "demo");
+    const real = await POST(req(demoHands[0].hand.replace("#300000000001", "#300000099999")));
+    assert.equal(real.status, 503);
+    assert.equal((await real.json()).code, "analysis_unavailable");
+    assert.equal((await POST(req(demoHands[0].hand, { question: "Why?", report: {} }))).status, 503);
+    assert.deepEqual(calls, []);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("Live Checkout route never has a test allowlist", () => {
+  const route = readFileSync("app/api/billing/checkout/route.ts", "utf8");
+  assert.doesNotMatch(route, /COACH_CHECKOUT_TEST_USER_IDS|testUserIds/);
+});
+
+test("Paddle subscription updates compare the event timestamp in the database write", () => {
+  const worker = readFileSync("lib/paddle-admin.ts", "utf8");
+  assert.match(worker, /last_event_occurred_at\.is\.null,last_event_occurred_at\.lt\./);
+  assert.doesNotMatch(worker, /upsert\([\s\S]*?onConflict: "paddle_subscription_id"/);
+});
+
+test("AI, benefits, and Live Checkout remain separate and fail closed", async () => {
+  const { getPaidServicePolicy } = await import("../lib/paid-service-policy");
+  assert.deepEqual(getPaidServicePolicy({}), {
+    aiAvailable: false, coachBenefitsReady: false, newCoachCheckoutOpen: false,
+  });
+  const ready = {
+    VERCEL_ENV: "production", OPENAI_API_KEY: "offline-placeholder",
+    AI_COACHING_SERVER_ENABLED: "true", NEXT_PUBLIC_AI_COACHING_ENABLED: "true",
+    COACH_AI_BENEFITS_READY: "true", ANALYSIS_QUOTA_ENABLED: "true",
+    COACH_CHECKOUT_ENABLED: "true", NEXT_PUBLIC_COACH_CHECKOUT_ENABLED: "true",
+    NEXT_PUBLIC_PADDLE_CLIENT_SIDE_TOKEN: "live_offline-placeholder",
+    NEXT_PUBLIC_PADDLE_COACH_MONTHLY_PRICE_ID: "pri_offline-placeholder",
+    PADDLE_API_KEY: "offline-placeholder", PADDLE_WEBHOOK_SECRET: "offline-placeholder",
+  };
+  assert.equal(getPaidServicePolicy(ready).newCoachCheckoutOpen, true);
+  for (const key of Object.keys(ready)) {
+    assert.equal(getPaidServicePolicy({ ...ready, [key]: undefined }).newCoachCheckoutOpen, false, key);
+  }
+  const noBenefits = getPaidServicePolicy({ ...ready, COACH_AI_BENEFITS_READY: "false" });
+  assert.equal(noBenefits.aiAvailable, true);
+  assert.equal(noBenefits.coachBenefitsReady, false);
+  assert.equal(noBenefits.newCoachCheckoutOpen, false);
+  assert.equal(getPaidServicePolicy({ ...ready, VERCEL_ENV: "preview" }).newCoachCheckoutOpen, false);
+});
+
+test("signed webhook replay and older activation leave a newer cancellation intact (offline REST double)", async () => {
+  const { createHmac } = await import("node:crypto");
+  const { createCheckoutBinding } = await import("../lib/paddle-billing");
+  const { POST: webhook } = await import("../app/api/paddle/webhook/route");
+  const fakeDb = "https://kevixo-offline-fixture.supabase.co";
+  const signingSecret = "offline-signing-placeholder";
+  const apiKey = "offline-binding-placeholder";
+  const userId = "11111111-1111-4111-8111-111111111111";
+  const priceId = "pri_offline";
+  const env = {
+    NEXT_PUBLIC_SUPABASE_URL: fakeDb,
+    SUPABASE_SERVICE_ROLE_KEY: "offline-db-placeholder",
+    PADDLE_API_KEY: apiKey,
+    PADDLE_WEBHOOK_SECRET: signingSecret,
+    NEXT_PUBLIC_PADDLE_COACH_MONTHLY_PRICE_ID: priceId,
+  };
+  const before = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
+  Object.assign(process.env, env);
+  const original = globalThis.fetch;
+  const receipts = new Set<string>();
+  let updates = 0;
+  let saved: { status: string; last_event_occurred_at: string; paddle_subscription_id: string } | undefined;
+  const duplicate = () => Response.json({ code: "23505", message: "duplicate" }, { status: 409 });
+  globalThis.fetch = (async (input, init) => {
+    const parsed = new URL(input instanceof Request ? input.url : String(input));
+    assert.equal(parsed.origin, fakeDb, "network is forbidden in this test");
+    const method = init?.method;
+    const body = init?.body ? JSON.parse(String(init.body)) : null;
+    if (parsed.pathname === "/rest/v1/paddle_webhook_events") {
+      if (method === "POST") {
+        if (receipts.has(body.event_id)) return duplicate();
+        receipts.add(body.event_id);
+        return new Response(null, { status: 201 });
+      }
+      if (method === "GET") return Response.json([{ analytics_status: "not_applicable", analytics_attempts: 0 }]);
+    }
+    if (parsed.pathname === "/rest/v1/subscriptions") {
+      if (method === "PATCH") {
+        assert.equal(parsed.searchParams.get("paddle_subscription_id"), "eq.sub_offline");
+        assert.equal(parsed.searchParams.get("or"),
+          "(last_event_occurred_at.is.null,last_event_occurred_at.lt." + body.last_event_occurred_at + ")");
+        if (!saved || saved.last_event_occurred_at >= body.last_event_occurred_at) return Response.json([]);
+        saved = body;
+        updates++;
+        return Response.json([{ paddle_subscription_id: "sub_offline" }]);
+      }
+      if (method === "POST") {
+        if (saved) return duplicate();
+        saved = body;
+        updates++;
+        return new Response(null, { status: 201 });
+      }
+      if (method === "GET") return Response.json([{ paddle_subscription_id: "sub_offline" }]);
+    }
+    if (parsed.pathname === "/rest/v1/growth_events" && method === "POST") return new Response(null, { status: 201 });
+    throw new Error("Unexpected offline REST operation: " + method + " " + parsed.pathname);
+  }) as typeof fetch;
+  async function send(id: string, event: string, status: string, occurredAt: string) {
+    const payload = JSON.stringify({
+      event_id: id, event_type: event, occurred_at: occurredAt,
+      data: { id: "sub_offline", customer_id: "ctm_offline", status, items: [{ price: { id: priceId } }],
+        custom_data: { kevixo_user_id: userId, kevixo_checkout_binding: createCheckoutBinding(userId, apiKey) } },
+    });
+    const ts = Math.floor(Date.now() / 1000);
+    const mac = createHmac("sha256", signingSecret).update(ts + ":" + payload).digest("hex");
+    return webhook(new Request("http://localhost/api/paddle/webhook", {
+      method: "POST", body: payload, headers: { "paddle-signature": "ts=" + ts + ";h1=" + mac },
+    }));
+  }
+  try {
+    assert.equal((await send("evt_1", "subscription.created", "active", "2026-01-01T00:00:00.123456Z")).status, 200);
+    assert.equal((await send("evt_2", "subscription.canceled", "canceled", "2026-01-01T00:00:02.123456Z")).status, 200);
+    assert.equal((await send("evt_2", "subscription.canceled", "canceled", "2026-01-01T00:00:02.123456Z")).status, 200);
+    assert.equal((await send("evt_3", "subscription.activated", "active", "2026-01-01T00:00:01.123456Z")).status, 200);
+    assert.equal(saved?.status, "canceled");
+    assert.equal(updates, 2);
+    assert.equal(receipts.size, 3);
+  } finally {
+    globalThis.fetch = original;
+    for (const [key, value] of Object.entries(before)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});
