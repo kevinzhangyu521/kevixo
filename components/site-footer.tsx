@@ -2,11 +2,15 @@ import Link from "next/link";
 import { ProductHuntBadge } from "@/components/product-hunt-badge";
 import { isProductHuntBadgeVisible } from "@/lib/product-hunt";
 
+type FooterLink = { label: string; href: string };
+
 const productLinks = [
   { label: "Analyzer", href: "/review" },
   { label: "Pricing", href: "/pricing" },
   { label: "Poker Hand Analyzer", href: "/poker-hand-analyzer" },
-  { label: "AI Poker Coach", href: "/ai-poker-coach" },
+  { label: "Poker Review Tool", href: "/poker-review-tool" },
+  { label: "Poker Leak Finder", href: "/poker-leak-finder" },
+  { label: "AI Poker Coach (Paused)", href: "/ai-poker-coach" },
 ];
 
 const pokerToolLinks = [
@@ -16,14 +20,12 @@ const pokerToolLinks = [
   { label: "Range Calculator", href: "/poker-range-calculator" },
   { label: "Hand Replayer", href: "/poker-hand-replayer" },
   { label: "Outs Calculator", href: "/poker-outs-calculator" },
-  { label: "Poker Review Tool", href: "/poker-review-tool" },
-  { label: "Hand History Review", href: "/hand-history-review" },
-  { label: "GTO Poker Coach", href: "/gto-poker-coach" },
-  { label: "Poker Leak Finder", href: "/poker-leak-finder" },
 ];
 
 const resourceLinks = [
   { label: "Blog", href: "/blog" },
+  { label: "Hand History Review", href: "/hand-history-review" },
+  { label: "GTO Poker Coach Guide", href: "/gto-poker-coach" },
   { label: "Hand Review Guide", href: "/blog/how-to-review-poker-hands" },
   { label: "Hand History Guide", href: "/blog/poker-hand-history-guide" },
   { label: "AI Poker Coach Guide", href: "/blog/ai-poker-coach" },
@@ -38,24 +40,52 @@ const companyLinks = [
   { label: "Refund Policy", href: "/refund-policy" },
 ];
 
-export function SiteFooter() {
+const footerLinkClass = "flex min-h-11 items-center rounded-sm py-1.5 text-sm leading-5 text-slate-300 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 md:pointer-fine:min-h-8";
+
+function isPromotionLink(link: FooterLink) {
+  if (!link.label.trim() || !link.href.startsWith("https://")) return false;
+
+  try {
+    const url = new URL(link.href);
+    return url.protocol === "https:" && Boolean(url.hostname) && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+export function SiteFooter({ promotionLinks = [] }: { promotionLinks?: readonly FooterLink[] } = {}) {
   const showProductHuntBadge = isProductHuntBadgeVisible();
+  const promotions = promotionLinks.filter(isPromotionLink);
 
   return (
-    <footer className="border-t border-slate-800/80 bg-slate-950/35 px-5 py-10 sm:px-6 sm:py-12">
+    <footer className="border-t border-slate-800/80 bg-slate-950/35 px-4 py-6 sm:px-6 sm:py-8">
       <div className="mx-auto w-full max-w-7xl">
-        <div className="grid items-start gap-10 xl:grid-cols-[minmax(220px,1.25fr)_minmax(0,3.75fr)] xl:gap-12">
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(170px,1fr)_minmax(0,4fr)] lg:gap-8">
           <div className="max-w-sm">
             <p className="text-base font-semibold text-slate-100">Kevixo</p>
-            <p className="mt-3 max-w-xs text-sm leading-6 text-slate-300">
-              Every Hand Makes You Better. Review decisions, study hands, and build better
-              poker learning habits.
+            <p className="mt-2 max-w-xs text-sm leading-5 text-slate-300">
+              Every Hand Makes You Better. Replay decisions and build better poker study habits.
             </p>
-            {showProductHuntBadge ? <ProductHuntBadge /> : null}
+            {showProductHuntBadge || promotions.length > 0 ? (
+              <div role="group" aria-label="Kevixo promotions">
+                {showProductHuntBadge ? <ProductHuntBadge /> : null}
+                {promotions.length ? (
+                  <ul className="mt-3 grid gap-1">
+                    {promotions.map(({ label, href }) => (
+                      <li key={href}>
+                        <a className={footerLinkClass} href={href} target="_blank" rel="noopener noreferrer">
+                          {label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
           </div>
 
           <nav
-            className="grid min-w-0 grid-cols-1 gap-x-8 gap-y-10 min-[360px]:grid-cols-2 lg:grid-cols-4"
+            className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-5 sm:gap-x-6 md:grid-cols-4"
             aria-label="Footer navigation"
           >
             <FooterLinkGroup title="Product" links={productLinks} />
@@ -65,8 +95,8 @@ export function SiteFooter() {
           </nav>
         </div>
 
-        <div className="mt-10 border-t border-slate-800/80 pt-6">
-          <p className="text-sm leading-6 text-slate-400">
+        <div className="mt-5 border-t border-slate-800/80 pt-4">
+          <p className="text-sm leading-5 text-slate-400">
             © 2026 Kevixo. All rights reserved.
           </p>
         </div>
@@ -75,29 +105,21 @@ export function SiteFooter() {
   );
 }
 
-function FooterLinkGroup({
-  links,
-  title,
-}: {
-  links: Array<{ label: string; href: string }>;
-  title: string;
-}) {
+function FooterLinkGroup({ links, title }: { links: readonly FooterLink[]; title: string }) {
   return (
     <div className="min-w-0">
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+      <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
         {title}
-      </p>
-      <div className="mt-3 grid gap-1">
-        {links.map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
-            className="inline-flex min-h-11 items-center py-2 text-sm font-medium leading-5 text-slate-300 transition-colors hover:text-white focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-400"
-          >
-            {link.label}
-          </Link>
+      </h2>
+      <ul className="mt-2">
+        {links.map(({ label, href }) => (
+          <li key={href}>
+            <Link href={href} className={footerLinkClass}>
+              {label}
+            </Link>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }
