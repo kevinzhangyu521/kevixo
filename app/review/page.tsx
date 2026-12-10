@@ -77,6 +77,7 @@ export default function ReviewPage() {
   const localReplayRef = useRef<HTMLDivElement>(null);
   const analysisRequestRef = useRef<{ hand: string; requestId: string } | null>(null);
   const [handHistory, setHandHistory] = useState(demoHands[0].hand);
+  const [isPracticingHand, setIsPracticingHand] = useState(false);
   const [selectedDemoId, setSelectedDemoId] = useState(demoHands[0].id);
   const [report, setReport] = useState<CoachingReport | null>(null);
   const [localAnalysis, setLocalAnalysis] = useState<Extract<LocalAnalysisResult, { ok: true }> | null>(null);
@@ -599,10 +600,10 @@ export default function ReviewPage() {
           <AnalysisUnavailable message={error} />
         ) : null}
         {report && reportSource === "demo" ? <SampleAnalysisNotice /> : null}
-        {localAnalysis ? <LocalAnalysisSummary result={localAnalysis} /> : null}
+        {localAnalysis && !isPracticingHand ? <LocalAnalysisSummary result={localAnalysis} /> : null}
         {localAnalysis ? (
           <div ref={localReplayRef} role="group" aria-label="Local analysis replay" tabIndex={-1} className="scroll-mt-4">
-            <PokerReplayLab key={`local-${handHistory}`} handHistory={handHistory} source="user_hand" />
+            <PokerReplayLab key={`local-${handHistory}`} handHistory={handHistory} source="user_hand" onPracticeVisibilityChange={setIsPracticingHand} />
           </div>
         ) : null}
         {report ? <PokerReplayLab key={handHistory} handHistory={handHistory} report={report} source={reportSource ?? "user_hand"} /> : null}
