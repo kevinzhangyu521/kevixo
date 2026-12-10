@@ -1,26 +1,106 @@
-# Phase 5: safety-only recovery and release criteria
+# Phase 5: safe Coach recovery
 
-This branch does not reopen real purchases or change entitlements. Never point a test webhook at kevixo.com or at a Preview sharing the production database. No migrations are part of this branch.
+Draft only. Do not merge, deploy, run migrations against production, open Live Checkout,
+use a real payment card, or call OpenAI without separate authorization. Save Hand and
+Phase 4A are out of scope. Coach stays USD $9.99/month.
 
-## Controls
+## What the branch changes
 
-- **Live AI availability:** `AI_COACHING_SERVER_ENABLED` and `NEXT_PUBLIC_AI_COACHING_ENABLED` must both be exactly `true`, and a server key must be configured. The API blocks real review and AI follow-up before quota or provider work when closed. Built-in reports and Local Analysis remain usable.
-- **Coach benefit readiness:** additionally requires `COACH_AI_BENEFITS_READY=true` and `ANALYSIS_QUOTA_ENABLED=true`. A configured key is not evidence of a working service; readiness is an explicit release decision.
-- **New Coach purchase:** additionally requires the server and public Coach Checkout switches and Vercel's production environment marker. The Live route has no user allowlist. Auth and all non-terminal Paddle subscriptions are checked before handing out configuration. Portal, Webhook, and existing entitlements are not governed by new-sale switches.
-- Continue to leave all new-sale and live-AI switches off. Turn off private checkout first if a future launch is halted. Separately reconcile any outstanding Paddle attempts and subscriptions; an application switch does not revoke a previously opened checkout or stop recurring billing. Check all merchant checkout entry points before calling a pause complete.
+- Live AI, verified Coach benefit readiness, and new-sale permission remain separate,
+  default-closed controls. Built-in reports and Local Analysis remain free. Billing
+  management and Paddle events do not depend on the sale or AI flags.
+- One private database reservation per account. After claiming it, the server creates
+  exactly one Paddle transaction and the browser opens **that transaction ID**, not an
+  item-based checkout. Other sessions either reopen the same draft/ready transaction or
+  wait for confirmation. Paid, completed-but-unsynced, billed, and unknown outcomes
+  never authorize a replacement. Cancellation must be confirmed by Paddle; a paid
+  attempt can be released only after the matching subscription is synced as terminal.
+- The reservation has no time-based expiry. After an ambiguous provider response,
+  check the signed transaction event (including `transaction.created`) or reconcile
+  the recorded attempt against Paddle before any operator intervention. A verified
+  matching event attaches the missing transaction ID; it never replaces a different
+  ID. Never release a reservation solely because the overlay closed or a timeout elapsed.
+- The Webhook receipt and financial writes now commit together. An aborted write
+  leaves no receipt, so a provider retry can apply the event. Subscription, payment,
+  and adjustment timestamps are independent; early payment/refund metadata is staged
+  until the subscription exists. Only verified subscription status grants Coach.
+  Purchase analytics stays outside the financial transaction. Monitor failed deliveries
+  and pending effects; reconcile any suspected **pre-migration** orphaned receipts
+  from authoritative Paddle snapshots instead of deleting production receipts.
+- Database files 019/020 are reviewed and applied only in a disposable environment
+  now. A later authorized rollout needs migrations first, then app, with all gates
+  still off. Existing direct/legacy checkout attempts are not retroactively reserved:
+  reconcile those and all live purchase entry points before selling again.
 
-## Isolated Paddle acceptance: no real money and no production data
+## Isolated payment acceptance: zero real charges
 
-1. Use an existing separate [Paddle Sandbox](https://developer.paddle.com/sdks/sandbox/) and local disposable database, or an already-approved isolated test project. Use synthetic users, hands and subscription records. Verify database project IDs, keys, and webhook signing secret out of band; never copy live secrets, customer data, or production DB URLs. Keep OpenAI off and mock AI success/failure for quota acceptance.
-2. Run the repo's offline tests first. The application deliberately does not open Live Checkout on local/preview and its Paddle client is production-configured. **Do not flip production flags to test.** For actual sandbox Checkout use a separate test-only Paddle.js harness with Sandbox environment, test token, a sandbox recurring USD $9.99 price, a separate test binding, and sandbox client/API endpoints. Use the harness only against isolated services; integrating sandbox Checkout into this app and wiring the authenticated redirect are not included. If no isolated environment exists, stop at offline tests and request approved access before continuing. Do not create paid resources.
-3. In Sandbox, send [Webhook simulator](https://developer.paddle.com/webhooks/simulator/) traffic only to an isolated receiver with matching binding secret, sandbox price, and synthetic account association. Configure and inspect subscription, transaction and adjustment notifications, delivery IDs and responses. Prove both a controlled sandbox purchase and Webhook-based entitlements; a mocked “payment completed” button alone is not proof.
-4. Matrix: signup → checkout → webhook-confirmed active Coach; fail/cancel Checkout → Free stays Free; repeat clicks, two tabs/devices and retry after a stalled tab → at most one payable transaction; repeated event → one mutation; late activation after cancellation → no regrant; failed processing → provider retry or manual reconciliation; failed renewal → recovery via Portal; pause → no new checkout; scheduled cancellation → verify access through the effective end, then Free; refund pending/approved/rejected and partial vs full → verify sales policy and entitlement after authoritative subscription changes. Compare the mock account UI, Paddle transaction record, and stored subscription state. No real card or charge.
-5. Before opening Live, confirm the active product/price, USD monthly amount, tax disclosure, verified domain, notification coverage, existing-subscriber portal, refund support and operator recovery playbook in Paddle. Use authorized read-only reconciliation; never send synthetic events to live.
+1. Use an existing [Paddle Sandbox](https://developer.paddle.com/sdks/sandbox/) and an
+   isolated disposable database with synthetic users. On that database only, apply
+   requisite baseline schema, then 019/020. Compare project IDs and credentials;
+   do not copy live keys, account rows, or the production Webhook destination.
+2. Use a **separate test-only server/checkout harness**, with Sandbox API origin, test
+   client token, a sandbox USD $9.99 recurring catalog price, and server-generated
+   synthetic account binding. The checked-in app keeps live checkout restricted to
+   the production environment; its payment adapter is not a Sandbox adapter. Do not
+   enable live flags or reuse the Live credential to test. No Sandbox harness has been
+   connected to a real merchant Sandbox in this step.
+3. Point the [Paddle Webhook simulator](https://developer.paddle.com/webhooks/simulator/)
+   and signed Sandbox notifications (including transaction.created, payments,
+   adjustments and subscription events) only at that isolated receiver; confirm
+   exact price and bindings. Test the held/reopened transaction and all scenarios
+   below against both provider history and database state. Keep AI off; use local mocks.
+4. In the separate Live dashboard, with authorized read-only access, confirm configured
+   monthly price, approved domain, webhook delivery health and aggregate subscription
+   status: active with next billing scheduled, active with scheduled cancel/pause,
+   past due, paused, and terminal. Exclude Sandbox and do not export customer data,
+   resume/stop existing billing, or create any Live transaction.
 
-## Remaining risks and go/no-go
+| Scenario | Isolation acceptance | Policy status |
+|---|---|---|
+| Two devices/tabs; reload after payment | One provider transaction; no replacement while paid/completed is awaiting subscription confirmation | Technical |
+| Overlay closes; payment declined; provider POST/response lost | Same verified draft/ready transaction can reopen; hold on ambiguity; signed event can recover ID after response loss | Technical |
+| Crash before receipt/state commit; duplicate delivery | Failed transaction rolls back both; retry applies once; replay does not reapply | Technical |
+| Payment or refund arrives before subscription; older event arrives last | Stage payment/adjustment metadata separately; no resurrection of canceled subscription; refund events cannot change entitlement | Technical |
+| Cancellation at period end | Active until authoritative canceled event, then Free; verify planned vs effective dates in Paddle | Existing policy; no change |
+| Pause then resume | Paused blocks new checkout, no Coach while paused; verified active resume restores Coach | Existing policy; no change |
+| Renewal decline then recovery | Past due blocks duplicate purchase; Portal recovery and verified active restore Coach; no new grace period | Existing policy; grace period requires decision |
+| Full or partial refund, pending/approved/rejected | Verify independent transaction/adjustment records; no policy change from a refund alone | Decide explicitly if and when full or partial refund should change access; separately decide existing renewal treatment |
 
-- A page-level lock prevents overlapping clicks in one mounted Pricing page. An already synced non-terminal subscription blocks new Checkout. This does not serialize across devices or cover payment-to-webhook lag. Before Live, prove one server-tracked pending checkout tied to the account and reconciliation before another charge can be offered. Do not claim duplicate-charge protection is complete.
-- Webhook event IDs deduplicate normal retries. Subscription status writes compare the incoming provider timestamp atomically, including when two first events race. Isolated Postgres/Paddle must still demonstrate real behavior. Webhook receipt and state write remain separate operations; process termination between them and old transaction/adjustment ordering still require monitoring and reconciliation. Analytics is not a billing authority.
-- Refund adjustments record metadata; entitlement follows verified subscription status, not the refund marker. No refund/cancel policy was changed. Confirm the policy for full/partial refunds and the treatment of current subscribers and renewals before opening sales.
-- Restore the original differential only with a verified AI provider key and successful end-to-end reviews, unchanged Guest/Free allowances and Coach quota exemption, demo/failed-request controls, and observable usage, rate and concurrency limits and a kill switch for reviews **and** follow-ups. Set an approved daily/project spend ceiling and in-app stop thresholds before enabling; measure input and output tokens on redacted fixtures. Estimated AI cost is (input tokens × input price + output tokens × output price) divided by the price unit, aggregated across reviews, follow-ups and retries. A billing alert alone is not a hard spending cap. No usage, API credit, price, or entitlement change is authorized by this branch.
-- Explicit approval required to restore real AI and set its spend cap, to settle refund/renewal treatment or change customer promises, and separately to merge/deploy and open Live Checkout after these checks. Keep Phase 4A/Save Hand unchanged.
+## AI cost and restart gate (proposal, no API calls)
+
+The code currently defaults to GPT-4.1 mini. Per [published rates](https://developers.openai.com/api/docs/models/gpt-4.1-mini),
+uncached input/output are $0.40/$1.60 per million tokens. OpenAI lists [shutdown on
+2027-01-14](https://developers.openai.com/api/docs/deprecations#upcoming-shutdowns).
+Prefer validating `gpt-6-luna` in Standard Responses before launch; [published
+rates](https://developers.openai.com/api/docs/models/gpt-6-luna) are $0.10/$0.50
+per million input/output. Use text only, no provider tools, no paid fast tier,
+and reasoning off initially, subject to schema and accuracy validation.
+
+| Provisional token ceiling, incl. prompts/schema | GPT-6 Luna | Current GPT-4.1 mini |
+|---|---:|---:|
+| Review: 4,000 input + up to 1,500 output | $0.00115 | $0.00400 |
+| Follow-up: 2,000 input + up to 500 output | $0.00045 | $0.00160 |
+
+A 20-review/20-follow-up Luna canary costs at most $0.032 at those measured
+ceilings, without cache savings, premiums, retry, or tools. Measure true usage
+before declaring margins; estimates are not observed charges. Reject or compact
+oversized follow-up context using server-owned or signed context instead of trusting
+unbounded browser report data. Confirm quality on redacted representative hands.
+
+Before approving real AI, implement and test server controls for **both** review and
+follow-up: pin model and allowed tier; count input, bound output and time out at 20s;
+require verified account or guest identity; 1 in-flight per identity, 4 globally.
+Reserve worst-case microdollars atomically in shared storage before each call,
+reconcile actual tokens, and keep uncertain deliveries reserved for review. Propose
+UTC $1/day and $10/month initially. Alert at 50/80/95%; fail closed at budget or
+storage failure, with no retry after ambiguous provider execution. In addition,
+use a dedicated API project/key and a project hard limit where supported, not a
+soft alert. Emergency stop: disable server AI and new Checkout independently,
+keep free Local Analysis, Webhook and Portal available, and reconcile transactions
+already open. These spend and concurrency protections are a plan, **not** implemented
+or enabled by this branch.
+
+**Required approvals:** model/canary and hard budgets; actual Sandbox access and
+isolated setup where required; decisions for refund entitlement, grace periods and
+existing renewals; later production migration, merge/deploy, and separate authorization
+to enable real AI and eventually open new purchases after acceptance.

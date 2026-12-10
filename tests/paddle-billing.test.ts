@@ -265,7 +265,7 @@ function testPreparesCoachCheckoutWithoutOpeningSales() {
     "Expected the checkout route to describe a temporary availability problem without claiming Coach is unreleased.",
   );
   assert(/getPaidServicePolicy\(\)\.newCoachCheckoutOpen/.test(checkout), "Expected a private server-side checkout gate.");
-  assert(/getPaddleCheckoutConfiguration\(\s*user,/.test(checkout), "Expected the Paddle checkout path to include server-derived analytics context behind the gate.");
+  assert(/prepareTrackedCoachCheckout\(\s*user,/.test(checkout), "Expected the Paddle checkout path to include server-derived analytics context behind the gate.");
   assert(/NEXT_PUBLIC_COACH_CHECKOUT_ENABLED/.test(pricing), "Expected the pricing button to remain gated by default.");
   assert(/createPaddlePortalUrl\(user\.id, action\)/.test(portal), "Expected existing subscribers to retain billing portal access.");
   assert(!/Unlimited Hand Reviews|Personal Leak Detection|Monthly Improvement Reports/.test(pricing), "Expected pricing to remove unfulfilled Coach promises.");

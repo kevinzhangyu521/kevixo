@@ -40,10 +40,10 @@ test("Live Checkout route never has a test allowlist", () => {
   assert.doesNotMatch(route, /COACH_CHECKOUT_TEST_USER_IDS|testUserIds/);
 });
 
-test("Paddle subscription updates compare the event timestamp in the database write", () => {
+test("Paddle commits webhook receipt and financial state in one RPC", () => {
   const worker = readFileSync("lib/paddle-admin.ts", "utf8");
-  assert.match(worker, /last_event_occurred_at\.is\.null,last_event_occurred_at\.lt\./);
-  assert.doesNotMatch(worker, /upsert\([\s\S]*?onConflict: "paddle_subscription_id"/);
+  assert.match(worker, /rpc\("apply_kevixo_paddle_event"/);
+  assert.doesNotMatch(worker, /from\(webhookEventsTable\)\.delete\(/);
 });
 
 test("AI, benefits, and Live Checkout remain separate and fail closed", async () => {
@@ -93,37 +93,27 @@ test("signed webhook replay and older activation leave a newer cancellation inta
   const receipts = new Set<string>();
   let updates = 0;
   let saved: { status: string; last_event_occurred_at: string; paddle_subscription_id: string } | undefined;
-  const duplicate = () => Response.json({ code: "23505", message: "duplicate" }, { status: 409 });
+  let failOnce = true;
   globalThis.fetch = (async (input, init) => {
     const parsed = new URL(input instanceof Request ? input.url : String(input));
     assert.equal(parsed.origin, fakeDb, "network is forbidden in this test");
     const method = init?.method;
     const body = init?.body ? JSON.parse(String(init.body)) : null;
-    if (parsed.pathname === "/rest/v1/paddle_webhook_events") {
-      if (method === "POST") {
-        if (receipts.has(body.event_id)) return duplicate();
-        receipts.add(body.event_id);
-        return new Response(null, { status: 201 });
+    if (parsed.pathname === "/rest/v1/rpc/apply_kevixo_paddle_event" && method === "POST") {
+      if (body.p_event_id === "evt_2" && failOnce) {
+        failOnce = false;
+        return Response.json({ code: "XX000", message: "Synthetic rollback" }, { status: 500 });
       }
-      if (method === "GET") return Response.json([{ analytics_status: "not_applicable", analytics_attempts: 0 }]);
-    }
-    if (parsed.pathname === "/rest/v1/subscriptions") {
-      if (method === "PATCH") {
-        assert.equal(parsed.searchParams.get("paddle_subscription_id"), "eq.sub_offline");
-        assert.equal(parsed.searchParams.get("or"),
-          "(last_event_occurred_at.is.null,last_event_occurred_at.lt." + body.last_event_occurred_at + ")");
-        if (!saved || saved.last_event_occurred_at >= body.last_event_occurred_at) return Response.json([]);
-        saved = body;
+      if (receipts.has(body.p_event_id)) return Response.json(false);
+      receipts.add(body.p_event_id);
+      assert.equal(body.p_subscription_id, "sub_offline");
+      if (body.p_event_type.startsWith("subscription.") &&
+          (!saved || saved.last_event_occurred_at < body.p_occurred_at)) {
+        saved = { status: body.p_effect.status, last_event_occurred_at: body.p_occurred_at,
+          paddle_subscription_id: body.p_subscription_id };
         updates++;
-        return Response.json([{ paddle_subscription_id: "sub_offline" }]);
       }
-      if (method === "POST") {
-        if (saved) return duplicate();
-        saved = body;
-        updates++;
-        return new Response(null, { status: 201 });
-      }
-      if (method === "GET") return Response.json([{ paddle_subscription_id: "sub_offline" }]);
+      return Response.json(true);
     }
     if (parsed.pathname === "/rest/v1/growth_events" && method === "POST") return new Response(null, { status: 201 });
     throw new Error("Unexpected offline REST operation: " + method + " " + parsed.pathname);
@@ -142,12 +132,61 @@ test("signed webhook replay and older activation leave a newer cancellation inta
   }
   try {
     assert.equal((await send("evt_1", "subscription.created", "active", "2026-01-01T00:00:00.123456Z")).status, 200);
+    assert.equal((await send("evt_2", "subscription.canceled", "canceled", "2026-01-01T00:00:02.123456Z")).status, 500);
+    assert.equal(receipts.has("evt_2"), false);
     assert.equal((await send("evt_2", "subscription.canceled", "canceled", "2026-01-01T00:00:02.123456Z")).status, 200);
     assert.equal((await send("evt_2", "subscription.canceled", "canceled", "2026-01-01T00:00:02.123456Z")).status, 200);
     assert.equal((await send("evt_3", "subscription.activated", "active", "2026-01-01T00:00:01.123456Z")).status, 200);
     assert.equal(saved?.status, "canceled");
     assert.equal(updates, 2);
     assert.equal(receipts.size, 3);
+  } finally {
+    globalThis.fetch = original;
+    for (const [key, value] of Object.entries(before)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});
+
+test("early Paddle transaction recovers only a Coach-price attempt with signed account binding", async () => {
+  const { processPaddleWebhook } = await import("../lib/paddle-admin");
+  const { createCheckoutBinding } = await import("../lib/paddle-billing");
+  const userId = "11111111-1111-4111-8111-111111111111";
+  const attemptId = "22222222-2222-4222-8222-222222222222";
+  const txn = "txn_" + "7".repeat(26);
+  const fakeDb = "https://kevixo-offline-fixture.supabase.co";
+  const env = {
+    NEXT_PUBLIC_SUPABASE_URL: fakeDb,
+    SUPABASE_SERVICE_ROLE_KEY: "offline-db-placeholder",
+    PADDLE_API_KEY: "offline-binding-placeholder",
+    NEXT_PUBLIC_PADDLE_COACH_MONTHLY_PRICE_ID: "pri_coach",
+  };
+  const before = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
+  Object.assign(process.env, env);
+  const original = globalThis.fetch;
+  const received: unknown[] = [];
+  globalThis.fetch = (async (input, init) => {
+    const parsed = new URL(input instanceof Request ? input.url : String(input));
+    assert.equal(parsed.origin, fakeDb);
+    assert.equal(parsed.pathname, "/rest/v1/rpc/apply_kevixo_paddle_event");
+    assert.equal(init?.method, "POST");
+    const body = JSON.parse(String(init?.body));
+    assert.equal(body.p_subscription_id, null);
+    received.push(body.p_attempt);
+    return Response.json(false);
+  }) as typeof fetch;
+  const send = (price: string, bind: string) => processPaddleWebhook({
+    event_id: "evt_offline", event_type: "transaction.created", occurred_at: "2026-01-01",
+    data: { id: txn, items: [{ price: { id: price } }], custom_data: {
+      kevixo_user_id: userId, kevixo_checkout_attempt_id: attemptId, kevixo_checkout_binding: bind,
+    } },
+  });
+  const validBinding = createCheckoutBinding(userId, env.PADDLE_API_KEY);
+  try {
+    await send("pri_coach", validBinding);
+    await send("pri_other", validBinding);
+    await send("pri_coach", "bad-binding");
+    assert.deepEqual(received, [{ userId, attemptId, transactionId: txn }, null, null]);
   } finally {
     globalThis.fetch = original;
     for (const [key, value] of Object.entries(before)) {

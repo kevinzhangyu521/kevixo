@@ -65,7 +65,7 @@ export type CoachCheckoutPaddle = {
   }) => void;
 };
 
-export type CoachCheckoutOpenOptions = {
+export type CoachCheckoutOpenOptions = { transactionId: string } | {
   items: Array<{ priceId: string; quantity: number }>;
   customer: { email: string };
   customData: Record<string, string>;

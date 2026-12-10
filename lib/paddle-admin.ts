@@ -93,45 +93,72 @@ export async function createPaddlePortalUrl(userId: string, action: PaddlePortal
 }
 
 export async function processPaddleWebhook(event: PaddleEvent) {
-  const supabase = getAdminClient();
-  const initialAnalyticsStatus = event.event_type === "transaction.completed" ? "pending" : "not_applicable";
-  const { error: eventError } = await supabase.from(webhookEventsTable).insert({
-    event_id: event.event_id,
-    event_type: event.event_type,
-    occurred_at: event.occurred_at,
-    analytics_status: initialAnalyticsStatus,
-  });
+  const subscriptionEvent = event.event_type.startsWith("subscription.");
+  const transactionEvent = event.event_type.startsWith("transaction.");
+  const adjustmentEvent = event.event_type.startsWith("adjustment.");
+  const customData = readRecord(event.data.custom_data);
+  let effect: Record<string, unknown> | null = null;
+  let subscriptionId = readString(event.data.subscription_id);
+  if (subscriptionEvent) {
+    const subscription = getVerifiedPaddleSubscription(event, readRequiredEnv("PADDLE_API_KEY"),
+      readRequiredEnv("NEXT_PUBLIC_PADDLE_COACH_MONTHLY_PRICE_ID"));
+    if (!subscription) throw new Error("Paddle subscription is missing a valid Kevixo account binding.");
+    subscriptionId = subscription.subscriptionId;
+    effect = { kind: "subscription", ...subscription, internal: customData?.kevixo_traffic_type === "internal" };
+  } else if (transactionEvent && subscriptionId) {
+    effect = {
+      kind: "payment", status: readString(event.data.status) ?? event.event_type.slice("transaction.".length),
+      transactionId: readString(event.data.id),
+    };
+  } else if (adjustmentEvent && subscriptionId) {
+    effect = {
+      kind: "adjustment", action: readString(event.data.action), status: readString(event.data.status),
+      type: readString(event.data.type), adjustmentId: readString(event.data.id),
+    };
+  }
 
-  if (eventError?.code === "23505") {
+  const attempt = transactionEvent ? recoverableCheckoutAttempt(event.data) : null;
+  const { data: inserted, error } = await getAdminClient().rpc("apply_kevixo_paddle_event", {
+    p_event_id: event.event_id,
+    p_event_type: event.event_type,
+    p_occurred_at: event.occurred_at,
+    p_subscription_id: subscriptionId ?? null,
+    p_effect: effect,
+    p_attempt: attempt,
+  });
+  if (error) throw new Error(error.message);
+  if (inserted !== true && inserted !== false) throw new Error("Invalid Paddle event receipt response.");
+
+  // Billing is committed before analytics. Analytics retry must never delete
+  // a receipt or repeat a subscription effect.
+  if (inserted) {
+    try {
+      await trackPaddleLifecycleEvent(event);
+    } catch (analyticsError) {
+      console.error("[Kevixo Paddle lifecycle analytics failed]", analyticsError instanceof Error ? analyticsError.message : analyticsError);
+    }
+    if (event.event_type === "transaction.completed") await deliverPaddlePurchaseMeasurement(event, 0);
+  } else if (event.event_type === "transaction.completed") {
     const existing = await getPaddleWebhookAnalyticsRow(event.event_id);
     if (existing && shouldRetryPaddlePurchaseMeasurement(event.event_type, existing.analytics_status)) {
       await deliverPaddlePurchaseMeasurement(event, existing.analytics_attempts);
     }
-    return;
   }
+}
 
-  if (eventError) {
-    throw new Error(eventError.message);
-  }
-
-  try {
-    if (event.event_type.startsWith("subscription.")) {
-      await upsertPaddleSubscription(event);
-    } else if (event.event_type.startsWith("transaction.")) {
-      await updateTransactionState(event);
-    } else if (event.event_type.startsWith("adjustment.")) {
-      await updateAdjustmentState(event);
-    }
-
-    await trackPaddleLifecycleEvent(event);
-  } catch (error) {
-    await supabase.from(webhookEventsTable).delete().eq("event_id", event.event_id);
-    throw error;
-  }
-
-  if (event.event_type === "transaction.completed") {
-    await deliverPaddlePurchaseMeasurement(event, 0);
-  }
+function recoverableCheckoutAttempt(data: PaddleEvent["data"]) {
+  const custom = readRecord(data.custom_data);
+  const userId = readString(custom?.kevixo_user_id);
+  const attemptId = readString(custom?.kevixo_checkout_attempt_id);
+  const transactionId = readString(data.id);
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!attemptId || !uuid.test(attemptId) || !userId || !uuid.test(userId) ||
+      !transactionId || !/^txn_[a-z0-9]{26}$/.test(transactionId)) return null;
+  const priceId = readRequiredEnv("NEXT_PUBLIC_PADDLE_COACH_MONTHLY_PRICE_ID");
+  if (!Array.isArray(data.items) || data.items.length !== 1 ||
+      readRecord(readRecord(data.items[0])?.price)?.id !== priceId ||
+      !verifyCheckoutBinding(readString(custom?.kevixo_checkout_binding), userId, readRequiredEnv("PADDLE_API_KEY"))) return null;
+  return { userId, attemptId, transactionId };
 }
 
 async function deliverPaddlePurchaseMeasurement(event: PaddleEvent, previousAttempts: number) {
@@ -191,113 +218,6 @@ async function updatePaddleWebhookAnalytics(
     .update(update)
     .eq("event_id", eventId);
   if (error) throw new Error(error.message);
-}
-
-async function upsertPaddleSubscription(event: PaddleEvent) {
-  const subscription = getVerifiedPaddleSubscription(
-    event,
-    readRequiredEnv("PADDLE_API_KEY"),
-    readRequiredEnv("NEXT_PUBLIC_PADDLE_COACH_MONTHLY_PRICE_ID"),
-  );
-
-  if (!subscription) {
-    throw new Error("Paddle subscription is missing a valid Kevixo account binding.");
-  }
-
-  const occurredAt = new Date(event.occurred_at);
-  if (!Number.isFinite(occurredAt.getTime())) throw new Error("Invalid Paddle event timestamp.");
-  // Keep Paddle's fractional-second precision; restrict the value before using a PostgREST filter.
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/.test(event.occurred_at)) {
-    throw new Error("Expected a UTC Paddle event timestamp.");
-  }
-  const supabase = getAdminClient();
-  const row = {
-    user_id: subscription.userId,
-    provider: "paddle",
-    plan: "coach",
-    status: subscription.status,
-    paddle_customer_id: subscription.customerId,
-    paddle_subscription_id: subscription.subscriptionId,
-    paddle_transaction_id: subscription.transactionId,
-    current_period_end: subscription.nextBilledAt,
-    next_billed_at: subscription.nextBilledAt,
-    scheduled_change: subscription.scheduledChange,
-    last_event_occurred_at: event.occurred_at,
-    ...(readRecord(event.data.custom_data)?.kevixo_traffic_type === "internal" ? { is_internal: true } : {}),
-    updated_at: new Date().toISOString(),
-  };
-  const updateIfNewer = () => supabase.from(subscriptionsTable)
-    .update(row)
-    .eq("paddle_subscription_id", subscription.subscriptionId)
-    .or(`last_event_occurred_at.is.null,last_event_occurred_at.lt.${event.occurred_at}`)
-    .select("paddle_subscription_id");
-
-  const updated = await updateIfNewer();
-  if (updated.error) throw new Error(updated.error.message);
-  if (updated.data?.length) return;
-
-  // First delivery may race another delivery. Use the existing unique index, then
-  // retry the atomic conditional update. Duplicate/older events remain no-ops.
-  const inserted = await supabase.from(subscriptionsTable).insert(row);
-  if (!inserted.error) return;
-  if (inserted.error.code !== "23505") throw new Error(inserted.error.message);
-
-  const retried = await updateIfNewer();
-  if (retried.error) throw new Error(retried.error.message);
-  if (!retried.data?.length) {
-    const existing = await supabase.from(subscriptionsTable)
-      .select("paddle_subscription_id")
-      .eq("paddle_subscription_id", subscription.subscriptionId)
-      .maybeSingle();
-    if (existing.error || !existing.data) {
-      throw new Error(existing.error?.message ?? inserted.error.message);
-    }
-  }
-}
-
-async function updateTransactionState(event: PaddleEvent) {
-  const data = event.data;
-  const subscriptionId = readString(data.subscription_id);
-
-  if (!subscriptionId) {
-    return;
-  }
-
-  const status = readString(data.status) ?? event.event_type.replace("transaction.", "");
-  const { error } = await getAdminClient()
-    .from(subscriptionsTable)
-    .update({
-      paddle_transaction_id: readString(data.id),
-      last_payment_status: status,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("paddle_subscription_id", subscriptionId);
-
-  if (error) {
-    throw new Error(error.message);
-  }
-}
-
-async function updateAdjustmentState(event: PaddleEvent) {
-  const data = event.data;
-  const subscriptionId = readString(data.subscription_id);
-
-  if (!subscriptionId) {
-    return;
-  }
-
-  const { error } = await getAdminClient()
-    .from(subscriptionsTable)
-    .update({
-      last_adjustment_action: readString(data.action),
-      last_adjustment_status: readString(data.status),
-      updated_at: new Date().toISOString(),
-    })
-    .eq("paddle_subscription_id", subscriptionId);
-
-  if (error) {
-    throw new Error(error.message);
-  }
 }
 
 async function trackPaddleLifecycleEvent(event: PaddleEvent) {

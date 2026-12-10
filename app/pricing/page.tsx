@@ -11,6 +11,7 @@ import {
   getCoachCheckoutFailureState,
   openCoachPaddleCheckout,
   type CoachCheckoutAccess,
+  type CoachCheckoutOpenOptions,
   type CoachCheckoutSubscriptionUi,
 } from "@/lib/coach-checkout";
 import { saveGrowthEvent } from "@/lib/growth-client";
@@ -19,10 +20,7 @@ import { useServiceStatus } from "@/lib/use-service-status";
 
 type PaddleCheckoutConfiguration = {
   clientToken: string;
-  environment: "production";
-  priceId: string;
-  customerEmail: string;
-  customData: Record<string, string>;
+  transactionId: string;
 };
 
 declare global {
@@ -37,11 +35,7 @@ declare global {
         eventCallback: (event: { name?: string; type?: string; data?: unknown }) => void;
       }) => void;
       Checkout: {
-        open: (options: {
-          items: Array<{ priceId: string; quantity: number }>;
-          customer: { email: string };
-          customData: Record<string, string>;
-        }) => void;
+        open: (options: CoachCheckoutOpenOptions) => void;
       };
     };
   }
@@ -147,11 +141,7 @@ export default function PricingPage() {
       openCoachPaddleCheckout(
         paddle,
         payload.checkout.clientToken,
-        {
-          items: [{ priceId: payload.checkout.priceId, quantity: 1 }],
-          customer: { email: payload.checkout.customerEmail },
-          customData: payload.checkout.customData,
-        },
+        { transactionId: payload.checkout.transactionId },
         (nextState) => {
           if (nextState.phase === "idle" || nextState.phase === "failed") checkoutLock.current = false;
           setCheckoutPhase(nextState.phase);
