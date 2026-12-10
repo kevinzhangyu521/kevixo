@@ -33,6 +33,13 @@ function testLocalModeNeverUsesTheAiEndpointOrAiEvents() {
   assert(!/fetch\(|\/api\/analyze|analyze_succeeded|review_completed/.test(helper), "the local analysis module must not call AI or emit AI conversion events");
 }
 
+function testSuccessfulLocalAnalysisHasAReplayFocusTarget() {
+  const page = readFileSync("app/review/page.tsx", "utf8");
+  assert(/if \(!localAnalysis \|\| !target\) return;/.test(page), "do not navigate without a successful local result and mounted target");
+  assert(/target\.focus\(\{ preventScroll: true \}\)/.test(page), "keyboard focus must follow the local result");
+  assert(/target\.scrollIntoView\(/.test(page), "successful local analysis must bring its replay into view");
+}
+
 function testAiSalesAreClosedWhileExistingBillingManagementStaysSeparate() {
   const checkoutRoute = readFileSync("app/api/billing/checkout/route.ts", "utf8");
   const pricing = readFileSync("app/pricing/page.tsx", "utf8");
@@ -48,5 +55,6 @@ function testAiSalesAreClosedWhileExistingBillingManagementStaysSeparate() {
 testLocalAnalysisBuildsARealReplayWithoutAi();
 testLocalAnalysisFailsSafelyAndPreservesAnActionableReason();
 testLocalModeNeverUsesTheAiEndpointOrAiEvents();
+testSuccessfulLocalAnalysisHasAReplayFocusTarget();
 testAiSalesAreClosedWhileExistingBillingManagementStaysSeparate();
 console.log("local analysis tests passed");
