@@ -5,11 +5,11 @@ import "./globals.css";
 
 const siteUrl = "https://www.kevixo.com";
 const siteName = "Kevixo";
-const title = "Kevixo - AI Poker Hand Review & Coaching";
+const title = "Kevixo - Poker Hand Review, Replay & Equity Tools";
 const description =
-  "Kevixo is an AI poker coaching platform that helps players review hands, analyze decisions, and improve their strategy with clear explanations.";
+  "Study Texas Hold’em hands with free visual replay, equity calculations, and What-If scenarios. AI coaching is currently paused.";
 const structuredDescription = "Kevixo helps poker players study Texas Hold’em hands with visual replay, equity, and What-If scenarios.";
-const ogImage = `${siteUrl}/brand/og-image.png`;
+const ogImage = `${siteUrl}/brand/kevixo-icon-512.png`;
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -77,14 +77,14 @@ export const metadata: Metadata = {
     images: [
       {
         url: ogImage,
-        width: 1200,
-        height: 630,
-        alt: "Kevixo - AI Poker Hand Review & Coaching",
+        width: 512,
+        height: 512,
+        alt: "Kevixo logo",
       },
     ],
   },
   twitter: {
-    card: "summary_large_image",
+    card: "summary",
     title,
     description,
     images: [ogImage],
