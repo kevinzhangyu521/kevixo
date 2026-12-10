@@ -29,3 +29,8 @@ export async function getAuthHeaders(): Promise<Record<string, string>> {
 
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
+
+// A fresh document discards private account data retained in client component state.
+export function hasPrivateLibraryIdentityChanged(previous: string | null | undefined, next: string | null) {
+  return Boolean(previous) && previous !== next;
+}

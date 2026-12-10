@@ -39,6 +39,9 @@ function testQueuesGoogleTagCommandsInOfficialArgumentsFormat() {
 function testBlocksThirdPartyAnalyticsOnEveryShareRoute() {
   assert.equal(isThirdPartyAnalyticsAllowed("/"), true);
   assert.equal(isThirdPartyAnalyticsAllowed("/review"), true);
+  assert.equal(isThirdPartyAnalyticsAllowed("/my-reviews"), false);
+  assert.equal(isThirdPartyAnalyticsAllowed("/review", "resumeLocal=1"), false);
+  assert.equal(shouldForceDocumentNavigation("https://www.kevixo.com/", "https://www.kevixo.com/my-reviews", "https://www.kevixo.com"), true);
   assert.equal(isThirdPartyAnalyticsAllowed("/review", "reviewId=private-review-id"), false);
   assert.equal(isThirdPartyAnalyticsAllowed("/share/demo-river-bluff-catch-sample-v1"), false);
   assert.equal(isThirdPartyAnalyticsAllowed("/share/synthetic-private-token"), false);

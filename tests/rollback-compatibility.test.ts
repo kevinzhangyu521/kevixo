@@ -11,7 +11,18 @@ const homepage = readFileSync("lib/homepage-stats.ts", "utf8");
 const adminDashboard = readFileSync("lib/admin-dashboard.ts", "utf8");
 const adminUsers = readFileSync("lib/admin-users.ts", "utf8");
 
-for (const [name, source] of Object.entries({ storage, training, homepage, adminDashboard, adminUsers })) {
+function legacyQuery(name: string) {
+  const source = storage.split(`export async function ${name}(`)[1];
+  assert(source, `Missing legacy read path: ${name}`);
+  return source.split(/\n(?:export )?(?:async )?function /)[0];
+}
+
+for (const [name, source] of Object.entries({
+  publicAndAdmin: legacyQuery("findHandReviewByReviewId"),
+  ownedAiReview: legacyQuery("findHandReviewForUserByReviewId"),
+  leakTracker: legacyQuery("getLeakTrackerForUser"),
+  training, homepage, adminDashboard, adminUsers,
+})) {
   assert(/not\("review_json", "is", null\)/.test(source), `${name} must exclude Local Analysis without relying on post-018 columns`);
   assert(!/analysis_kind/.test(source), `${name} must remain compatible before Migration 018`);
 }

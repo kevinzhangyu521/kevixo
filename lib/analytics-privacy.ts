@@ -30,8 +30,12 @@ export function isSharePath(pathname: string) {
 }
 
 export function isThirdPartyAnalyticsAllowed(pathname: string, search = "") {
-  if (isSharePath(pathname)) return false;
-  return !Array.from(new URLSearchParams(search).keys()).some(isPrivateAnalyticsKey);
+  // The private account library contains hand titles and links that session replay
+  // could otherwise collect even though our explicit analytics events are sanitized.
+  if (isSharePath(pathname) || pathname === "/my-reviews" || pathname === "/my-reviews/") return false;
+  const params = new URLSearchParams(search);
+  if ((pathname === "/review" || pathname === "/review/") && params.has("resumeLocal")) return false;
+  return !Array.from(params.keys()).some(isPrivateAnalyticsKey);
 }
 
 export function shouldForceDocumentNavigation(
