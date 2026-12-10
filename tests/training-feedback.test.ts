@@ -1,4 +1,4 @@
-import { createTrainingPut } from "../app/api/training/route";
+import { createTrainingPut } from "../lib/training-route-handlers";
 import { saveTrainingFeedbackWithDependencies, TrainingValidationError, type TrainingRecord } from "../lib/training-server";
 
 const record: TrainingRecord = { id: "record-a", training_key: "key-a", source: "general", review_id: null, title: "General practice", action: "Practice", completed_at: "2026-01-01T00:00:00Z", created_at: "2026-01-01T00:00:00Z" };
