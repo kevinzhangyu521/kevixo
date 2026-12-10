@@ -25,19 +25,53 @@ import { isCoachUser } from "@/lib/subscription";
 import {
   anonymousAnalysisLimit,
   createAnonymousAnalysisIdentity,
+  readAnonymousAnalysisSubject,
 } from "@/lib/anonymous-analysis-identity";
 import { createSupabaseAnonymousAnalysisQuotaStore } from "@/lib/anonymous-analysis-quota";
 import { getAnalyticsContextFromCookieHeader } from "@/lib/analytics-context";
 import { getPaidServicePolicy } from "@/lib/paid-service-policy";
+import { budgetSubject } from "@/lib/ai-budget";
+
+type AnalysisBody = {
+  handHistory?: string;
+  question?: string;
+  report?: CoachingReport;
+  visitorId?: string;
+  requestId?: string;
+};
+
+async function readAnalysisBody(request: Request): Promise<AnalysisBody | null> {
+  const maxBytes = 32_768;
+  const reader = request.body?.getReader();
+  if (!reader) return null;
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        void reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(value);
+    }
+    const parsed = JSON.parse(Buffer.concat(chunks, total).toString("utf8"));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) ||
+        ["handHistory", "question", "visitorId", "requestId"].some(
+          (field) => parsed[field] !== undefined && typeof parsed[field] !== "string",
+        ) ||
+        (parsed.report !== undefined && (!parsed.report || typeof parsed.report !== "object" || Array.isArray(parsed.report)))) return null;
+    return parsed as AnalysisBody;
+  } catch {
+    return null;
+  }
+}
 
 export async function POST(request: Request) {
-  const body = (await request.json()) as {
-    handHistory?: string;
-    question?: string;
-    report?: CoachingReport;
-    visitorId?: string;
-    requestId?: string;
-  };
+  const body = await readAnalysisBody(request);
+  if (!body) return NextResponse.json({ error: "Invalid or oversized analysis request." }, { status: 400 });
   const handHistory = body.handHistory?.trim();
   const isInternalTraffic = getAnalyticsContextFromCookieHeader(
     request.headers.get("cookie") ?? "",
@@ -56,7 +90,8 @@ export async function POST(request: Request) {
   const demo = findDemoHand(normalizedHandHistory);
   const isDemo = Boolean(demo);
   const isFollowUp = Boolean(body.question && body.report);
-  if ((!isDemo || isFollowUp) && !getPaidServicePolicy().aiAvailable) {
+  const quotaEnabled = isAnalysisQuotaEnabled(process.env.ANALYSIS_QUOTA_ENABLED);
+  if ((!isDemo || isFollowUp) && (!getPaidServicePolicy().aiAvailable || !quotaEnabled)) {
     return NextResponse.json({
       error: "Poker hand analysis is temporarily unavailable. Please try again later. Your analysis allowance has not been used.",
       code: "analysis_unavailable",
@@ -64,10 +99,26 @@ export async function POST(request: Request) {
   }
 
   if (body.question && body.report) {
+    let subject: string | undefined;
+    try {
+      const user = await getUserFromRequest(request);
+      if (user) {
+        subject = budgetSubject("account", user.id);
+      } else {
+        const guest = readAnonymousAnalysisSubject(
+          request.headers.get("cookie"), process.env.ANALYSIS_ANONYMOUS_COOKIE_SECRET,
+        );
+        if (guest) subject = budgetSubject("guest", guest);
+      }
+    } catch {
+      return NextResponse.json({ error: "Analysis is temporarily unavailable." }, { status: 503 });
+    }
+    if (!subject) return NextResponse.json({ error: "Sign in or complete a guest analysis before asking a follow-up." }, { status: 401 });
     const followUp = await answerFollowUpQuestion({
       handHistory: normalizedHandHistory,
       report: body.report,
       question: body.question,
+      subject,
     });
 
     if (!followUp.ok) {
@@ -80,11 +131,11 @@ export async function POST(request: Request) {
     return NextResponse.json(followUp);
   }
 
-  const quotaEnabled = isAnalysisQuotaEnabled(process.env.ANALYSIS_QUOTA_ENABLED);
   let userId: string | undefined;
   let reviewPersisted = false;
   let quota: { requestId: string; fingerprint: string; store: AnalysisQuotaStore } | undefined;
   let anonymousSetCookie: string | undefined;
+  let reviewSubject: string | undefined;
 
   if (quotaEnabled) {
     try {
@@ -116,6 +167,7 @@ export async function POST(request: Request) {
           return NextResponse.json({ error: "Analysis is temporarily unavailable." }, { status: 503 });
         }
         quotaSubjectId = userId;
+        reviewSubject = budgetSubject("account", userId);
         store = createSupabaseAnalysisQuotaStore();
       } else {
         try {
@@ -125,6 +177,7 @@ export async function POST(request: Request) {
             secret: process.env.ANALYSIS_ANONYMOUS_COOKIE_SECRET,
           });
           quotaSubjectId = identity.subjectHash;
+          reviewSubject = budgetSubject("guest", identity.subjectHash);
           anonymousSetCookie = identity.setCookie;
           limit = anonymousAnalysisLimit;
           store = createSupabaseAnonymousAnalysisQuotaStore();
@@ -192,7 +245,7 @@ export async function POST(request: Request) {
     ? demoReport
       ? { ok: true as const, report: demoReport }
       : { ok: false as const, code: "analysis_unavailable" as const, error: "Sample analysis is temporarily unavailable." }
-    : await analyzeHandHistory(normalizedHandHistory);
+    : await analyzeHandHistory(normalizedHandHistory, reviewSubject);
 
   if (!result.ok) {
     if (quota) await safelyReleaseQuota(quota);

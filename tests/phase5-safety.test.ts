@@ -47,12 +47,14 @@ test("Paddle commits webhook receipt and financial state in one RPC", () => {
 });
 
 test("AI, benefits, and Live Checkout remain separate and fail closed", async () => {
-  const { getPaidServicePolicy } = await import("../lib/paid-service-policy");
+  const { getPaidServicePolicy, getPaidServiceRuntimePolicy } = await import("../lib/paid-service-policy");
   assert.deepEqual(getPaidServicePolicy({}), {
     aiAvailable: false, coachBenefitsReady: false, newCoachCheckoutOpen: false,
   });
   const ready = {
-    VERCEL_ENV: "production", OPENAI_API_KEY: "offline-placeholder",
+    VERCEL_ENV: "production", OPENAI_API_KEY: "offline-placeholder", OPENAI_MODEL: "gpt-6-luna",
+    AI_BUDGET_ENABLED: "true", AI_BUDGET_EMERGENCY_STOP: "false",
+    AI_BUDGET_DAILY_MICRODOLLARS: "1000000", AI_BUDGET_MONTHLY_MICRODOLLARS: "10000000",
     AI_COACHING_SERVER_ENABLED: "true", NEXT_PUBLIC_AI_COACHING_ENABLED: "true",
     COACH_AI_BENEFITS_READY: "true", ANALYSIS_QUOTA_ENABLED: "true",
     COACH_CHECKOUT_ENABLED: "true", NEXT_PUBLIC_COACH_CHECKOUT_ENABLED: "true",
@@ -69,6 +71,12 @@ test("AI, benefits, and Live Checkout remain separate and fail closed", async ()
   assert.equal(noBenefits.coachBenefitsReady, false);
   assert.equal(noBenefits.newCoachCheckoutOpen, false);
   assert.equal(getPaidServicePolicy({ ...ready, VERCEL_ENV: "preview" }).newCoachCheckoutOpen, false);
+  assert.equal((await getPaidServiceRuntimePolicy(ready, async () => true)).newCoachCheckoutOpen, true);
+  assert.deepEqual(await getPaidServiceRuntimePolicy(ready, async () => false), getPaidServicePolicy({}));
+  assert.deepEqual(await getPaidServiceRuntimePolicy(ready, async () => { throw new Error("ledger unavailable"); }), getPaidServicePolicy({}));
+  let probed = false;
+  await getPaidServiceRuntimePolicy({}, async () => { probed = true; return true; });
+  assert.equal(probed, false);
 });
 
 test("signed webhook replay and older activation leave a newer cancellation intact (offline REST double)", async () => {

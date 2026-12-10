@@ -4,7 +4,7 @@ import { getUserFromRequest } from "@/lib/supabase-auth";
 import { getBlockingPaddleSubscriptionStatus } from "@/lib/subscription";
 import { getCoachCheckoutAccess } from "@/lib/coach-checkout";
 import { getAnalyticsContextFromCookieHeader } from "@/lib/analytics-context";
-import { getPaidServicePolicy } from "@/lib/paid-service-policy";
+import { getPaidServiceRuntimePolicy } from "@/lib/paid-service-policy";
 
 export async function GET(request: Request) {
   const user = await getUserFromRequest(request);
@@ -15,7 +15,7 @@ export async function GET(request: Request) {
 
   try {
     const access = getCoachCheckoutAccess({
-      globalEnabled: getPaidServicePolicy().newCoachCheckoutOpen ? "true" : "false",
+      globalEnabled: (await getPaidServiceRuntimePolicy()).newCoachCheckoutOpen ? "true" : "false",
       subscriptionStatus: await getBlockingPaddleSubscriptionStatus(user.id),
       userId: user.id,
     });
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
 
   try {
     const access = getCoachCheckoutAccess({
-      globalEnabled: getPaidServicePolicy().newCoachCheckoutOpen ? "true" : "false",
+      globalEnabled: (await getPaidServiceRuntimePolicy()).newCoachCheckoutOpen ? "true" : "false",
       subscriptionStatus: await getBlockingPaddleSubscriptionStatus(user.id),
       userId: user.id,
     });

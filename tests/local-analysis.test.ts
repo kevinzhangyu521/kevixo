@@ -46,7 +46,7 @@ function testAiSalesAreClosedWhileExistingBillingManagementStaysSeparate() {
   const home = readFileSync("app/page.tsx", "utf8");
   const profile = readFileSync("app/profile/page.tsx", "utf8");
   assert(!getPaidServicePolicy({}).aiAvailable, "AI coaching must default to closed");
-  assert(/getPaidServicePolicy\(\)\.newCoachCheckoutOpen/.test(checkoutRoute), "the server checkout route must enforce service availability");
+  assert(/getPaidServiceRuntimePolicy\(\)\)\.newCoachCheckoutOpen/.test(checkoutRoute), "the server checkout route must enforce service availability");
   assert(/Live AI coaching is paused/.test(pricing), "Pricing must not promise immediate unavailable coaching");
   assert(!/Coach is available for \$9\.99\/month/.test(home + profile), "public purchase copy must not claim paused Coach sales are available");
 }

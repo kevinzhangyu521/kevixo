@@ -286,7 +286,7 @@ function testPreparedCheckoutRemainsGated() {
   const account = readFileSync("app/account/page.tsx", "utf8");
   const review = readFileSync("app/review/page.tsx", "utf8");
 
-  assert(/getPaidServicePolicy\(\)\.newCoachCheckoutOpen/.test(route), "Expected a private server-side checkout gate.");
+  assert(/getPaidServiceRuntimePolicy\(\)\)\.newCoachCheckoutOpen/.test(route), "Expected a private server-side checkout gate.");
   assert(!/COACH_CHECKOUT_TEST_USER_IDS/.test(route), "Live Checkout must not use a test allowlist.");
   assert(/export async function GET\(request: Request\)/.test(route), "Expected pricing eligibility to use the authenticated Checkout route.");
   assert(!/request\.json\(|searchParams/.test(route), "Expected the Checkout route not to accept a client-provided user ID.");
