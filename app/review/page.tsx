@@ -34,7 +34,7 @@ import {
 import { findStoredReview, saveStoredReview } from "@/lib/review-store";
 import { buildReviewNextSteps } from "@/lib/review-next-steps";
 import { getKevixoVisitorId, saveGrowthEvent, saveReviewEmail } from "@/lib/growth-client";
-import { getAuthHeaders } from "@/lib/auth-client";
+import { getAuthHeaders, hasPrivateLibraryIdentityChanged } from "@/lib/auth-client";
 import { parseHandHistory } from "@/lib/hand-history/parser";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import type { CoachingReport } from "@/services/ai";
@@ -67,7 +67,9 @@ type ReviewLookupResponse = {
     reviewId: string;
     createdAt: string;
     handHistory: string;
-    report: CoachingReport;
+    report: CoachingReport | null;
+    analysisKind?: "ai_review" | "local_analysis";
+    title?: string;
   };
   error?: string;
 };
@@ -75,6 +77,7 @@ type ReviewLookupResponse = {
 export default function ReviewPage() {
   const hasTrackedReviewView = useRef(false);
   const localReplayRef = useRef<HTMLDivElement>(null);
+  const activeAccount = useRef<string | null | undefined>(undefined);
   const analysisRequestRef = useRef<{ hand: string; requestId: string } | null>(null);
   const [handHistory, setHandHistory] = useState(demoHands[0].hand);
   const [selectedDemoId, setSelectedDemoId] = useState(demoHands[0].id);
@@ -102,8 +105,14 @@ export default function ReviewPage() {
   const [saveEmailStatus, setSaveEmailStatus] = useState("Email is optional.");
   const [isSaveEmailSaving, setIsSaveEmailSaving] = useState(false);
   const [isSaveEmailSent, setIsSaveEmailSent] = useState(false);
-  const [isAccountConnected, setIsAccountConnected] = useState(false);
+  const [accountUserId, setAccountUserId] = useState<string | null>(null);
+  const [saveAllowedFor, setSaveAllowedFor] = useState<string | null>(null);
+  const isAccountConnected = Boolean(accountUserId);
+  const canSaveLocalHand = accountUserId !== null && saveAllowedFor === accountUserId;
   const [isGuestSignupNoticeDismissed, setIsGuestSignupNoticeDismissed] = useState(false);
+  const [localSaveStatus, setLocalSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [localSaveMessage, setLocalSaveMessage] = useState("");
+  const localSaveRequestId = useRef(crypto.randomUUID());
 
   const loadStoredReviewFromServer = useCallback(async (reviewId: string) => {
     try {
@@ -122,16 +131,28 @@ export default function ReviewPage() {
 
       setHandHistory(payload.review.handHistory);
       setSelectedDemoId("");
-      setReport(payload.review.report);
-      setIsReportPersisted(true);
+      if (payload.review.analysisKind === "local_analysis") {
+        const restored = createLocalAnalysis(payload.review.handHistory);
+        if (!restored.ok) throw new Error(restored.error);
+        setLocalAnalysis(restored);
+        setReport(null);
+        setLocalSaveStatus("saved");
+        setLocalSaveMessage("Saved to your private hand library.");
+      } else if (payload.review.report) {
+        setReport(payload.review.report);
+        setLocalAnalysis(null);
+        setIsReportPersisted(true);
+        saveStoredReview(window.localStorage, {
+          reviewId: payload.review.report.reviewId,
+          createdAt: payload.review.createdAt,
+          handHistory: payload.review.handHistory,
+          report: payload.review.report,
+        });
+      } else {
+        throw new Error("Review data is incomplete.");
+      }
       setReviewLookupMessage("");
       setIsGuestSignupNoticeDismissed(false);
-      saveStoredReview(window.localStorage, {
-        reviewId: payload.review.reviewId,
-        createdAt: payload.review.createdAt,
-        handHistory: payload.review.handHistory,
-        report: payload.review.report,
-      });
     } catch {
       setReviewLookupMessage("Review not available.");
     }
@@ -162,6 +183,16 @@ export default function ReviewPage() {
       if (!reviewId && importedHand) {
         setHandHistory(importedHand);
         setSelectedDemoId("");
+      }
+
+      if (!reviewId && new URLSearchParams(window.location.search).get("resumeLocal") === "1") {
+        const pending = window.sessionStorage.getItem("kevixo.pending-local-hand.v1");
+        if (pending) {
+          setHandHistory(pending);
+          setSelectedDemoId("");
+          const restored = createLocalAnalysis(pending);
+          if (restored.ok) setLocalAnalysis(restored);
+        }
       }
     });
 
@@ -197,16 +228,48 @@ export default function ReviewPage() {
 
     const supabase = getSupabaseClient();
 
-    void supabase.auth.getSession().then(({ data }) => {
-      setIsAccountConnected(Boolean(data.session));
-    });
-
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      setIsAccountConnected(Boolean(session));
+      const nextUserId = session?.user.id ?? null;
+      const previousUserId = activeAccount.current;
+      activeAccount.current = nextUserId;
+      if (hasPrivateLibraryIdentityChanged(previousUserId, nextUserId) &&
+        new URLSearchParams(window.location.search).has("reviewId")) {
+        window.location.reload();
+        return;
+      }
+      if (hasPrivateLibraryIdentityChanged(previousUserId, nextUserId)) {
+        localSaveRequestId.current = crypto.randomUUID();
+        setLocalSaveStatus("idle");
+        setLocalSaveMessage("");
+      }
+      setSaveAllowedFor((allowed) => allowed === nextUserId ? allowed : null);
+      setAccountUserId(nextUserId);
     });
 
     return () => data.subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (!accountUserId) return;
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const headers = await getAuthHeaders();
+        if (!headers.Authorization || controller.signal.aborted) return;
+        const response = await fetch("/api/reviews?capability=save-hand", {
+          headers, cache: "no-store", signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const result = await response.json() as { canSaveLocalHand?: boolean };
+        if (!controller.signal.aborted && result.canSaveLocalHand === true) {
+          setSaveAllowedFor(accountUserId);
+        }
+      } catch {
+        // The private save control stays hidden if permission cannot be confirmed.
+      }
+    })();
+    return () => controller.abort();
+  }, [accountUserId]);
 
   useEffect(() => {
     const target = localReplayRef.current;
@@ -233,10 +296,45 @@ export default function ReviewPage() {
     setReport(null);
     setReportSource(null);
     setLocalAnalysis(result);
+    localSaveRequestId.current = crypto.randomUUID();
+    setLocalSaveStatus("idle");
+    setLocalSaveMessage("");
     setLocalAnalysisError("");
     setError("");
     setAnalysisErrorCode("");
     trackLocalAnalysis("completed");
+  }
+
+  async function handleSaveLocalHand() {
+    if (!canSaveLocalHand || !localAnalysis || localSaveStatus === "saving" || localSaveStatus === "saved") return;
+    // Keep the action tied to the analyzed hand even if the user starts a new analysis.
+    const saveRequestId = localSaveRequestId.current;
+    setLocalSaveStatus("saving");
+    setLocalSaveMessage("Saving your private hand…");
+    try {
+      const headers = await getAuthHeaders();
+      if (localSaveRequestId.current !== saveRequestId || activeAccount.current !== accountUserId) return;
+      if (!headers.Authorization) throw new Error("Sign in again before saving this private hand.");
+      const response = await fetch("/api/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: JSON.stringify({ handHistory, saveRequestId }),
+      });
+      const payload = await response.json() as { ok?: boolean; error?: string; review?: { reviewId?: string } };
+      if (!response.ok || !payload.ok) throw new Error(payload.error ?? "Hand could not be saved.");
+      if (localSaveRequestId.current !== saveRequestId) return;
+      setLocalSaveStatus("saved");
+      setLocalSaveMessage("Saved to your private hand library.");
+      window.sessionStorage.removeItem("kevixo.pending-local-hand.v1");
+    } catch (caughtError) {
+      if (localSaveRequestId.current !== saveRequestId) return;
+      setLocalSaveStatus("error");
+      setLocalSaveMessage(caughtError instanceof Error ? caughtError.message : "Hand could not be saved.");
+    }
+  }
+
+  function preserveLocalHandForAuth() {
+    window.sessionStorage.setItem("kevixo.pending-local-hand.v1", handHistory);
   }
 
   async function handleAnalyze(event: FormEvent<HTMLFormElement>) {
@@ -600,6 +698,7 @@ export default function ReviewPage() {
         ) : null}
         {report && reportSource === "demo" ? <SampleAnalysisNotice /> : null}
         {localAnalysis ? <LocalAnalysisSummary result={localAnalysis} /> : null}
+        {localAnalysis && canSaveLocalHand ? <LocalHandSaveCard isAccountConnected={isAccountConnected} status={localSaveStatus} message={localSaveMessage} onSave={handleSaveLocalHand} onPreserveForAuth={preserveLocalHandForAuth} /> : null}
         {localAnalysis ? (
           <div ref={localReplayRef} role="group" aria-label="Local analysis replay" tabIndex={-1} className="scroll-mt-4">
             <PokerReplayLab key={`local-${handHistory}`} handHistory={handHistory} source="user_hand" />
@@ -935,6 +1034,43 @@ function LocalAnalysisSummary({ result }: { result: Extract<LocalAnalysisResult,
       </div>
       <p className="mt-4 text-xs leading-5 text-slate-400">The default point is the latest deterministic heads-up decision supported by the action ledger. Opponent ranges remain explicit user assumptions. No grade, leak score, best action, EV claim, or opponent range is inferred.</p>
       {summary.limitations.length ? <p className="mt-3 text-xs leading-5 text-amber-200">Data limits: {summary.limitations.join(" ")}</p> : null}
+    </Card>
+  );
+}
+
+function LocalHandSaveCard({
+  isAccountConnected,
+  status,
+  message,
+  onSave,
+  onPreserveForAuth,
+}: {
+  isAccountConnected: boolean;
+  status: "idle" | "saving" | "saved" | "error";
+  message: string;
+  onSave: () => void;
+  onPreserveForAuth: () => void;
+}) {
+  const redirect = encodeURIComponent("/review?resumeLocal=1");
+  return (
+    <Card className="fade-in mt-6 border-primary/25 bg-primary/5 p-5 md:p-6" aria-label="Save Local Analysis">
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div>
+          <CardTitle>Save Hand</CardTitle>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">Save this Local Analysis to your private hand library. Nothing is uploaded until you confirm.</p>
+          <p className="mt-2 text-xs leading-5 text-slate-500" role="status" aria-live="polite">{message || (isAccountConnected ? "Ready to save privately." : "Sign in or create a free account to save across devices.")}</p>
+        </div>
+        {isAccountConnected ? (
+          <Button type="button" onClick={onSave} disabled={status === "saving" || status === "saved"}>
+            {status === "saving" ? "Saving…" : status === "saved" ? "Saved" : status === "error" ? "Retry Save" : "Save Hand"}
+          </Button>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            <Button asChild><Link href={`/signup?redirect=${redirect}`} onClick={onPreserveForAuth}>Create Free Account</Link></Button>
+            <Button asChild variant="secondary"><Link href={`/login?redirect=${redirect}`} onClick={onPreserveForAuth}>Sign in</Link></Button>
+          </div>
+        )}
+      </div>
     </Card>
   );
 }
