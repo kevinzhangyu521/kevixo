@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SiteFooter } from "../components/site-footer";
+import { PRODUCT_HUNT_URL } from "../lib/product-hunt";
 
 const expectedLinks = [
   "/review",
@@ -80,8 +81,53 @@ function testKeepsProductHuntHiddenByDefault() {
   }
 }
 
+function testBalancesNavigationAndClarifiesGuideLinks() {
+  const markup = renderToStaticMarkup(<SiteFooter />);
+  const groups = Array.from(markup.matchAll(/<ul\b[^>]*>([\s\S]*?)<\/ul>/g), ([, inner]) => extractLinks(inner).length);
+  assert.deepEqual(groups, [6, 6, 7, 5], "Navigation should be balanced across four columns.");
+  assert.match(markup, /href="\/ai-poker-coach"[^>]*>AI Poker Coach \(Paused\)<\/a>/);
+  assert.match(markup, /href="\/gto-poker-coach"[^>]*>GTO Poker Coach Guide<\/a>/);
+}
+
+function testOnlyRendersRealPromotionLinksBelowBrand() {
+  const defaultMarkup = renderToStaticMarkup(<SiteFooter />);
+  assert(!defaultMarkup.includes('aria-label="Kevixo promotions"'), "No empty promotions area when disabled.");
+  const previousValue = process.env.PRODUCT_HUNT_BADGE_ENABLED;
+  const previousNow = Date.now;
+  const NativeDate = Date;
+  const badgeLaunch = "2026-12-09T00:00:00.000Z";
+  try {
+    process.env.PRODUCT_HUNT_BADGE_ENABLED = "true";
+    globalThis.Date = class extends NativeDate {
+      constructor(value?: string | number) { super(value ?? badgeLaunch); }
+    } as DateConstructor;
+    const badgeMarkup = renderToStaticMarkup(<SiteFooter />);
+    assert(badgeMarkup.includes(PRODUCT_HUNT_URL.replaceAll("&", "&amp;")));
+    assert(badgeMarkup.indexOf('aria-label="Kevixo promotions"') < badgeMarkup.indexOf('aria-label="Footer navigation"'));
+  } finally {
+    if (previousValue === undefined) delete process.env.PRODUCT_HUNT_BADGE_ENABLED;
+    else process.env.PRODUCT_HUNT_BADGE_ENABLED = previousValue;
+    globalThis.Date = NativeDate;
+    assert.equal(Date.now, previousNow);
+  }
+
+  const validUrl = "https://example.org/partner";
+  const hostless = "https:example.org";
+  const invalidMarkup = renderToStaticMarkup(<SiteFooter promotionLinks={[{ label: "Invalid", href: "javascript:alert(1)" }]} />);
+  assert(!invalidMarkup.includes('aria-label="Kevixo promotions"'));
+  const markup = renderToStaticMarkup(<SiteFooter promotionLinks={[
+    { label: "Real destination", href: validUrl },
+    { label: "Invalid", href: hostless },
+  ]} />);
+  assert.match(markup, /href="https:\/\/example.org\/partner"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/);
+  assert(!markup.includes(hostless));
+  assert(!markup.includes("<script"));
+}
+
 testKeepsEveryExistingFooterLink();
 testRendersFiveBalancedFooterAreasWithoutDescriptions();
 testKeepsProductHuntHiddenByDefault();
+testBalancesNavigationAndClarifiesGuideLinks();
+testOnlyRendersRealPromotionLinksBelowBrand();
 
 console.log("site footer tests passed");
