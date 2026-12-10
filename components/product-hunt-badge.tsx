@@ -27,7 +27,7 @@ export function ProductHuntBadge() {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={PRODUCT_HUNT_BADGE_IMAGE_URL}
-        alt="Kevixo - AI Poker Hand Analyzer & Personal Poker Coach | Product Hunt"
+        alt="Kevixo on Product Hunt"
         width={250}
         height={54}
         loading="lazy"
