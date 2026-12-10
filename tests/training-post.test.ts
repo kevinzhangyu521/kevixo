@@ -6,7 +6,7 @@ import {
   TrainingValidationError,
   type TrainingRecord,
 } from "../lib/training-server";
-import { createTrainingPost } from "../app/api/training/route";
+import { createTrainingPost } from "../lib/training-route-handlers";
 
 const currentTraining: Training = {
   source: "latest_review",

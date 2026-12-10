@@ -1,4 +1,5 @@
-import { createTrainingGet } from "../app/api/training/route";
+import * as trainingRoute from "../app/api/training/route";
+import { createTrainingGet } from "../lib/training-route-handlers";
 import { getTrainingWithDependencies, type TrainingDatabase } from "../lib/training-server";
 
 function assert(value: unknown, message: string) {
@@ -16,6 +17,10 @@ function createDatabase() {
 }
 
 async function run() {
+  assert(
+    Object.keys(trainingRoute).sort().join(",") === "GET,POST,PUT",
+    "Next.js training route must export only its HTTP methods",
+  );
   let seen = "";
   const ok = createTrainingGet({
     getUser: async () => ({ id: "user-a" }),
