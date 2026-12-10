@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { createFullReviewMarkdown } from "@/lib/full-review-export";
 import { createLocalAnalysisMarkdown } from "@/lib/local-analysis";
+import { HandPracticePanel } from "@/components/hand-practice-panel";
+import { getHandPractice } from "@/lib/poker-lab/hand-practice";
 import { buildReplayLedger } from "@/lib/poker-lab/ledger";
 import { formatMoney, type PokerStreet } from "@/lib/poker-lab/model";
 import { parsePokerStarsHand } from "@/lib/poker-lab/parser";
@@ -26,7 +28,15 @@ const homeLabs = [
   { id: "what-if", label: "What-If Lab" },
 ] as const;
 
-export function PokerReplayLab({ handHistory, report, source = "user_hand", homeDemo = false }: { handHistory: string; report?: CoachingReport; source?: "demo" | "user_hand"; homeDemo?: boolean }) {
+export function PokerReplayLab({
+  handHistory, report, source = "user_hand", homeDemo = false, onPracticeVisibilityChange,
+}: {
+  handHistory: string;
+  report?: CoachingReport;
+  source?: "demo" | "user_hand";
+  homeDemo?: boolean;
+  onPracticeVisibilityChange?: (visible: boolean) => void;
+}) {
   const [homeLab, setHomeLab] = useState<(typeof homeLabs)[number]["id"]>("replay");
   const parsed = useMemo(() => parsePokerStarsHand(handHistory), [handHistory]);
   const replay = useMemo(() => parsed.hand ? buildReplayLedger(parsed.hand) : null, [parsed.hand]);
@@ -37,6 +47,11 @@ export function PokerReplayLab({ handHistory, report, source = "user_hand", home
     return report ? findCoachingDecisionIndex(replay, report) : findSupportedDecisionIndex(replay);
   });
   const [playing, setPlaying] = useState(false);
+  const [practicePosition, setPracticePosition] = useState<{ replay: typeof replay; index: number } | null>(null);
+  const practiceTrigger = useRef<HTMLButtonElement>(null);
+  const equityDestination = useRef<HTMLDivElement>(null);
+  const whatIfDestination = useRef<HTMLDivElement>(null);
+  const inPractice = practicePosition !== null && practicePosition.replay === replay && practicePosition.index === index;
   const [speed, setSpeed] = useState(1);
   const [includeRaw, setIncludeRaw] = useState(false);
   const [includeMath, setIncludeMath] = useState(false);
@@ -45,8 +60,13 @@ export function PokerReplayLab({ handHistory, report, source = "user_hand", home
   const [whatIfScenarios, setWhatIfScenarios] = useState<WhatIfScenario[]>([]);
   const [status, setStatus] = useState("Ready to copy.");
   const [manualCopyText, setManualCopyText] = useState("");
+  useLayoutEffect(() => {
+    if (!inPractice || !onPracticeVisibilityChange) return;
+    onPracticeVisibilityChange(true);
+    return () => onPracticeVisibilityChange(false);
+  }, [inPractice, onPracticeVisibilityChange]);
   useEffect(() => {
-    if (!playing || !replay) return;
+    if (!playing || !replay || inPractice) return;
     if (index >= replay.snapshots.length - 1) return;
     const timer = window.setTimeout(() => {
       const nextIndex = Math.min(index + 1, replay.snapshots.length - 1);
@@ -54,13 +74,30 @@ export function PokerReplayLab({ handHistory, report, source = "user_hand", home
       if (nextIndex === replay.snapshots.length - 1) setPlaying(false);
     }, 900 / speed);
     return () => window.clearTimeout(timer);
-  }, [index, playing, replay, speed]);
+  }, [index, playing, replay, speed, inPractice]);
 
   if (!parsed.hand || !replay) {
     return <Card className="mt-8 border-amber-400/25 bg-amber-400/5"><CardTitle>Replay unavailable</CardTitle><p className="mt-3 text-sm leading-6 text-slate-300">{parsed.issues[0] ?? "This hand cannot be replayed safely yet."} The original hand and coaching report remain available.</p></Card>;
   }
   const snapshot = replay.snapshots[Math.min(index, replay.snapshots.length - 1)];
   const hand = parsed.hand;
+  const exercise = homeDemo || report ? null : getHandPractice(replay, index, parsed.status);
+  const practiceVisible = Boolean(inPractice && exercise);
+
+  function moveTo(next: number | ((current: number) => number)) {
+    setPlaying(false);
+    setPracticePosition(null);
+    setIndex(next);
+  }
+
+  function exitPractice(lab?: "equity" | "what-if") {
+    setPracticePosition(null);
+    window.requestAnimationFrame(() => {
+      const destination = lab === "equity" ? equityDestination.current
+        : lab === "what-if" ? whatIfDestination.current : practiceTrigger.current;
+      destination?.focus();
+    });
+  }
   const potChart = buildPotChart(replay.snapshots.map((item) => item.pot), { left: 8, right: 92, top: 7, bottom: 37 });
   const potPoints = potChart.points.map(([x, y]) => `${x},${y}`).join(" ");
   const currentPotPoint = potChart.points[Math.min(index, potChart.points.length - 1)];
@@ -79,6 +116,9 @@ export function PokerReplayLab({ handHistory, report, source = "user_hand", home
       setStatus("Clipboard access failed. Select and copy the review below manually.");
     }
   }
+
+  const equityLab = <EquityRangeLab hand={hand} snapshot={snapshot} autoCalculate={!homeDemo && source === "demo" && index === supportedDecisionIndex} onJumpToSupportedDecision={index === supportedDecisionIndex ? undefined : () => { moveTo(supportedDecisionIndex); }} onAnalysisChange={setMathAnalysis} onSelectStreet={(street) => { const target = replay.snapshots.findIndex((item) => item.street === street); if (target >= 0) { moveTo(target); } }} />;
+  const whatIfLab = <WhatIfLab key={snapshot.index} hand={hand} snapshot={snapshot} onScenariosChange={setWhatIfScenarios} />;
 
   return (
     <section className={homeDemo ? "notranslate min-w-0" : "notranslate fade-in mt-8"} aria-label={homeDemo ? "Interactive poker demo" : "Visual Replay Lab"} translate="no">
@@ -105,8 +145,8 @@ export function PokerReplayLab({ handHistory, report, source = "user_hand", home
           {[...parsed.issues, ...replay.issues].length ? <div className="mt-4 rounded-xl border border-amber-400/25 bg-amber-400/5 p-3 text-sm leading-6 text-amber-100">Limited replay: {[...parsed.issues, ...replay.issues].join(" ")}</div> : null}
         </div>}
 
-        {(!homeDemo || homeLab === "replay") && <div className={homeDemo ? "" : "grid gap-0 xl:grid-cols-[minmax(0,1.45fr)_minmax(330px,.55fr)]"}>
-          <div className={homeDemo ? "p-3" : "p-4 md:p-6"}>
+        {(!homeDemo || homeLab === "replay") && <div className={homeDemo || practiceVisible ? "" : "grid gap-0 xl:grid-cols-[minmax(0,1.45fr)_minmax(330px,.55fr)]"}>
+          <div className={homeDemo ? "p-3" : practiceVisible ? "mx-auto max-w-[808px] p-4 md:p-6" : "p-4 md:p-6"}>
             <div className="relative mx-auto aspect-[4/3] w-full max-w-[760px] overflow-hidden rounded-[38%] border-4 border-slate-700 bg-[radial-gradient(ellipse_at_center,#14532d_0%,#064e3b_55%,#022c22_100%)] shadow-[inset_0_0_80px_rgba(0,0,0,.45)] sm:aspect-[16/10]">
               <div className="absolute inset-0">
                 {snapshot.players.map((player, playerIndex) => <PlayerSeat key={player.name} player={player} index={playerIndex} heroIndex={snapshot.players.findIndex((candidate) => candidate.isHero)} playerCount={snapshot.players.length} />)}
@@ -117,18 +157,34 @@ export function PokerReplayLab({ handHistory, report, source = "user_hand", home
               </div>
             </div>
 
-            <div className={homeDemo ? "mt-3 grid grid-cols-3 gap-1.5 [&>button]:min-h-11 [&>button]:min-w-0 [&>button]:px-1" : "mt-5 flex flex-wrap items-center gap-2"} aria-label="Replay controls">
-              <Button type="button" variant="secondary" onClick={() => { if (homeDemo && index === replay.snapshots.length - 1) setIndex(0); setPlaying((value) => !value); }}>{playing ? "Pause" : "Play"}</Button>
-              <Button type="button" variant="secondary" aria-label="Previous Action" disabled={homeDemo && index === 0} onClick={() => { setPlaying(false); setIndex((value) => Math.max(0, value - 1)); }}>{homeDemo ? "Previous" : "Previous Action"}</Button>
-              <Button type="button" variant="secondary" aria-label="Next Action" disabled={homeDemo && index === replay.snapshots.length - 1} onClick={() => { setPlaying(false); setIndex((value) => Math.min(replay.snapshots.length - 1, value + 1)); }}>{homeDemo ? "Next" : "Next Action"}</Button>
-              {!homeDemo && <><Button type="button" variant="secondary" onClick={() => { setPlaying(false); setIndex(0); }}>Restart</Button>
-              <label className="ml-auto flex items-center gap-2 text-xs text-slate-400">Playback Speed<select value={speed} onChange={(event) => setSpeed(Number(event.target.value))} className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-slate-100"><option value={0.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option></select></label></>}
+            <div className={homeDemo ? "mt-3 grid grid-cols-3 gap-1.5 [&>button]:min-h-11 [&>button]:min-w-0 [&>button]:px-1" : practiceVisible ? "mt-3 grid grid-cols-4 gap-1.5 [&>button]:min-w-0 [&>button]:px-1" : "mt-5 flex flex-wrap items-center gap-2"} aria-label="Replay controls">
+              <Button type="button" variant="secondary" onClick={() => { if (homeDemo && index === replay.snapshots.length - 1) setIndex(0); setPracticePosition(null); setPlaying((value) => !value); }}>{playing ? "Pause" : "Play"}</Button>
+              <Button type="button" variant="secondary" aria-label="Previous Action" disabled={homeDemo && index === 0} onClick={() => { moveTo((value) => Math.max(0, value - 1)); }}>{practiceVisible ? "Prev" : homeDemo ? "Previous" : "Previous Action"}</Button>
+              <Button type="button" variant="secondary" aria-label="Next Action" disabled={homeDemo && index === replay.snapshots.length - 1} onClick={() => { moveTo((value) => Math.min(replay.snapshots.length - 1, value + 1)); }}>{homeDemo || practiceVisible ? "Next" : "Next Action"}</Button>
+              {!homeDemo && <><Button type="button" variant="secondary" onClick={() => { moveTo(0); }}>Restart</Button>
+              {!practiceVisible && <label className="ml-auto flex items-center gap-2 text-xs text-slate-400">Playback Speed<select value={speed} onChange={(event) => setSpeed(Number(event.target.value))} className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-slate-100"><option value={0.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option></select></label>}</>}
             </div>
             {homeDemo && <p className="mt-2 text-center text-xs text-slate-300" role="status"><span className="capitalize">{snapshot.street}</span> · Step {index + 1} of {replay.snapshots.length}</p>}
-            {!homeDemo && <div className="mt-3 flex flex-wrap gap-2">{streetLabels.map(({ street, label }) => { const target = replay.snapshots.findIndex((item) => item.street === street); return target >= 0 ? <button key={street} type="button" onClick={() => { setPlaying(false); setIndex(target); }} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${snapshot.street === street ? "border-primary/60 bg-primary/15 text-primary" : "border-slate-700 text-slate-300"}`}>{label}</button> : null; })}</div>}
+            {!homeDemo && <div className="mt-3 flex flex-wrap gap-2">{streetLabels.map(({ street, label }) => { const target = replay.snapshots.findIndex((item) => item.street === street); return target >= 0 ? <button key={street} type="button" onClick={() => { moveTo(target); }} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${snapshot.street === street ? "border-primary/60 bg-primary/15 text-primary" : "border-slate-700 text-slate-300"}`}>{label}</button> : null; })}</div>}
+            {exercise && (practiceVisible ? (
+              <HandPracticePanel
+                key={snapshot.index}
+                exercise={exercise} street={snapshot.street}
+                potLabel={formatMoney(exercise.pot, hand.currency, hand.unitScale)}
+                callLabel={formatMoney(exercise.amountToCall, hand.currency, hand.unitScale)}
+                onReturn={() => exitPractice()} onOpenLab={exitPractice}
+              />
+            ) : (
+              <Button asChild className="mt-4 min-h-11">
+                <button ref={practiceTrigger} type="button" onClick={() => {
+                  setPlaying(false);
+                  setPracticePosition({ replay, index });
+                }}>Practice This Hand</button>
+              </Button>
+            ))}
           </div>
 
-          {!homeDemo && <div className="border-t border-slate-800 p-4 md:p-6 xl:border-l xl:border-t-0">
+          {!homeDemo && !practiceVisible && <div className="border-t border-slate-800 p-4 md:p-6 xl:border-l xl:border-t-0">
             <CardTitle>Mathematical Facts</CardTitle>
             <div className="mt-4 grid grid-cols-2 gap-3">
               <Fact label="Current pot" value={formatMoney(snapshot.pot, hand.currency, hand.unitScale)} />
@@ -151,9 +207,9 @@ export function PokerReplayLab({ handHistory, report, source = "user_hand", home
           </div>}
         </div>}
 
-        {!homeDemo && <><div className="border-t border-slate-800 p-4 md:p-6">
+        {!homeDemo && !practiceVisible && <><div className="border-t border-slate-800 p-4 md:p-6">
           <CardTitle>Action Timeline</CardTitle>
-          <div className="mt-4 max-h-64 space-y-2 overflow-y-auto pr-1">{replay.snapshots.map((item, snapshotIndex) => ({ item, snapshotIndex })).filter(({ item }) => item.action).map(({ item, snapshotIndex }) => { const action = item.action!; const player = hand.players.find((candidate) => candidate.name === action.actor); return <button key={action.id} type="button" onClick={() => { setPlaying(false); setIndex(snapshotIndex); }} className={`grid w-full grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border px-3 py-3 text-left text-sm ${index === snapshotIndex ? "border-primary/50 bg-primary/10" : "border-slate-800 bg-slate-950/45 hover:border-slate-700"}`}><span className="text-xs font-semibold uppercase text-primary">{action.street}</span><span className="min-w-0 text-slate-200"><strong>{action.actor}</strong> <span className="text-slate-500">({player?.position})</span> · {actionLabel(action.kind)}{(action.amountTo ?? action.amount) != null ? ` ${formatMoney((action.amountTo ?? action.amount)!, hand.currency, hand.unitScale)}` : ""}</span><span className="text-xs text-slate-500">Pot {formatMoney(item.pot, hand.currency, hand.unitScale)}</span></button>; })}</div>
+          <div className="mt-4 max-h-64 space-y-2 overflow-y-auto pr-1">{replay.snapshots.map((item, snapshotIndex) => ({ item, snapshotIndex })).filter(({ item }) => item.action).map(({ item, snapshotIndex }) => { const action = item.action!; const player = hand.players.find((candidate) => candidate.name === action.actor); return <button key={action.id} type="button" onClick={() => { moveTo(snapshotIndex); }} className={`grid w-full grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border px-3 py-3 text-left text-sm ${index === snapshotIndex ? "border-primary/50 bg-primary/10" : "border-slate-800 bg-slate-950/45 hover:border-slate-700"}`}><span className="text-xs font-semibold uppercase text-primary">{action.street}</span><span className="min-w-0 text-slate-200"><strong>{action.actor}</strong> <span className="text-slate-500">({player?.position})</span> · {actionLabel(action.kind)}{(action.amountTo ?? action.amount) != null ? ` ${formatMoney((action.amountTo ?? action.amount)!, hand.currency, hand.unitScale)}` : ""}</span><span className="text-xs text-slate-500">Pot {formatMoney(item.pot, hand.currency, hand.unitScale)}</span></button>; })}</div>
         </div>
 
         <div className="border-t border-slate-800 p-4 md:p-6">
@@ -163,8 +219,14 @@ export function PokerReplayLab({ handHistory, report, source = "user_hand", home
           </div><p className="mt-3 text-xs text-slate-500" role="status">{status}</p>
           {manualCopyText ? <textarea readOnly aria-label="Manual review copy" value={manualCopyText} onFocus={(event) => event.currentTarget.select()} className="mt-3 h-48 w-full rounded-xl border border-amber-300/30 bg-slate-950 p-3 font-mono text-xs leading-5 text-slate-200" /> : null}
         </div></>}
-        {(!homeDemo || homeLab === "equity") && <EquityRangeLab hand={hand} snapshot={snapshot} autoCalculate={!homeDemo && source === "demo" && index === supportedDecisionIndex} onJumpToSupportedDecision={index === supportedDecisionIndex ? undefined : () => { setPlaying(false); setIndex(supportedDecisionIndex); }} onAnalysisChange={setMathAnalysis} onSelectStreet={(street) => { const target = replay.snapshots.findIndex((item) => item.street === street); if (target >= 0) { setPlaying(false); setIndex(target); } }} />}
-        {(!homeDemo || homeLab === "what-if") && <WhatIfLab key={snapshot.index} hand={hand} snapshot={snapshot} onScenariosChange={setWhatIfScenarios} />}
+        {homeDemo ? (
+          <>{homeLab === "equity" && equityLab}{homeLab === "what-if" && whatIfLab}</>
+        ) : (
+          <div hidden={practiceVisible}>
+            <div ref={equityDestination} tabIndex={-1} aria-label="Equity Lab" role="region">{equityLab}</div>
+            <div ref={whatIfDestination} tabIndex={-1} aria-label="What-If Lab" role="region">{whatIfLab}</div>
+          </div>
+        )}
       </Card>
     </section>
   );
