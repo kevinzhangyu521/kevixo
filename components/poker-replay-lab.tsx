@@ -20,10 +20,22 @@ const streetLabels: Array<{ street: PokerStreet; label: string }> = [
   { street: "turn", label: "Turn" }, { street: "river", label: "River" }, { street: "showdown", label: "Showdown" },
 ];
 
-export function PokerReplayLab({ handHistory, report, source = "user_hand" }: { handHistory: string; report?: CoachingReport; source?: "demo" | "user_hand" }) {
+const homeLabs = [
+  { id: "replay", label: "Replay" },
+  { id: "equity", label: "Equity Lab" },
+  { id: "what-if", label: "What-If Lab" },
+] as const;
+
+export function PokerReplayLab({ handHistory, report, source = "user_hand", homeDemo = false }: { handHistory: string; report?: CoachingReport; source?: "demo" | "user_hand"; homeDemo?: boolean }) {
+  const [homeLab, setHomeLab] = useState<(typeof homeLabs)[number]["id"]>("replay");
   const parsed = useMemo(() => parsePokerStarsHand(handHistory), [handHistory]);
   const replay = useMemo(() => parsed.hand ? buildReplayLedger(parsed.hand) : null, [parsed.hand]);
-  const [index, setIndex] = useState(() => replay ? report ? findCoachingDecisionIndex(replay, report) : findSupportedDecisionIndex(replay) : 0);
+  const homeExampleIndex = replay?.snapshots.findIndex((item) => item.street === "turn") ?? -1;
+  const [index, setIndex] = useState(() => {
+    if (!replay) return 0;
+    if (homeDemo && homeExampleIndex >= 0) return homeExampleIndex;
+    return report ? findCoachingDecisionIndex(replay, report) : findSupportedDecisionIndex(replay);
+  });
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [includeRaw, setIncludeRaw] = useState(false);
@@ -69,17 +81,32 @@ export function PokerReplayLab({ handHistory, report, source = "user_hand" }: { 
   }
 
   return (
-    <section className="notranslate fade-in mt-8" aria-label="Visual Replay Lab" translate="no">
+    <section className={homeDemo ? "notranslate min-w-0" : "notranslate fade-in mt-8"} aria-label={homeDemo ? "Interactive poker demo" : "Visual Replay Lab"} translate="no">
       <Card className="overflow-hidden border-primary/30 bg-slate-950/72 p-0">
-        <div className="border-b border-slate-800 p-5 md:p-6">
+        {homeDemo ? (
+          <div className="border-b border-slate-800 p-3">
+            <h2 className="mb-2 text-sm font-semibold text-slate-100">Try a sample hand</h2>
+            <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Demo tools">
+              {homeLabs.map(({ id, label }) => (
+                <button key={id} type="button" aria-pressed={homeLab === id} onClick={() => { setPlaying(false); setHomeLab(id); }}
+                  className={`min-h-11 rounded-lg border px-1 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-primary ${homeLab === id ? "border-primary bg-primary/15 text-primary" : "border-slate-700 text-slate-200 hover:border-primary/60"}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {homeLab !== "replay" && homeExampleIndex >= 0 && index !== homeExampleIndex && (
+              <button type="button" className="mt-2 min-h-10 text-xs font-semibold text-primary" onClick={() => setIndex(homeExampleIndex)}>Return to sample turn</button>
+            )}
+          </div>
+        ) : <div className="border-b border-slate-800 p-5 md:p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Visual first · verified actions</p>
           <CardTitle className="mt-2">Visual Replay Lab</CardTitle>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Replay the recorded action one step at a time. Pot, stacks, and odds come from the hand history—not the AI report.</p>
           {[...parsed.issues, ...replay.issues].length ? <div className="mt-4 rounded-xl border border-amber-400/25 bg-amber-400/5 p-3 text-sm leading-6 text-amber-100">Limited replay: {[...parsed.issues, ...replay.issues].join(" ")}</div> : null}
-        </div>
+        </div>}
 
-        <div className="grid gap-0 xl:grid-cols-[minmax(0,1.45fr)_minmax(330px,.55fr)]">
-          <div className="p-4 md:p-6">
+        {(!homeDemo || homeLab === "replay") && <div className={homeDemo ? "" : "grid gap-0 xl:grid-cols-[minmax(0,1.45fr)_minmax(330px,.55fr)]"}>
+          <div className={homeDemo ? "p-3" : "p-4 md:p-6"}>
             <div className="relative mx-auto aspect-[4/3] w-full max-w-[760px] overflow-hidden rounded-[38%] border-4 border-slate-700 bg-[radial-gradient(ellipse_at_center,#14532d_0%,#064e3b_55%,#022c22_100%)] shadow-[inset_0_0_80px_rgba(0,0,0,.45)] sm:aspect-[16/10]">
               <div className="absolute inset-0">
                 {snapshot.players.map((player, playerIndex) => <PlayerSeat key={player.name} player={player} index={playerIndex} heroIndex={snapshot.players.findIndex((candidate) => candidate.isHero)} playerCount={snapshot.players.length} />)}
@@ -90,17 +117,18 @@ export function PokerReplayLab({ handHistory, report, source = "user_hand" }: { 
               </div>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center gap-2" aria-label="Replay controls">
-              <Button type="button" variant="secondary" onClick={() => setPlaying((value) => !value)}>{playing ? "Pause" : "Play"}</Button>
-              <Button type="button" variant="secondary" aria-label="Previous Action" onClick={() => { setPlaying(false); setIndex((value) => Math.max(0, value - 1)); }}>Previous Action</Button>
-              <Button type="button" variant="secondary" aria-label="Next Action" onClick={() => { setPlaying(false); setIndex((value) => Math.min(replay.snapshots.length - 1, value + 1)); }}>Next Action</Button>
-              <Button type="button" variant="secondary" onClick={() => { setPlaying(false); setIndex(0); }}>Restart</Button>
-              <label className="ml-auto flex items-center gap-2 text-xs text-slate-400">Playback Speed<select value={speed} onChange={(event) => setSpeed(Number(event.target.value))} className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-slate-100"><option value={0.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option></select></label>
+            <div className={homeDemo ? "mt-3 grid grid-cols-3 gap-1.5 [&>button]:min-h-11 [&>button]:min-w-0 [&>button]:px-1" : "mt-5 flex flex-wrap items-center gap-2"} aria-label="Replay controls">
+              <Button type="button" variant="secondary" onClick={() => { if (homeDemo && index === replay.snapshots.length - 1) setIndex(0); setPlaying((value) => !value); }}>{playing ? "Pause" : "Play"}</Button>
+              <Button type="button" variant="secondary" aria-label="Previous Action" disabled={homeDemo && index === 0} onClick={() => { setPlaying(false); setIndex((value) => Math.max(0, value - 1)); }}>{homeDemo ? "Previous" : "Previous Action"}</Button>
+              <Button type="button" variant="secondary" aria-label="Next Action" disabled={homeDemo && index === replay.snapshots.length - 1} onClick={() => { setPlaying(false); setIndex((value) => Math.min(replay.snapshots.length - 1, value + 1)); }}>{homeDemo ? "Next" : "Next Action"}</Button>
+              {!homeDemo && <><Button type="button" variant="secondary" onClick={() => { setPlaying(false); setIndex(0); }}>Restart</Button>
+              <label className="ml-auto flex items-center gap-2 text-xs text-slate-400">Playback Speed<select value={speed} onChange={(event) => setSpeed(Number(event.target.value))} className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-slate-100"><option value={0.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option></select></label></>}
             </div>
-            <div className="mt-3 flex flex-wrap gap-2">{streetLabels.map(({ street, label }) => { const target = replay.snapshots.findIndex((item) => item.street === street); return target >= 0 ? <button key={street} type="button" onClick={() => { setPlaying(false); setIndex(target); }} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${snapshot.street === street ? "border-primary/60 bg-primary/15 text-primary" : "border-slate-700 text-slate-300"}`}>{label}</button> : null; })}</div>
+            {homeDemo && <p className="mt-2 text-center text-xs text-slate-300" role="status"><span className="capitalize">{snapshot.street}</span> · Step {index + 1} of {replay.snapshots.length}</p>}
+            {!homeDemo && <div className="mt-3 flex flex-wrap gap-2">{streetLabels.map(({ street, label }) => { const target = replay.snapshots.findIndex((item) => item.street === street); return target >= 0 ? <button key={street} type="button" onClick={() => { setPlaying(false); setIndex(target); }} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${snapshot.street === street ? "border-primary/60 bg-primary/15 text-primary" : "border-slate-700 text-slate-300"}`}>{label}</button> : null; })}</div>}
           </div>
 
-          <div className="border-t border-slate-800 p-4 md:p-6 xl:border-l xl:border-t-0">
+          {!homeDemo && <div className="border-t border-slate-800 p-4 md:p-6 xl:border-l xl:border-t-0">
             <CardTitle>Mathematical Facts</CardTitle>
             <div className="mt-4 grid grid-cols-2 gap-3">
               <Fact label="Current pot" value={formatMoney(snapshot.pot, hand.currency, hand.unitScale)} />
@@ -120,10 +148,10 @@ export function PokerReplayLab({ handHistory, report, source = "user_hand" }: { 
               <text x="8" y="45" fill="#94a3b8" fontSize="4">Start</text><text x="92" y="45" textAnchor="end" fill="#94a3b8" fontSize="4">After payout</text><text x="8" y="5" fill="#7dd3fc" fontSize="4">Peak {formatMoney(potChart.maxValue, hand.currency, hand.unitScale)}</text>
             </svg>
             <p className="mt-2 text-xs text-slate-500">Peak is the pot before payout. The final point is the amount remaining after recorded awards and returns.</p>
-          </div>
-        </div>
+          </div>}
+        </div>}
 
-        <div className="border-t border-slate-800 p-4 md:p-6">
+        {!homeDemo && <><div className="border-t border-slate-800 p-4 md:p-6">
           <CardTitle>Action Timeline</CardTitle>
           <div className="mt-4 max-h-64 space-y-2 overflow-y-auto pr-1">{replay.snapshots.map((item, snapshotIndex) => ({ item, snapshotIndex })).filter(({ item }) => item.action).map(({ item, snapshotIndex }) => { const action = item.action!; const player = hand.players.find((candidate) => candidate.name === action.actor); return <button key={action.id} type="button" onClick={() => { setPlaying(false); setIndex(snapshotIndex); }} className={`grid w-full grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border px-3 py-3 text-left text-sm ${index === snapshotIndex ? "border-primary/50 bg-primary/10" : "border-slate-800 bg-slate-950/45 hover:border-slate-700"}`}><span className="text-xs font-semibold uppercase text-primary">{action.street}</span><span className="min-w-0 text-slate-200"><strong>{action.actor}</strong> <span className="text-slate-500">({player?.position})</span> · {actionLabel(action.kind)}{(action.amountTo ?? action.amount) != null ? ` ${formatMoney((action.amountTo ?? action.amount)!, hand.currency, hand.unitScale)}` : ""}</span><span className="text-xs text-slate-500">Pot {formatMoney(item.pot, hand.currency, hand.unitScale)}</span></button>; })}</div>
         </div>
@@ -134,9 +162,9 @@ export function PokerReplayLab({ handHistory, report, source = "user_hand" }: { 
             <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" onClick={() => void copyReview()}>Copy Full Review</Button></div>
           </div><p className="mt-3 text-xs text-slate-500" role="status">{status}</p>
           {manualCopyText ? <textarea readOnly aria-label="Manual review copy" value={manualCopyText} onFocus={(event) => event.currentTarget.select()} className="mt-3 h-48 w-full rounded-xl border border-amber-300/30 bg-slate-950 p-3 font-mono text-xs leading-5 text-slate-200" /> : null}
-        </div>
-        <EquityRangeLab hand={hand} snapshot={snapshot} autoCalculate={source === "demo" && index === supportedDecisionIndex} onJumpToSupportedDecision={index === supportedDecisionIndex ? undefined : () => { setPlaying(false); setIndex(supportedDecisionIndex); }} onAnalysisChange={setMathAnalysis} onSelectStreet={(street) => { const target = replay.snapshots.findIndex((item) => item.street === street); if (target >= 0) { setPlaying(false); setIndex(target); } }} />
-        <WhatIfLab key={snapshot.index} hand={hand} snapshot={snapshot} onScenariosChange={setWhatIfScenarios} />
+        </div></>}
+        {(!homeDemo || homeLab === "equity") && <EquityRangeLab hand={hand} snapshot={snapshot} autoCalculate={!homeDemo && source === "demo" && index === supportedDecisionIndex} onJumpToSupportedDecision={index === supportedDecisionIndex ? undefined : () => { setPlaying(false); setIndex(supportedDecisionIndex); }} onAnalysisChange={setMathAnalysis} onSelectStreet={(street) => { const target = replay.snapshots.findIndex((item) => item.street === street); if (target >= 0) { setPlaying(false); setIndex(target); } }} />}
+        {(!homeDemo || homeLab === "what-if") && <WhatIfLab key={snapshot.index} hand={hand} snapshot={snapshot} onScenariosChange={setWhatIfScenarios} />}
       </Card>
     </section>
   );

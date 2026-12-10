@@ -4,17 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { PokerReplayLab } from "@/components/poker-replay-lab";
+import { demoHands } from "@/lib/demo-hands";
 import { blogArticles } from "@/lib/blog";
 import { getHomepageStats, supportedPokerSites, type HomepageStats } from "@/lib/homepage-stats";
 
 export const dynamic = "force-dynamic";
-
-const valueProps = [
-  "One free real hand analysis",
-  "No signup required",
-  "Review one hand in under 60 seconds",
-  "Built for Texas Hold'em decisions",
-];
 
 const exampleReview = {
   grade: "B-",
@@ -163,7 +158,7 @@ export default async function LandingPage() {
 
 function LearningToolsSection() {
   return (
-    <section className="mx-auto w-full max-w-6xl px-5 py-16 md:py-24">
+    <section className="mx-auto w-full max-w-6xl px-5 py-7 md:py-14">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="max-w-3xl">
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
@@ -178,7 +173,7 @@ function LearningToolsSection() {
           without changing your current workflow.
         </p>
       </div>
-      <div className="mt-8 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-3">
         {learningTools.map((tool) => (
           <Link
             key={tool.href}
@@ -188,7 +183,7 @@ function LearningToolsSection() {
             <span className="text-sm font-semibold text-slate-100 transition group-hover:text-primary">
               {tool.title}
             </span>
-            <span className="mt-2 block text-sm leading-6 text-slate-500">
+            <span className="mt-2 hidden text-sm leading-6 text-slate-500 md:block">
               {tool.description}
             </span>
           </Link>
@@ -200,61 +195,22 @@ function LearningToolsSection() {
 
 function HeroSection() {
   return (
-    <section className="mx-auto grid min-h-[calc(100vh-104px)] w-full max-w-6xl gap-10 px-5 pb-12 pt-8 md:grid-cols-[1.04fr_0.96fr] md:items-center md:gap-16 md:pt-0">
-      <div className="fade-in">
-        <p className="mb-5 text-sm font-semibold uppercase tracking-[0.2em] text-primary">
-          AI Poker Coaching
-        </p>
-        <h1 className="max-w-4xl text-5xl font-semibold leading-[0.96] text-slate-50 md:text-7xl">
-          AI Poker Hand Review
+    <section className="mx-auto grid w-full max-w-6xl gap-5 px-4 pb-6 pt-5 sm:px-5 md:grid-cols-[.8fr_1.2fr] md:items-center md:gap-10 md:py-12">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Visual poker analysis</p>
+        <h1 className="mt-2 text-[clamp(2rem,7vw,3.75rem)] font-semibold leading-tight tracking-tight text-slate-50">
+          Replay the hand. Study the decision.
         </h1>
-        <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-300">
-          Paste one hand history and get a clear coaching report that explains the mistake,
-          the better decision, and what to practice next.
+        <p className="mt-2 text-sm leading-6 text-slate-300 md:text-base">
+          See the action, calculate equity, and test what would change. Free, no signup needed.
         </p>
-        <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <Button
-            asChild
-            className="min-h-14 min-w-48 px-7 text-base shadow-[0_0_36px_rgba(59,201,255,0.22)] hover:-translate-y-0.5 hover:shadow-[0_0_52px_rgba(59,201,255,0.32)]"
-          >
-            <AnalyticsLink href="/review" event="analyze_button_clicked">
-              Analyze Free
-            </AnalyticsLink>
-          </Button>
-          <Button asChild variant="secondary" className="min-h-14 px-7 text-base">
-            <Link href="#example-review">View Example Review</Link>
-          </Button>
-        </div>
-
-        <div className="mt-4 flex flex-wrap gap-2">
-          {valueProps.map((item) => (
-            <span
-              key={item}
-              className="rounded-full border border-slate-800 bg-slate-950/45 px-3 py-1 text-xs leading-5 text-slate-300 md:text-[13px]"
-            >
-              <span className="mr-2 text-primary">Included</span>
-              {item}
-            </span>
-          ))}
-        </div>
+        <Button asChild className="mt-4 min-h-11 px-5">
+          <AnalyticsLink href="/review" event="analyze_button_clicked">
+            Analyze Free
+          </AnalyticsLink>
+        </Button>
       </div>
-
-      <Card className="fade-in relative overflow-hidden border-slate-700/70 bg-surface/86 p-0 shadow-[0_0_0_1px_rgba(59,201,255,0.12),0_34px_110px_rgba(0,0,0,0.45)] [animation-delay:120ms]">
-        <div className="border-b border-slate-800 px-6 py-4">
-          <div className="flex items-center justify-between gap-4">
-            <CardTitle>Example Output</CardTitle>
-            <span className="rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-              Anonymized
-            </span>
-          </div>
-        </div>
-        <div className="grid gap-3 p-5">
-          <HeroPreviewMetric label="Grade" value={exampleReview.grade} strong />
-          <HeroPreviewMetric label="Biggest Mistake" value="River bluff catching without enough bluffs" />
-          <HeroPreviewMetric label="Better Decision" value="Fold the river against this polar size" />
-          <HeroPreviewMetric label="Next Practice" value="List value hands before bluff-catchers" />
-        </div>
-      </Card>
+      <PokerReplayLab handHistory={demoHands[0].hand} source="demo" homeDemo />
     </section>
   );
 }
@@ -271,14 +227,14 @@ function StatsSection({ stats }: { stats: HomepageStats }) {
   ];
 
   return (
-    <section className="mx-auto w-full max-w-6xl px-5 py-10 md:py-14">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <section className="mx-auto w-full max-w-6xl px-5 py-5 md:py-10">
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {items.map((item) => (
-          <Card key={item.label} className="p-5">
+          <Card key={item.label} className="p-3 md:p-5">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
               {item.label}
             </p>
-            <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-50">{item.value}</p>
+            <p className="mt-1 text-xl font-semibold tracking-tight text-slate-50 md:text-3xl">{item.value}</p>
           </Card>
         ))}
       </div>
@@ -288,7 +244,7 @@ function StatsSection({ stats }: { stats: HomepageStats }) {
 
 function SupportedSitesSection() {
   return (
-    <section className="mx-auto w-full max-w-6xl px-5 py-16 md:py-20">
+    <section className="mx-auto w-full max-w-6xl px-5 py-7 md:py-14">
       <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
         <div className="max-w-3xl">
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
@@ -303,11 +259,11 @@ function SupportedSitesSection() {
           review.
         </p>
       </div>
-      <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 flex flex-wrap gap-2">
         {supportedPokerSites.map((site) => (
           <div
             key={site}
-            className="rounded-xl border border-slate-800 bg-slate-950/48 px-4 py-4 text-sm font-semibold text-slate-100 transition hover:-translate-y-0.5 hover:border-primary/30"
+            className="rounded-xl border border-slate-800 bg-slate-950/48 px-3 py-2 text-xs font-semibold text-slate-100 md:text-sm"
           >
             {site}
           </div>
@@ -319,22 +275,23 @@ function SupportedSitesSection() {
 
 function ExampleReviewSection() {
   return (
-    <section id="example-review" className="mx-auto w-full max-w-6xl px-5 py-16 md:py-24">
+    <section id="example-review" className="mx-auto w-full max-w-6xl px-5 py-7 md:py-14">
       <div className="grid gap-8 lg:grid-cols-[0.82fr_1.18fr] lg:items-start">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
             Example AI Review
           </p>
           <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
-            The output sells the habit.
+            See an example coaching report.
           </h2>
           <p className="mt-4 text-base leading-7 text-slate-400">
             A Kevixo review is designed to make one decision clearer, not bury you in solver
             language.
           </p>
         </div>
-        <Card className="border-primary/25 bg-slate-950/62 p-5 md:p-6">
-          <div className="grid gap-4 sm:grid-cols-2">
+        <details className="rounded-2xl border border-primary/25 bg-slate-950/62 p-4 md:p-6">
+          <summary className="cursor-pointer text-sm font-semibold text-slate-100">View example review</summary>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <ExampleMetric label="Grade" value={exampleReview.grade} />
             <ExampleMetric label="Focus" value="River decision" />
           </div>
@@ -348,7 +305,7 @@ function ExampleReviewSection() {
               <Link href="/review">Analyze Your Own Hand</Link>
             </Button>
           </div>
-        </Card>
+        </details>
       </div>
     </section>
   );
@@ -356,7 +313,7 @@ function ExampleReviewSection() {
 
 function WhyPlayersChooseSection() {
   return (
-    <section className="mx-auto w-full max-w-6xl px-5 py-16 md:py-24">
+    <section className="mx-auto w-full max-w-6xl px-5 py-7 md:py-14">
       <div className="max-w-3xl">
         <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
           Why Players Choose Kevixo
@@ -365,9 +322,9 @@ function WhyPlayersChooseSection() {
           Built around outcomes players can feel at the table.
         </h2>
       </div>
-      <div className="mt-9 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
         {benefits.map((benefit) => (
-          <Card key={benefit.title} className="p-5 md:p-6">
+          <Card key={benefit.title} className="p-3 md:p-5">
             <CardTitle>{benefit.title}</CardTitle>
             <p className="mt-3 text-sm leading-6 text-slate-400">{benefit.description}</p>
           </Card>
@@ -379,18 +336,18 @@ function WhyPlayersChooseSection() {
 
 function FaqSection() {
   return (
-    <section className="mx-auto w-full max-w-6xl px-5 py-16 md:py-24">
+    <section className="mx-auto w-full max-w-6xl px-5 py-7 md:py-14">
       <div className="max-w-3xl">
         <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">FAQ</p>
         <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
           Clear answers before you paste a hand.
         </h2>
       </div>
-      <div className="mt-9 grid gap-3">
+      <div className="mt-4 grid gap-2">
         {faqs.map((faq) => (
           <details
             key={faq.question}
-            className="group rounded-xl border border-slate-800 bg-panel/74 p-5 shadow-glow"
+            className="group rounded-xl border border-slate-800 bg-panel/74 p-3 shadow-glow md:p-5"
           >
             <summary className="cursor-pointer list-none text-base font-semibold text-slate-50">
               <span className="flex items-center justify-between gap-4">
@@ -408,7 +365,7 @@ function FaqSection() {
 
 function KevixoProSection() {
   return (
-    <section className="mx-auto w-full max-w-6xl px-5 py-16 md:py-24">
+    <section className="mx-auto w-full max-w-6xl px-5 py-7 md:py-14">
       <Card className="border-primary/25 bg-primary/5 p-6 md:p-8">
         <div className="grid gap-8 lg:grid-cols-[0.82fr_1.18fr] lg:items-center">
           <div>
@@ -446,7 +403,7 @@ function KevixoProSection() {
 
 function BlogPreviewSection() {
   return (
-    <section className="mx-auto w-full max-w-6xl px-5 py-16 md:py-24">
+    <section className="mx-auto w-full max-w-6xl px-5 py-7 md:py-14">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="max-w-3xl">
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
@@ -460,7 +417,7 @@ function BlogPreviewSection() {
           View all articles
         </Link>
       </div>
-      <div className="mt-9 grid gap-4 md:grid-cols-3">
+      <div className="mt-4 grid gap-2 md:grid-cols-3">
         {latestArticles.map((article) => (
           <Link key={article.slug} href={`/blog/${article.slug}`} className="group">
             <Card className="h-full p-5 transition duration-200 group-hover:-translate-y-0.5 group-hover:border-primary/35 group-hover:shadow-[0_0_34px_rgba(59,201,255,0.1)] md:p-6">
@@ -471,32 +428,13 @@ function BlogPreviewSection() {
                 <span className="text-slate-500">{article.readingTime}</span>
               </div>
               <CardTitle className="mt-5 leading-7">{article.title}</CardTitle>
-              <p className="mt-3 text-sm leading-6 text-slate-400">{article.description}</p>
-              <p className="mt-6 text-sm font-semibold text-primary">Read article</p>
+              <p className="mt-3 hidden text-sm leading-6 text-slate-400 md:block">{article.description}</p>
+              <p className="mt-2 hidden text-sm font-semibold text-primary md:block">Read article</p>
             </Card>
           </Link>
         ))}
       </div>
     </section>
-  );
-}
-
-function HeroPreviewMetric({
-  label,
-  strong = false,
-  value,
-}: {
-  label: string;
-  strong?: boolean;
-  value: string;
-}) {
-  return (
-    <div className="rounded-xl border border-slate-800 bg-slate-950/62 px-4 py-3">
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">{label}</p>
-      <p className={["mt-1 font-semibold leading-6 text-slate-50", strong ? "text-4xl text-primary" : "text-base"].join(" ")}>
-        {value}
-      </p>
-    </div>
   );
 }
 
