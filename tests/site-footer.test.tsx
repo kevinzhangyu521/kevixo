@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SiteFooter } from "../components/site-footer";
+import {
+  SAASHUB_BADGE_IMAGE_URL,
+  SAASHUB_URL,
+} from "../lib/external-brand-badges";
 import { PRODUCT_HUNT_URL } from "../lib/product-hunt";
 
 const expectedLinks = [
@@ -37,11 +42,48 @@ function extractLinks(markup: string) {
 
 function testKeepsEveryExistingFooterLink() {
   const markup = renderToStaticMarkup(<SiteFooter />);
+  const navigationMarkup = markup.match(
+    /<nav[^>]*aria-label="Footer navigation"[^>]*>([\s\S]*?)<\/nav>/,
+  )?.[1];
 
   assert.deepEqual(
-    extractLinks(markup).sort(),
+    extractLinks(navigationMarkup ?? "").sort(),
     [...expectedLinks].sort(),
     "Expected the Footer redesign to preserve the complete link set.",
+  );
+}
+
+function testRendersOfficialFeaturedBadgesBelowBrand() {
+  const previousValue = process.env.PRODUCT_HUNT_BADGE_ENABLED;
+  const NativeDate = Date;
+
+  try {
+    process.env.PRODUCT_HUNT_BADGE_ENABLED = "true";
+    globalThis.Date = class extends NativeDate {
+      constructor(value?: string | number) {
+        super(value ?? "2026-12-09T00:00:00.000Z");
+      }
+    } as DateConstructor;
+
+    const markup = renderToStaticMarkup(<SiteFooter />);
+    assert(markup.includes("Featured on"));
+    assert(markup.includes(PRODUCT_HUNT_URL.replaceAll("&", "&amp;")));
+    assert(markup.includes(SAASHUB_URL.replaceAll("&", "&amp;")));
+    assert(markup.includes(SAASHUB_BADGE_IMAGE_URL.replaceAll("&", "&amp;")));
+    assert.match(markup, /aria-label="Featured on"/);
+  } finally {
+    if (previousValue === undefined) delete process.env.PRODUCT_HUNT_BADGE_ENABLED;
+    else process.env.PRODUCT_HUNT_BADGE_ENABLED = previousValue;
+    globalThis.Date = NativeDate;
+  }
+}
+
+function testKeepsProductHuntClickTrackingInsideAClientBoundary() {
+  const source = readFileSync("components/product-hunt-badge.tsx", "utf8");
+  assert.match(
+    source,
+    /^"use client";/,
+    "The tracked Product Hunt badge must remain a Client Component.",
   );
 }
 
@@ -125,6 +167,8 @@ function testOnlyRendersRealPromotionLinksBelowBrand() {
 }
 
 testKeepsEveryExistingFooterLink();
+testRendersOfficialFeaturedBadgesBelowBrand();
+testKeepsProductHuntClickTrackingInsideAClientBoundary();
 testRendersFiveBalancedFooterAreasWithoutDescriptions();
 testKeepsProductHuntHiddenByDefault();
 testBalancesNavigationAndClarifiesGuideLinks();
