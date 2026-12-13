@@ -1,5 +1,10 @@
 import Link from "next/link";
+import { ExternalBrandBadge } from "@/components/external-brand-badge";
 import { ProductHuntBadge } from "@/components/product-hunt-badge";
+import {
+  SAASHUB_BADGE_IMAGE_URL,
+  SAASHUB_URL,
+} from "@/lib/external-brand-badges";
 import { isProductHuntBadgeVisible } from "@/lib/product-hunt";
 
 type FooterLink = { label: string; href: string };
@@ -66,20 +71,33 @@ export function SiteFooter({ promotionLinks = [] }: { promotionLinks?: readonly 
             <p className="mt-2 max-w-xs text-sm leading-5 text-slate-300">
               Every Hand Makes You Better. Replay decisions and build better poker study habits.
             </p>
-            {showProductHuntBadge || promotions.length > 0 ? (
-              <div role="group" aria-label="Kevixo promotions">
+            <div className="mt-5" role="group" aria-label="Featured on">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
+                Featured on
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-3 sm:gap-4">
                 {showProductHuntBadge ? <ProductHuntBadge /> : null}
-                {promotions.length ? (
-                  <ul className="mt-3 grid gap-1">
-                    {promotions.map(({ label, href }) => (
-                      <li key={href}>
-                        <a className={footerLinkClass} href={href} target="_blank" rel="noopener noreferrer">
-                          {label}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
+                <ExternalBrandBadge
+                  href={SAASHUB_URL}
+                  src={SAASHUB_BADGE_IMAGE_URL}
+                  alt="View Kevixo on SaaSHub"
+                  width={150}
+                  height={54}
+                  imageClassName="h-auto w-[150px] max-w-full"
+                />
+              </div>
+            </div>
+            {promotions.length > 0 ? (
+              <div role="group" aria-label="Kevixo promotions">
+                <ul className="mt-3 grid gap-1">
+                  {promotions.map(({ label, href }) => (
+                    <li key={href}>
+                      <a className={footerLinkClass} href={href} target="_blank" rel="noopener noreferrer">
+                        {label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
               </div>
             ) : null}
           </div>

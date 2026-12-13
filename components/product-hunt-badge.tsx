@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { ExternalBrandBadge } from "@/components/external-brand-badge";
 import { trackProductHuntBadgeClick } from "@/lib/analytics";
 import {
   PRODUCT_HUNT_BADGE_IMAGE_URL,
@@ -8,33 +8,15 @@ import {
 } from "@/lib/product-hunt";
 
 export function ProductHuntBadge() {
-  const [imageFailed, setImageFailed] = useState(false);
-
-  if (imageFailed) {
-    return null;
-  }
-
   return (
-    <a
+    <ExternalBrandBadge
       href={PRODUCT_HUNT_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="View Kevixo on Product Hunt"
-      className="mt-6 block w-fit max-w-full rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-400"
+      src={PRODUCT_HUNT_BADGE_IMAGE_URL}
+      alt="View Kevixo on Product Hunt"
+      width={250}
+      height={54}
+      imageClassName="h-auto w-[200px] max-w-full"
       onClick={trackProductHuntBadgeClick}
-    >
-      {/* Product Hunt requires its official hosted badge artwork. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={PRODUCT_HUNT_BADGE_IMAGE_URL}
-        alt="Kevixo on Product Hunt"
-        width={250}
-        height={54}
-        loading="lazy"
-        decoding="async"
-        className="h-auto max-w-full"
-        onError={() => setImageFailed(true)}
-      />
-    </a>
+    />
   );
 }
