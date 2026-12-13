@@ -145,7 +145,13 @@ function testOnlyRendersRealPromotionLinksBelowBrand() {
     } as DateConstructor;
     const badgeMarkup = renderToStaticMarkup(<SiteFooter />);
     assert(badgeMarkup.includes(PRODUCT_HUNT_URL.replaceAll("&", "&amp;")));
-    assert(badgeMarkup.indexOf('aria-label="Kevixo promotions"') < badgeMarkup.indexOf('aria-label="Footer navigation"'));
+    const featuredOnIndex = badgeMarkup.indexOf('aria-label="Featured on"');
+    const footerNavigationIndex = badgeMarkup.indexOf('aria-label="Footer navigation"');
+    assert(featuredOnIndex >= 0, "Expected the Featured on area when badges are available.");
+    assert(
+      featuredOnIndex < footerNavigationIndex,
+      "Expected the Featured on area to remain below the brand and before Footer navigation.",
+    );
   } finally {
     if (previousValue === undefined) delete process.env.PRODUCT_HUNT_BADGE_ENABLED;
     else process.env.PRODUCT_HUNT_BADGE_ENABLED = previousValue;
