@@ -43,6 +43,7 @@ export function ExternalBrandBadge({
         height={height}
         loading="lazy"
         decoding="async"
+        referrerPolicy="no-referrer"
         className={imageClassName}
         onError={() => setImageFailed(true)}
       />

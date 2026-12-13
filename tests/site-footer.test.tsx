@@ -71,6 +71,11 @@ function testRendersOfficialFeaturedBadgesBelowBrand() {
     assert(markup.includes(SAASHUB_URL.replaceAll("&", "&amp;")));
     assert(markup.includes(SAASHUB_BADGE_IMAGE_URL.replaceAll("&", "&amp;")));
     assert.match(markup, /aria-label="Featured on"/);
+    assert.match(
+      markup,
+      /<img[^>]*referrerPolicy="no-referrer"/,
+      "Official badge image requests must not disclose the current page URL.",
+    );
   } finally {
     if (previousValue === undefined) delete process.env.PRODUCT_HUNT_BADGE_ENABLED;
     else process.env.PRODUCT_HUNT_BADGE_ENABLED = previousValue;
