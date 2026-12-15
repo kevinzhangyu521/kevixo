@@ -1,0 +1,37 @@
+name: Kevixo signup notices
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: kevixo-signup-notices-production
+  cancel-in-progress: false
+jobs:
+  dispatch:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'schedule' && vars.SIGNUP_NOTICE_SCHEDULE_ENABLED == 'true') ||
+       (github.event_name == 'workflow_dispatch' && vars.SIGNUP_NOTICE_SCHEDULE_ENABLED != 'true'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Invoke the production notification worker
+        shell: bash
+        env:
+          SIGNUP_NOTICE_CRON_SECRET: ${{ secrets.SIGNUP_NOTICE_CRON_SECRET }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          [[ "$SIGNUP_NOTICE_CRON_SECRET" =~ ^[0-9a-f]{64}$ ]] || { echo "Missing scheduler credential"; exit 1; }
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          http=$(printf 'header = "Authorization: Bearer %s"\n' "$SIGNUP_NOTICE_CRON_SECRET" |
+            curl --config - --silent --show-error --max-time 28 --proto '=https' \
+              --request POST --output "$response" --write-out '%{http_code}' \
+              'https://www.kevixo.com/api/internal/signup-notices')
+          [[ "$http" == 200 ]] || { echo "Notification worker HTTP $http"; exit 1; }
+          jq -ec 'select(type=="object" and (.claimed|type)=="number" and (.accepted|type)=="number" and .unresolved==0) | {claimed,accepted,unresolved}' "$response"
+          if [[ "$EVENT_NAME" == workflow_dispatch ]]; then
+            jq -e '.claimed==0 and .accepted==0 and .unresolved==0' "$response" >/dev/null
+          fi
