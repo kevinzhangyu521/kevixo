@@ -6,6 +6,9 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { PokerReplayLab } from "@/components/poker-replay-lab";
+import { HomepageAudience } from "@/components/homepage-audience";
+import { UnauthenticatedHomepage } from "@/components/unauthenticated-homepage";
+import "./homepage-v11.css";
 import { demoHands } from "@/lib/demo-hands";
 import { blogArticles } from "@/lib/blog";
 import { getHomepageStats, supportedPokerSites, type HomepageStats } from "@/lib/homepage-stats";
@@ -131,23 +134,33 @@ export default async function LandingPage() {
   const stats = await getHomepageStats();
 
   return (
-    <main className="min-h-screen overflow-hidden bg-background">
+    <div className="min-h-screen overflow-x-clip bg-background">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
-      <SiteHeader ctaLabel="Analyze Free" ctaHref="/review" larger />
+      <HomepageAudience
+        visitor={
+          <UnauthenticatedHomepage
+            faq={<FaqSection />}
+            resources={<><StatsSection stats={stats} /><SupportedSitesSection /><ExampleReviewSection /><KevixoProSection /><LearningToolsSection /></>}
+          />
+        }
+        member={<main className="min-h-screen overflow-hidden bg-background">
+          <SiteHeader ctaLabel="Analyze Free" ctaHref="/review" larger />
 
-      <HeroSection />
-      <StatsSection stats={stats} />
-      <SupportedSitesSection />
-      <ExampleReviewSection />
-      <FaqSection />
-      <KevixoProSection />
-      <LearningToolsSection />
-      <BlogPreviewSection />
-      <SiteFooter />
-    </main>
+          <HeroSection />
+          <StatsSection stats={stats} />
+          <SupportedSitesSection />
+          <ExampleReviewSection />
+          <FaqSection />
+          <KevixoProSection />
+          <LearningToolsSection />
+          <BlogPreviewSection />
+          <SiteFooter />
+        </main>}
+      />
+    </div>
   );
 }
 
