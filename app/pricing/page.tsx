@@ -182,15 +182,15 @@ export default function PricingPage() {
   return (
     <main className="min-h-screen bg-background">
       <SiteHeader ctaLabel="Analyze Free" ctaHref="/review" />
-      <section className="mx-auto w-full max-w-6xl px-5 pb-16 pt-8 md:pb-24 md:pt-12">
-        <div className="mx-auto max-w-3xl text-center">
+      <section className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6 md:pb-24 md:pt-12">
+        <div className="mx-auto max-w-3xl rounded-2xl border border-slate-800 bg-slate-950 px-4 py-6 text-center sm:px-7">
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">Kevixo plans</p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-50 md:text-6xl">AI poker coaching plans</h1>
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl lg:text-5xl">AI poker coaching plans</h1>
           <p className="mt-5 text-base leading-7 text-slate-400 md:text-lg">Local Analysis is free and available now for visual replay, equity, ranges, and poker math. No AI credit is required.</p>
-          <p className="mt-3 text-sm leading-6 text-amber-200">AI coaching is currently unavailable. New Coach purchases are paused until the service is ready. Existing subscribers keep access to billing management and cancellation.</p>
+          <p className="mx-auto mt-5 max-w-2xl rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm leading-6 text-slate-200">AI coaching is currently unavailable. New Coach purchases are paused until the service is ready. Existing subscribers keep access to billing management and cancellation.</p>
         </div>
 
-        <div className="mt-10 grid items-stretch gap-5 lg:grid-cols-2 lg:grid-rows-[auto_auto_auto_1fr_auto]">
+        <div className="mt-6 grid min-w-0 items-stretch gap-4 lg:grid-cols-2 lg:grid-rows-[auto_auto_auto_1fr_auto]">
           <PricingCard
             title="Free"
             price="$0"
@@ -245,7 +245,7 @@ function PricingCard({ action, description, features, highlighted = false, price
   title: string;
 }) {
   return (
-    <Card className={["flex h-full flex-col p-6 md:p-7 lg:row-span-5 lg:grid lg:grid-rows-subgrid", highlighted ? "border-primary/35 bg-primary/5" : ""].join(" ")}>
+    <Card className={["flex h-full min-w-0 flex-col p-5 sm:p-6 md:p-7 lg:row-span-5 lg:grid lg:grid-rows-subgrid", highlighted ? "border-primary/35 bg-primary/5" : ""].join(" ")}>
       <CardTitle>{title}</CardTitle>
       <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-50">{price}</p>
       <p className="mt-3 text-sm leading-6 text-slate-400">{description}</p>

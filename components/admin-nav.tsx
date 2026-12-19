@@ -10,7 +10,7 @@ export function AdminNav({ active }: { active: "dashboard" | "feedback" | "users
   return (
     <nav
       aria-label="Admin navigation"
-      className="mt-8 inline-flex rounded-2xl border border-slate-800 bg-slate-950/48 p-1"
+      className="grid min-w-0 grid-cols-3 gap-1 rounded-2xl border border-slate-800 bg-slate-950 p-1.5 lg:grid-cols-1 lg:p-2"
     >
       {items.map((item) => {
         const isActive = active === item.id;
@@ -20,9 +20,9 @@ export function AdminNav({ active }: { active: "dashboard" | "feedback" | "users
             key={item.id}
             href={item.href}
             className={[
-              "rounded-xl px-4 py-2 text-sm font-semibold transition",
+              "flex min-h-11 min-w-0 items-center justify-center rounded-lg px-2 py-2 text-center text-sm font-semibold transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary lg:justify-start lg:px-3 lg:text-left",
               isActive
-                ? "bg-primary/10 text-primary"
+                ? "bg-primary/10 text-primary ring-1 ring-inset ring-primary/25"
                 : "text-slate-400 hover:bg-slate-900/70 hover:text-slate-100",
             ].join(" ")}
             aria-current={isActive ? "page" : undefined}

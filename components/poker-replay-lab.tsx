@@ -163,7 +163,7 @@ export function PokerReplayLab({
 
         {(!homeDemo || homeLab === "replay") && <div className={homeDemo || practiceVisible ? "" : "grid gap-0 xl:grid-cols-[minmax(0,1.45fr)_minmax(330px,.55fr)]"}>
           <div className={homeDemo ? "p-3" : practiceVisible ? "mx-auto max-w-[808px] p-4 md:p-6" : "p-4 md:p-6"}>
-            <div className="relative mx-auto aspect-[4/3] w-full max-w-[760px] overflow-hidden rounded-[38%] border-4 border-slate-700 bg-[radial-gradient(ellipse_at_center,#14532d_0%,#064e3b_55%,#022c22_100%)] shadow-[inset_0_0_80px_rgba(0,0,0,.45)] sm:aspect-[16/10]">
+            <div className="kv-board relative mx-auto aspect-[4/3] w-full max-w-[760px] overflow-hidden rounded-[38%] border-4 border-slate-700 bg-[radial-gradient(ellipse_at_center,#14532d_0%,#064e3b_55%,#022c22_100%)] shadow-[inset_0_0_80px_rgba(0,0,0,.45)] sm:aspect-[16/10]">
               <div className="absolute inset-0">
                 {snapshot.players.map((player, playerIndex) => <PlayerSeat key={player.name} player={player} index={playerIndex} heroIndex={snapshot.players.findIndex((candidate) => candidate.isHero)} playerCount={snapshot.players.length} />)}
               </div>
@@ -173,7 +173,7 @@ export function PokerReplayLab({
               </div>
             </div>
 
-            <div className={homeDemo ? "mt-3 grid grid-cols-3 gap-1.5 [&>button]:min-h-11 [&>button]:min-w-0 [&>button]:px-1" : practiceVisible ? "mt-3 grid grid-cols-4 gap-1.5 [&>button]:min-w-0 [&>button]:px-1" : "mt-5 flex flex-wrap items-center gap-2"} aria-label="Replay controls">
+            <div className={homeDemo ? "mt-3 grid grid-cols-3 gap-1.5 [&>button]:min-h-11 [&>button]:min-w-0 [&>button]:px-1" : practiceVisible ? "mt-3 grid grid-cols-4 gap-1.5 [&>button]:min-w-0 [&>button]:px-1" : "kv-control-rack mt-5 flex flex-wrap items-center gap-2 rounded-b-xl p-2.5"} aria-label="Replay controls">
               <Button type="button" variant="secondary" onClick={() => { if (homeDemo && index === replay.snapshots.length - 1) setIndex(0); setPracticePosition(null); setPlaying((value) => !value); }}>{playing ? "Pause" : "Play"}</Button>
               <Button type="button" variant="secondary" aria-label="Previous Action" disabled={homeDemo && index === 0} onClick={() => { moveTo((value) => Math.max(0, value - 1)); }}>{practiceVisible ? "Prev" : homeDemo ? "Previous" : "Previous Action"}</Button>
               <Button type="button" variant="secondary" aria-label="Next Action" disabled={homeDemo && index === replay.snapshots.length - 1} onClick={() => { moveTo((value) => Math.min(replay.snapshots.length - 1, value + 1)); }}>{homeDemo || practiceVisible ? "Next" : "Next Action"}</Button>
@@ -181,7 +181,7 @@ export function PokerReplayLab({
               {!practiceVisible && <label className="ml-auto flex items-center gap-2 text-xs text-slate-400">Playback Speed<select value={speed} onChange={(event) => setSpeed(Number(event.target.value))} className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-slate-100"><option value={0.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option></select></label>}</>}
             </div>
             {homeDemo && <p className="mt-2 text-center text-xs text-slate-300" role="status"><span className="capitalize">{snapshot.street}</span> · Step {index + 1} of {replay.snapshots.length}</p>}
-            {!homeDemo && <div className="mt-3 flex flex-wrap gap-2">{streetLabels.map(({ street, label }) => { const target = replay.snapshots.findIndex((item) => item.street === street); return target >= 0 ? <button key={street} type="button" onClick={() => { moveTo(target); }} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${snapshot.street === street ? "border-primary/60 bg-primary/15 text-primary" : "border-slate-700 text-slate-300"}`}>{label}</button> : null; })}</div>}
+            {!homeDemo && <div className="mt-3 flex flex-wrap gap-2">{streetLabels.map(({ street, label }) => { const target = replay.snapshots.findIndex((item) => item.street === street); return target >= 0 ? <button key={street} type="button" onClick={() => { moveTo(target); }} className={`min-h-10 rounded-full border px-3 py-1.5 text-xs font-semibold ${snapshot.street === street ? "border-primary/60 bg-primary/15 text-primary" : "border-slate-700 text-slate-300"}`}>{label}</button> : null; })}</div>}
             {exercise && (practiceVisible ? (
               <HandPracticePanel
                 key={snapshot.index}
@@ -215,9 +215,9 @@ export function PokerReplayLab({
             <CardTitle className="mt-7">Pot Development</CardTitle>
             <svg viewBox="0 0 100 48" className="mt-3 h-28 w-full rounded-xl border border-slate-800 bg-slate-950/70" role="img" aria-label="Pot development by action">
               <line x1="8" y1="37" x2="92" y2="37" stroke="#334155" strokeWidth=".7" />
-              <polyline points={potPoints} fill="none" stroke="#38bdf8" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+              <polyline points={potPoints} fill="none" stroke="var(--color-primary, #38bdf8)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
               {currentPotPoint ? <><line x1={currentPotPoint[0]} y1="5" x2={currentPotPoint[0]} y2="39" stroke="#f8fafc" strokeWidth="1" vectorEffect="non-scaling-stroke" /><circle cx={currentPotPoint[0]} cy={currentPotPoint[1]} r="2" fill="#f8fafc" /></> : null}
-              <text x="8" y="45" fill="#94a3b8" fontSize="4">Start</text><text x="92" y="45" textAnchor="end" fill="#94a3b8" fontSize="4">After payout</text><text x="8" y="5" fill="#7dd3fc" fontSize="4">Peak {formatMoney(potChart.maxValue, hand.currency, hand.unitScale)}</text>
+              <text x="8" y="45" fill="#94a3b8" fontSize="4">Start</text><text x="92" y="45" textAnchor="end" fill="#94a3b8" fontSize="4">After payout</text><text x="8" y="5" fill="var(--color-sky-300, #7dd3fc)" fontSize="4">Peak {formatMoney(potChart.maxValue, hand.currency, hand.unitScale)}</text>
             </svg>
             <p className="mt-2 text-xs text-slate-500">Peak is the pot before payout. The final point is the amount remaining after recorded awards and returns.</p>
           </div>}

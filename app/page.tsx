@@ -146,7 +146,7 @@ export default async function LandingPage() {
             resources={<><StatsSection stats={stats} /><SupportedSitesSection /><ExampleReviewSection /><KevixoProSection /><LearningToolsSection /></>}
           />
         }
-        member={<main className="min-h-screen overflow-hidden bg-background">
+        member={<main className="kv-studio min-h-screen bg-background">
           <SiteHeader ctaLabel="Analyze Free" ctaHref="/review" larger />
 
           <HeroSection />
@@ -190,22 +190,37 @@ function LearningToolsSection() {
 
 function HeroSection() {
   return (
-    <section className="mx-auto grid w-full max-w-6xl gap-5 px-4 pb-6 pt-5 sm:px-5 md:grid-cols-[.8fr_1.2fr] md:items-center md:gap-10 md:py-12">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Visual poker analysis</p>
-        <h1 className="mt-2 text-[clamp(2rem,7vw,3.75rem)] font-semibold leading-tight tracking-tight text-slate-50">
-          Replay the hand. Study the decision.
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-slate-300 md:text-base">
-          See the action, calculate equity, and test what would change. Free, no signup needed.
-        </p>
-        <Button asChild className="mt-4 min-h-11 px-5">
-          <AnalyticsLink href="/review" event="analyze_button_clicked">
-            Analyze Free
-          </AnalyticsLink>
-        </Button>
+    <section className="mx-auto grid w-full max-w-6xl gap-6 px-4 pb-9 pt-8 sm:px-5 lg:grid-cols-[minmax(0,.82fr)_minmax(0,1.18fr)] lg:items-start lg:gap-10 lg:py-12">
+      <div className="min-w-0 space-y-5">
+        <p className="kv-eyebrow">Member workspace</p>
+        <h1 className="kv-page-title text-slate-50">Replay the hand. Study the decision.</h1>
+        <p className="max-w-lg text-base leading-7 text-slate-300">Open a hand for local analysis, compare a range, or turn a difficult decision into a practice exercise.</p>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild>
+            <AnalyticsLink href="/review" event="analyze_button_clicked">Analyze Free</AnalyticsLink>
+          </Button>
+          <Button variant="secondary" asChild><Link href="/my-reviews">My Reviews</Link></Button>
+        </div>
+        <nav aria-label="Study shortcuts" className="kv-workspace-rule grid gap-2 border-t pt-4 sm:grid-cols-2">
+          {[
+            ["/progress","Personal Training","Review patterns and practice decisions."],
+            ["/daily","Daily Challenge","Work through the current challenge."],
+            ["/tools","Free Poker Tools","Check odds, ranges and equity."],
+            ["/import","Import a Hand","Open the existing capture and import guide."],
+          ].map(([href,label,detail])=>(
+            <Link key={href} href={href} className="min-h-16 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 hover:border-primary">
+              <strong className="block text-sm text-slate-50">{label}</strong>
+              <span className="mt-1 block text-xs leading-5 text-slate-400">{detail}</span>
+            </Link>
+          ))}
+        </nav>
       </div>
-      <PokerReplayLab handHistory={demoHands[0].hand} source="demo" homeDemo />
+      <div className="min-w-0">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="kv-eyebrow">Open study example</h2><span className="text-xs text-slate-400">Sample hand · Interactive</span>
+        </div>
+        <PokerReplayLab handHistory={demoHands[0].hand} source="demo" homeDemo />
+      </div>
     </section>
   );
 }

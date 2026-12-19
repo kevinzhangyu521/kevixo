@@ -209,13 +209,13 @@ export default function AccountPage() {
     <main className="min-h-screen bg-background">
       <SiteHeader ctaLabel="Analyze Free" ctaHref="/review" />
 
-      <section className="mx-auto w-full max-w-6xl px-5 pb-16 pt-8 md:pb-24 md:pt-10">
-        <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+      <section className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6 md:pb-24 md:pt-10">
+        <div className="flex flex-col gap-5 rounded-2xl border border-slate-800 bg-slate-950 px-5 py-6 sm:px-7 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
               Account
             </p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-50 md:text-6xl">
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl lg:text-5xl">
               Your Kevixo account
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-slate-400">
@@ -230,7 +230,7 @@ export default function AccountPage() {
           </div>
         </div>
 
-        <div className="mt-8 grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
+        <div className="mt-6 grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           <Card className="p-5 md:p-6">
             <CardTitle>Profile Information</CardTitle>
             <div className="mt-6 grid gap-5">
@@ -272,7 +272,7 @@ export default function AccountPage() {
                 <input
                   value={displayName}
                   onChange={(event) => setDisplayName(event.target.value)}
-                  className="min-h-11 rounded-xl border border-slate-800 bg-slate-950/70 px-4 text-slate-100 outline-none transition focus:border-primary/50"
+                  className="min-h-11 w-full min-w-0 rounded-xl border border-slate-800 bg-slate-950/70 px-4 text-slate-100 outline-none transition focus:border-primary/50"
                   placeholder="Optional"
                 />
               </label>

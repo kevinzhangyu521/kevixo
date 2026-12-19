@@ -13,7 +13,9 @@ import {
   getRelatedBlogArticles,
   getRelatedProductLinks,
 } from "@/lib/blog";
-import type { BlogArticleCta } from "@/lib/blog";
+import type { BlogArticleCta, BlogArticleSection } from "@/lib/blog";
+import { ArticleCover } from "../article-cover";
+import styles from "../editorial.module.css";
 
 type BlogArticlePageProps = {
   params: Promise<{
@@ -141,10 +143,11 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
 
-      <article className="mx-auto w-full max-w-3xl px-5 pb-16 pt-8 md:pb-24 md:pt-10">
-        <div>
-          <Link href="/blog" className="text-sm font-semibold text-primary hover:text-sky-200">
-            Blog
+      <div className={styles.editorial}>
+      <article className="mx-auto w-full max-w-6xl px-4 pb-16 pt-8 sm:px-6 md:pb-24 md:pt-14">
+        <header className="max-w-4xl">
+          <Link href="/blog" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4 hover:decoration-2">
+            ← Back to Blog
           </Link>
           <div className="mt-5 flex flex-wrap items-center gap-2 text-xs font-semibold">
             <span className="rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-primary">
@@ -152,17 +155,25 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
             </span>
             <span className="text-slate-500">{article.readingTime}</span>
           </div>
-          <h1 className="mt-5 text-4xl font-semibold tracking-tight text-slate-50 md:text-6xl">
+          <h1 className="mt-5 font-serif text-4xl font-semibold leading-[1.05] tracking-tight text-slate-50 md:text-6xl">
             {article.title}
           </h1>
           <p className="mt-5 text-lg leading-8 text-slate-300">{article.description}</p>
-        </div>
+        </header>
 
-        <div className="mt-9 space-y-6 text-base leading-8 text-slate-300">
+        <div className={`mt-8 grid items-start gap-8 ${article.sections?.length ? "lg:grid-cols-[minmax(0,45rem)_minmax(12rem,1fr)]" : "max-w-[45rem]"}`}>
+        <div className="min-w-0 space-y-8 text-base leading-8 text-slate-300">
+          <div className="overflow-hidden rounded-2xl border border-[#d7cfbd]"><ArticleCover slug={article.slug} hero /></div>
+          {article.sections?.length ? (
+            <details className="rounded-xl border border-[#d7cfbd] bg-[#fffcf3] p-4 lg:hidden">
+              <summary className="cursor-pointer py-2 font-semibold">On this page</summary>
+              <SectionLinks sections={article.sections} />
+            </details>
+          ) : null}
           {article.sections ? (
-            article.sections.map((section) => (
-              <section key={section.heading} className="space-y-4">
-                <h2 className="text-2xl font-semibold tracking-tight text-slate-100 md:text-3xl">
+            article.sections.map((section, index) => (
+              <section key={section.heading} id={sectionId(index)} className="scroll-mt-24 border-t border-[#ddd4c0] pt-6 space-y-4">
+                <h2 className="font-serif text-2xl font-semibold tracking-tight text-slate-100 md:text-3xl">
                   {section.heading}
                 </h2>
                 {section.paragraphs?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
@@ -192,27 +203,44 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
           <CoreStudyPath articles={coreStudyArticles} />
           <RelatedKevixoTools links={relatedProductLinks} />
           <RelatedArticles articles={relatedArticles} />
-        </div>
 
         {article.sections ? (
           <div className="mt-10">
             <ArticleCta cta={article.cta} />
           </div>
         ) : (
-          <Card className="mt-10 border-primary/20 bg-slate-950/58 p-5 md:p-6">
-            <CardTitle>Try Kevixo AI Hand Review</CardTitle>
-            <p className="mt-3 text-sm leading-6 text-slate-400">
-              Paste a hand or start with a demo and get a practical coaching report in under
-              a minute.
-            </p>
-            <Button asChild className="mt-5">
-              <Link href="/review">Try Kevixo AI Hand Review</Link>
-            </Button>
-          </Card>
+          <div className="mt-10"><ArticleCta /></div>
         )}
+        </div>
+        {article.sections?.length ? (
+          <aside className="hidden rounded-2xl border border-[#d7cfbd] bg-[#fffcf3] p-5 lg:sticky lg:top-24 lg:block">
+            <p className="font-semibold text-slate-100">On this page</p>
+            <SectionLinks sections={article.sections} />
+          </aside>
+        ) : null}
+        </div>
       </article>
+      </div>
       <SiteFooter />
     </main>
+  );
+}
+
+const sectionId = (index: number) => `article-section-${index + 1}`;
+
+function SectionLinks({ sections }: { sections: BlogArticleSection[] }) {
+  return (
+    <nav aria-label="On this page">
+      <ol className="mt-2 space-y-1 text-sm leading-5">
+        {sections.map((section, index) => (
+          <li key={section.heading}>
+            <a className="block rounded-md px-2 py-2 text-[#325746] hover:bg-[#eceede] hover:underline focus-visible:outline-2 focus-visible:outline-[#245846]" href={`#${sectionId(index)}`}>
+              {section.heading}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
   );
 }
 
@@ -232,7 +260,7 @@ type BlogProductLinkSummary = {
 
 function CoreStudyPath({ articles }: { articles: BlogArticleSummary[] }) {
   return (
-    <Card className="border-slate-800 bg-slate-950/58 p-5 md:p-6">
+    <Card className="border-[#d7cfbd] bg-[#fffcf3] p-5 md:p-6">
       <CardTitle>Core study path</CardTitle>
       <p className="mt-3 text-sm leading-6 text-slate-400">
         Build a stronger review routine with Kevixo&apos;s guides to hand review,
@@ -243,7 +271,7 @@ function CoreStudyPath({ articles }: { articles: BlogArticleSummary[] }) {
           <Link
             key={studyArticle.slug}
             href={`/blog/${studyArticle.slug}`}
-            className="rounded-xl border border-slate-800 bg-slate-900/38 p-4 transition duration-200 hover:border-primary/35 hover:bg-primary/5"
+            className="rounded-xl border border-[#d7cfbd] bg-[#faf6eb] p-4 transition duration-200 hover:border-primary/35 hover:bg-primary/5"
           >
             <span className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
               {studyArticle.category}
@@ -260,7 +288,7 @@ function CoreStudyPath({ articles }: { articles: BlogArticleSummary[] }) {
 
 function RelatedArticles({ articles }: { articles: BlogArticleSummary[] }) {
   return (
-    <Card className="border-slate-800 bg-slate-950/58 p-5 md:p-6">
+    <Card className="border-[#d7cfbd] bg-[#fffcf3] p-5 md:p-6">
       <CardTitle>Related Articles</CardTitle>
       <p className="mt-3 text-sm leading-6 text-slate-400">
         Keep studying with guides that connect this topic to hand review, decision
@@ -269,7 +297,7 @@ function RelatedArticles({ articles }: { articles: BlogArticleSummary[] }) {
       <div className="mt-5 grid gap-4 md:grid-cols-3">
         {articles.map((relatedArticle) => (
           <Link key={relatedArticle.slug} href={`/blog/${relatedArticle.slug}`} className="group">
-            <div className="h-full rounded-xl border border-slate-800 bg-slate-900/38 p-4 transition duration-200 group-hover:-translate-y-0.5 group-hover:border-primary/35 group-hover:bg-primary/5">
+            <div className="h-full rounded-xl border border-[#d7cfbd] bg-[#faf6eb] p-4 transition duration-200 group-hover:-translate-y-0.5 group-hover:border-primary/35 group-hover:bg-primary/5">
               <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
                 <span className="rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-primary">
                   {relatedArticle.category}
@@ -296,7 +324,7 @@ function RelatedKevixoTools({ links }: { links: BlogProductLinkSummary[] }) {
   }
 
   return (
-    <Card className="border-slate-800 bg-slate-950/58 p-5 md:p-6">
+    <Card className="border-[#d7cfbd] bg-[#fffcf3] p-5 md:p-6">
       <CardTitle>Kevixo tools for this topic</CardTitle>
       <p className="mt-3 text-sm leading-6 text-slate-400">
         Continue from the guide into a focused review workflow when you are ready to
@@ -307,7 +335,7 @@ function RelatedKevixoTools({ links }: { links: BlogProductLinkSummary[] }) {
           <Link
             key={link.href}
             href={link.href}
-            className="rounded-xl border border-slate-800 bg-slate-900/38 p-4 transition duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:bg-primary/5"
+            className="rounded-xl border border-[#d7cfbd] bg-[#faf6eb] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:bg-primary/5"
           >
             <span className="text-sm font-semibold leading-6 text-slate-100">
               {link.title}
@@ -323,19 +351,14 @@ function RelatedKevixoTools({ links }: { links: BlogProductLinkSummary[] }) {
 }
 
 function ArticleCta({ cta }: { cta?: BlogArticleCta }) {
-  const content = cta ?? {
-    title: "Review one hand while the lesson is fresh",
-    description:
-      "Kevixo turns a complete hand history into a coaching report with a key lesson, better decision, leak, and five-minute homework.",
-    label: "Try Kevixo AI Hand Review",
-  };
-
   return (
-    <Card className="border-primary/20 bg-slate-950/58 p-5 md:p-6">
-      <CardTitle>{content.title}</CardTitle>
-      <p className="mt-3 text-sm leading-6 text-slate-400">{content.description}</p>
+    <Card className="border-[#c3c9ad] bg-[#e8eddb] p-5 md:p-6">
+      <CardTitle>{cta?.title ?? "Review one hand while the lesson is fresh"}</CardTitle>
+      <p className="mt-3 text-sm leading-6 text-slate-400">
+        Live AI coaching is currently paused. Free Local Analysis remains available.
+      </p>
       <Button asChild className="mt-5">
-        <Link href="/review">{content.label}</Link>
+        <Link href="/review">Try Local Analysis</Link>
       </Button>
     </Card>
   );

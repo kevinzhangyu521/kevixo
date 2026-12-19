@@ -1,0 +1,25 @@
+.editorial {
+  background: #f5f1e6;
+  color: #142c23;
+}
+
+.editorial :global(.text-slate-50),
+.editorial :global(.text-slate-100) {
+  color: #142c23;
+}
+
+.editorial :global(.text-slate-300),
+.editorial :global(.text-slate-400),
+.editorial :global(.text-slate-500) {
+  color: #47584b;
+}
+
+.editorial :global(a.text-primary),
+.editorial :global(span.text-primary) {
+  color: #2c5947;
+}
+
+.editorial a:focus-visible {
+  outline: 2px solid #2c5947;
+  outline-offset: 3px;
+}

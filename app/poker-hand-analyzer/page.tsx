@@ -215,36 +215,36 @@ export default function PokerHandAnalyzerPage() {
   };
 
   return (
-    <main className="min-h-screen bg-background">
+    <main className="kv-studio min-h-screen bg-background">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <SiteHeader ctaLabel="Analyze My Hand" ctaHref="/review" />
 
-      <section className="mx-auto grid w-full max-w-6xl gap-10 px-5 pb-16 pt-8 md:grid-cols-[1.05fr_0.95fr] md:items-center md:pb-24 md:pt-10">
+      <section className="mx-auto grid w-full max-w-6xl gap-7 px-4 pb-12 pt-8 sm:px-6 md:grid-cols-[1.05fr_0.95fr] md:items-center md:pb-24 md:pt-10">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
             Poker Hand Analyzer
           </p>
-          <h1 className="mt-4 text-5xl font-semibold leading-[0.98] tracking-tight text-slate-50 md:text-6xl">
+          <h1 className="kv-page-title mt-4 text-slate-50">
             AI Poker Hand Analyzer for Better Decisions
           </h1>
           <p className="mt-5 text-lg leading-8 text-slate-300">
-            Kevixo helps players analyze poker hands with structured AI explanations.
-            Understand key decisions, review hand history, and build better study habits.
+            Review completed hands and understand key decisions with Kevixo’s post-session study tools.
+            Live AI coaching is paused; free local analysis and the sample report are still available.
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Button asChild className="min-h-13 min-w-52 shadow-[0_0_36px_rgba(59,201,255,0.2)]">
+            <Button asChild className="min-h-12 min-w-48">
               <Link href="/review">Analyze My Hand</Link>
             </Button>
-            <Link href="/blog" className="text-sm font-semibold text-primary hover:text-sky-200">
+            <Link href="/blog" className="text-sm font-semibold text-primary hover:underline">
               Learn Poker Strategy
             </Link>
           </div>
         </div>
 
-        <Card className="border-slate-700/70 bg-surface/86 p-5 shadow-[0_0_0_1px_rgba(59,201,255,0.12),0_34px_110px_rgba(0,0,0,0.45)] md:p-6">
+        <Card className="border-slate-700/70 bg-surface/86 p-5 shadow-none md:p-6">
           <CardTitle>What Kevixo analyzes</CardTitle>
           <div className="mt-5 grid gap-3">
             {analysisAreas.map((area) => (
@@ -468,11 +468,11 @@ export default function PokerHandAnalyzerPage() {
           </p>
           <p>
             For a deeper study routine, combine Kevixo with the{" "}
-            <Link href="/blog/poker-hand-analysis-framework" className="text-primary hover:text-sky-200">
+            <Link href="/blog/poker-hand-analysis-framework" className="text-primary hover:underline">
               poker hand analysis framework
             </Link>{" "}
             and the guide on{" "}
-            <Link href="/blog/how-to-review-poker-hands" className="text-primary hover:text-sky-200">
+            <Link href="/blog/how-to-review-poker-hands" className="text-primary hover:underline">
               how to review poker hands
             </Link>
             .
@@ -563,7 +563,7 @@ export default function PokerHandAnalyzerPage() {
         <div className="grid gap-4 sm:grid-cols-2">
           {internalLinks.map((item) => (
             <Link key={item.href} href={item.href} className="group">
-              <Card className="h-full p-5 transition duration-200 group-hover:-translate-y-0.5 group-hover:border-primary/35 group-hover:shadow-[0_0_34px_rgba(59,201,255,0.1)] md:p-6">
+              <Card className="h-full p-5 transition duration-200 group-hover:-translate-y-0.5 group-hover:border-primary/35 md:p-6">
                 <CardTitle>{item.label}</CardTitle>
                 <p className="mt-3 text-sm leading-6 text-slate-400">{item.description}</p>
               </Card>
@@ -597,8 +597,7 @@ export default function PokerHandAnalyzerPage() {
             <div>
               <CardTitle>Analyze your next hand with Kevixo.</CardTitle>
               <p className="mt-3 text-sm leading-6 text-slate-400">
-                Paste a hand history and get structured AI coaching focused on the
-                decision that matters most.
+                Paste a hand history to review the action with the free local analyzer.
               </p>
             </div>
             <Button asChild className="min-h-12 whitespace-nowrap">

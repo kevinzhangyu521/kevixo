@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { AnalyticsScripts } from "@/components/google-analytics";
 import "./globals.css";
+import "./studio-theme.css";
+import { StudioThemeBoundary } from "@/components/studio-theme-boundary";
 
 const siteUrl = "https://www.kevixo.com";
 const siteName = "Kevixo";
@@ -103,10 +105,12 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
-        <Suspense fallback={null}>
-          <AnalyticsScripts />
-        </Suspense>
-        {children}
+        {process.env.VERCEL_ENV !== "preview" && (
+          <Suspense fallback={null}>
+            <AnalyticsScripts />
+          </Suspense>
+        )}
+        <StudioThemeBoundary>{children}</StudioThemeBoundary>
       </body>
     </html>
   );

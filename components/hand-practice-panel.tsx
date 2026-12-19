@@ -33,10 +33,10 @@ export function HandPracticePanel({
   }
 
   return (
-    <section aria-labelledby={id} data-clarity-mask="true" className="mt-4 rounded-2xl border border-primary/35 bg-slate-900 p-4 md:p-5">
+    <section aria-labelledby={id} data-clarity-mask="true" className="mt-4 min-w-0 rounded-xl border border-primary/35 bg-slate-900 p-3.5 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 id={id} ref={heading} tabIndex={-1} className="font-semibold text-white outline-none">Practice This Hand</h3>
-        <span className="text-xs capitalize text-slate-300">{street} decision</span>
+        <h3 id={id} ref={heading} tabIndex={-1} className="font-semibold text-white outline-none focus-visible:underline focus-visible:underline-offset-4">Practice This Hand</h3>
+        <span className="rounded-md border border-slate-700 px-2 py-1 text-xs capitalize text-slate-300">{street} decision</span>
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
         <div className="rounded-lg bg-slate-950/80 p-2.5">
@@ -81,7 +81,7 @@ export function HandPracticePanel({
         </form>
       )}
 
-      <div className="mt-3 grid grid-cols-2 gap-2 [&>button]:min-w-0 [&>button]:px-2">
+      <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2 [&>button]:min-w-0 [&>button]:whitespace-normal [&>button]:px-2">
         <Button type="button" variant="secondary" className="min-h-11" onClick={onReturn}>Back to replay</Button>
         {grade && <>
           <Button type="button" variant="secondary" className="min-h-11" onClick={retry}>Try again</Button>

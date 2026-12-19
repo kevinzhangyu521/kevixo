@@ -100,7 +100,7 @@ export function SiteHeader({
   }
 
   return (
-    <header className="w-full overflow-x-clip px-5 py-5 md:py-8">
+    <header className="kv-brand-nav w-full overflow-x-clip px-4 py-4 sm:px-5 md:py-5">
       <div className="mx-auto w-full max-w-6xl">
         <div className="flex items-center justify-between gap-4 xl:hidden">
           <BrandLink larger={larger} />

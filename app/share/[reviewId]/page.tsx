@@ -97,14 +97,14 @@ export default async function ShareReviewPage({ params }: SharePageProps) {
       <SiteHeader ctaLabel="Analyze My Hand" ctaHref="/review" />
 
       <section className="mx-auto w-full max-w-[960px] px-5 pb-16 pt-8 md:pb-24 md:pt-12">
-        <div className="text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
+        <div className="kv-workspace-rule border-b pb-6 text-left">
+          <p className="kv-eyebrow">
             {isSample ? "Kevixo Sample Analysis" : "Shared Coaching Review"}
           </p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-50 md:text-5xl">
+          <h1 className="kv-page-title mt-2 text-slate-50">
             A Kevixo coaching summary
           </h1>
-          <p className="mx-auto mt-3 max-w-2xl text-base leading-7 text-slate-400">
+          <p className="mt-3 max-w-2xl text-base leading-7 text-slate-400">
             This public page shows only the coaching summary. Private hand text and feedback data
             are not shown.
           </p>

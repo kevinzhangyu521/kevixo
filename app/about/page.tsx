@@ -58,10 +58,10 @@ export default function AboutPage() {
 
       <section className="mx-auto w-full max-w-6xl px-5 pb-16 pt-8 md:pb-24 md:pt-12">
         <div className="max-w-3xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
             About Kevixo
           </p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-50 md:text-6xl">
+          <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight text-slate-50 md:text-6xl">
             AI-powered poker coaching for better study habits.
           </h1>
           <p className="mt-5 text-base leading-7 text-slate-400 md:text-lg">
@@ -70,7 +70,8 @@ export default function AboutPage() {
           </p>
         </div>
 
-        <div className="mt-10 grid gap-5 md:grid-cols-3">
+        <p className="mt-5 rounded-xl border border-[#c3af79]/25 bg-surface px-4 py-3 text-sm leading-6 text-slate-300">Live AI coaching is currently paused. Free Local Analysis is still available.</p>
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
           {principles.map((principle) => (
             <Card key={principle.title} className="p-5 md:p-6">
               <CardTitle>{principle.title}</CardTitle>

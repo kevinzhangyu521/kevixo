@@ -1,0 +1,41 @@
+.heading {
+  min-width: 0;
+  border: 1px solid #334a3e;
+  border-radius: 1.25rem;
+  background: radial-gradient(ellipse at 8% 0%, #203d31 0%, transparent 65%), #14241f;
+  padding: clamp(1rem, 3.5vw, 2.25rem);
+}
+.eyebrow {
+  color: #dbbf86;
+  letter-spacing: .17em;
+  font-size: .72rem;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+.heading h1 {
+  color: #f4f3e8;
+  font-family: var(--kv-heading, Georgia, serif);
+  font-weight: 400;
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  line-height: 1.08;
+}
+.heading p:not(.eyebrow) { color: #bdcec4; }
+.sectionLabel {
+  color: #dbbf86;
+  font-size: .72rem;
+  font-weight: 650;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.decision {
+  min-height: 3rem;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.decision:focus-visible {
+  outline: 2px solid #dbbf86;
+  outline-offset: 2px;
+}
+@media (max-width: 639px) {
+  .heading a { min-height: 44px; }
+}

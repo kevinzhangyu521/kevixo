@@ -13,8 +13,8 @@ export default function AuthCallbackPage() {
 
 function AuthCallbackFallback() {
   return (
-    <section className="mx-auto flex min-h-screen w-full max-w-xl items-center px-5 py-16">
-      <div className="w-full rounded-2xl border border-slate-800 bg-slate-950/70 p-6 text-center md:p-8">
+    <section className="mx-auto flex min-h-screen w-full max-w-lg items-center px-4 py-16 sm:px-6">
+      <div className="w-full rounded-2xl border border-slate-800 bg-slate-950 p-5 text-center sm:p-8">
         <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
           Email Confirmation
         </p>

@@ -85,13 +85,13 @@ export default function FounderDashboardPage() {
     <main className="min-h-screen bg-background">
       <SiteHeader ctaLabel="Review" ctaHref="/review" />
 
-      <section className="mx-auto w-full max-w-6xl px-5 pb-16 pt-8 md:pb-24 md:pt-10">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <section className="mx-auto w-full max-w-7xl px-4 pb-16 pt-6 sm:px-6 md:pb-24 md:pt-10">
+        <div className="flex flex-col gap-4 rounded-2xl border border-slate-800 bg-slate-950 px-5 py-6 sm:px-7 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
               Admin
             </p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-50 md:text-6xl">
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl lg:text-5xl">
               Founder Dashboard
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-slate-400">
@@ -105,50 +105,53 @@ export default function FounderDashboardPage() {
           </div>
         </div>
 
-        <AdminNav active="dashboard" />
+        <div className="mt-6 grid min-w-0 gap-5 lg:grid-cols-[168px_minmax(0,1fr)] lg:items-start">
+          <AdminNav active="dashboard" />
+          <div className="min-w-0">
+            <DateRangeControls
+              customEnd={customEnd}
+              customStart={customStart}
+              onCustomEndChange={setCustomEnd}
+              onCustomStartChange={setCustomStart}
+              onPresetChange={setRangePreset}
+              preset={rangePreset}
+            />
 
-        <DateRangeControls
-          customEnd={customEnd}
-          customStart={customStart}
-          onCustomEndChange={setCustomEnd}
-          onCustomStartChange={setCustomStart}
-          onPresetChange={setRangePreset}
-          preset={rangePreset}
-        />
-
-        {accessDenied ? (
-          <AccessDeniedCard />
-        ) : (
-          <div className="mt-8 grid gap-5">
-            {adminError ? (
-              <div className="rounded-xl border border-amber-500/25 bg-amber-950/20 p-4 text-sm leading-6 text-amber-100">
-                {adminError}
-              </div>
-            ) : null}
-
-            {dashboard ? (
-              <>
-                <InternalTrafficControl />
-                <VerifiedUserCards dashboard={dashboard} />
-                <OverviewCards dashboard={dashboard} />
-                <RevenueCards dashboard={dashboard} />
-                <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
-                  <FeedbackInsights dashboard={dashboard} />
-                  <RecentActivity dashboard={dashboard} />
-                </div>
-                <div className="grid gap-5 lg:grid-cols-3">
-                  <BreakdownCard title="Browser Breakdown" rows={dashboard.browserBreakdown} />
-                  <BreakdownCard title="Device Breakdown" rows={dashboard.deviceBreakdown} />
-                  <GradeDistribution dashboard={dashboard} />
-                </div>
-              </>
+            {accessDenied ? (
+              <AccessDeniedCard />
             ) : (
-              <Card className="p-5 text-sm leading-6 text-slate-400 md:p-6">
-                {isLoading ? "Loading dashboard..." : "No dashboard data loaded yet."}
-              </Card>
+              <div className="mt-8 grid gap-5">
+                {adminError ? (
+                  <div className="rounded-xl border border-amber-500/25 bg-amber-950/20 p-4 text-sm leading-6 text-amber-100">
+                    {adminError}
+                  </div>
+                ) : null}
+
+                {dashboard ? (
+                  <>
+                    <InternalTrafficControl />
+                    <VerifiedUserCards dashboard={dashboard} />
+                    <OverviewCards dashboard={dashboard} />
+                    <RevenueCards dashboard={dashboard} />
+                    <div className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+                      <FeedbackInsights dashboard={dashboard} />
+                      <RecentActivity dashboard={dashboard} />
+                    </div>
+                    <div className="grid gap-5 xl:grid-cols-3">
+                      <BreakdownCard title="Browser Breakdown" rows={dashboard.browserBreakdown} />
+                      <BreakdownCard title="Device Breakdown" rows={dashboard.deviceBreakdown} />
+                      <GradeDistribution dashboard={dashboard} />
+                    </div>
+                  </>
+                ) : (
+                  <Card className="p-5 text-sm leading-6 text-slate-400 md:p-6">
+                    {isLoading ? "Loading dashboard..." : "No dashboard data loaded yet."}
+                  </Card>
+                )}
+              </div>
             )}
           </div>
-        )}
+        </div>
       </section>
     </main>
   );
@@ -170,7 +173,7 @@ function DateRangeControls({
   preset: RangePreset;
 }) {
   return (
-    <Card className="mt-6 p-4 md:p-5">
+    <Card className="p-4 md:p-5">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <CardTitle>Growth date range</CardTitle>
@@ -178,11 +181,11 @@ function DateRangeControls({
             All growth cards use UTC calendar dates and the same selected range.
           </p>
         </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="flex flex-wrap items-end gap-3">
           <label className="grid gap-2 text-sm font-medium text-slate-200">
             Range
             <select
-              className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+              className="min-h-11 min-w-0 max-w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               onChange={(event) => onPresetChange(event.target.value as RangePreset)}
               value={preset}
             >
@@ -196,7 +199,7 @@ function DateRangeControls({
               <label className="grid gap-2 text-sm font-medium text-slate-200">
                 Start date
                 <input
-                  className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+                  className="min-h-11 min-w-0 max-w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   onChange={(event) => onCustomStartChange(event.target.value)}
                   type="date"
                   value={customStart}
@@ -205,7 +208,7 @@ function DateRangeControls({
               <label className="grid gap-2 text-sm font-medium text-slate-200">
                 End date
                 <input
-                  className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+                  className="min-h-11 min-w-0 max-w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   onChange={(event) => onCustomEndChange(event.target.value)}
                   type="date"
                   value={customEnd}
@@ -230,7 +233,7 @@ function RevenueCards({ dashboard }: { dashboard: FounderDashboardData }) {
   return (
     <Card className="border-primary/25 bg-primary/5 p-5 md:p-6">
       <CardTitle>Revenue</CardTitle>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => (
           <div key={card.label} className="rounded-xl border border-slate-800 bg-slate-950/48 p-4">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
@@ -276,7 +279,7 @@ function OverviewCards({ dashboard }: { dashboard: FounderDashboardData }) {
   ];
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {cards.map((card) => (
         <Card key={card.label} className="p-4 md:p-5">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
@@ -314,7 +317,7 @@ function VerifiedUserCards({ dashboard }: { dashboard: FounderDashboardData }) {
         reviews are each counted only when that saved review falls in this range. 7-day activity
         means a verified player used a product feature during the final seven days of the range.
       </p>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map((card) => <div key={card.label} className="rounded-xl border border-slate-800 bg-slate-950/48 p-4"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">{card.label}</p><p className="mt-3 text-3xl font-semibold tracking-tight text-slate-50">{card.value}</p></div>)}
       </div>
     </Card>
@@ -483,7 +486,7 @@ function BarRow({
 
 function AccessDeniedCard() {
   return (
-    <Card className="mt-8 max-w-xl p-5 md:p-6">
+    <Card className="mt-6 max-w-xl p-5 md:p-6">
       <CardTitle>Access Denied</CardTitle>
       <p className="mt-3 text-sm leading-6 text-slate-400">
         This page is available only to active Kevixo admin accounts.

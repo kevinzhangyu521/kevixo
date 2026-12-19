@@ -446,21 +446,23 @@ export default function ReviewPage() {
     <main className="min-h-screen bg-background">
       <SiteHeader />
 
-      <section className="mx-auto w-full max-w-[1100px] px-5 pb-16 pt-8 md:pb-24 md:pt-10">
-        <div className="text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-            AI Hand Review
-          </p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-50 md:text-5xl">
-            Free AI Poker Hand Analyzer
-          </h1>
-          <p className="mx-auto mt-3 max-w-2xl text-base leading-7 text-slate-400">
-            One free hand analysis without signing up. Try a built-in demo, paste a
-            text-based hand history, or enter the hand manually.
-          </p>
-          <p className="mx-auto mt-2 max-w-3xl text-sm leading-6 text-slate-500">
-            Free accounts receive 10 successful analyses per UTC calendar month. Coach subscription: $9.99/month, with no monthly analysis quota.
-          </p>
+      <section className="mx-auto w-full max-w-6xl px-4 pb-16 pt-7 sm:px-5 md:pb-24 md:pt-10">
+        <div className="grid gap-4 border-b border-slate-700 pb-6 sm:gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,.6fr)] lg:items-end">
+          <div>
+            <p className="kv-eyebrow">Hand review workspace</p>
+            <h1 className="kv-page-title mt-2 text-slate-50">Free AI Poker Hand Analyzer</h1>
+            <p className="mt-3 max-w-2xl text-base leading-7 text-slate-300">
+              Review a completed hand in your browser. Start with a sample, paste a complete hand history, or enter the hand manually.
+            </p>
+          </div>
+          <aside className="rounded-xl border border-slate-700 bg-panel px-4 py-3.5 text-sm leading-6 text-slate-300">
+            <strong className="block text-slate-50">Local Analysis is available</strong>
+            <span>No account or AI credit required. AI coaching remains paused.</span>
+            <details className="mt-2 border-t border-slate-700 pt-2">
+              <summary className="cursor-pointer text-xs font-semibold text-primary">AI plan reference · currently paused</summary>
+              <p className="mt-2 text-xs leading-5 text-slate-400">One free hand analysis without signing up. Free accounts receive 10 successful analyses per UTC calendar month. Coach subscription: $9.99/month, with no monthly analysis quota.</p>
+            </details>
+          </aside>
         </div>
 
         <PlayerMemoryCard reviews={memoryReviews} isAccountConnected={isAccountConnected} />
@@ -480,7 +482,7 @@ export default function ReviewPage() {
                 </span>
               </div>
 
-              <div className="mt-4 grid gap-3 md:grid-cols-5">
+              <div className="mt-4 grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-5">
                 {demoHands.map((demo) => {
                   const isSelected = selectedDemoId === demo.id;
 
@@ -494,7 +496,7 @@ export default function ReviewPage() {
                       className={[
                         "rounded-xl border p-3 text-left transition duration-200 hover:-translate-y-0.5",
                         isSelected
-                          ? "border-primary/55 bg-primary/10 shadow-[0_0_28px_rgba(59,201,255,0.14)]"
+                          ? "border-primary/65 bg-primary/12"
                           : "border-slate-800 bg-slate-950/46 hover:border-primary/30",
                       ].join(" ")}
                       aria-pressed={isSelected}
@@ -563,7 +565,7 @@ export default function ReviewPage() {
                   type="button"
                   disabled={!canAnalyze}
                   onClick={handleLocalAnalysis}
-                  className="min-w-36 shadow-[0_0_28px_rgba(59,201,255,0.18)] hover:-translate-y-0.5"
+                  className="min-w-36"
                 >
                   Analyze Hand — Free
                 </Button>

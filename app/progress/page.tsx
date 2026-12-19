@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import styles from "@/app/daily/training-surface.module.css";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -93,13 +94,13 @@ export default function ProgressPage() {
     <main className="min-h-screen bg-background">
       <SiteHeader ctaLabel="Analyze My Hand" ctaHref="/review" />
 
-      <section className="mx-auto w-full max-w-6xl px-5 pb-16 pt-8 md:pb-24 md:pt-10">
-        <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+      <section className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6 md:pb-24 md:pt-10">
+        <header className={`${styles.heading} flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between`}>
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-              Player Progress
+            <p className={styles.eyebrow}>
+              Training workspace
             </p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-50 md:text-6xl">
+            <h1 className="mt-2 font-semibold tracking-tight">
               Player Progress
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-slate-400">
@@ -115,7 +116,7 @@ export default function ProgressPage() {
               <Link href="/review">Review a Hand</Link>
             </Button>
           </div>
-        </div>
+        </header>
 
         <TrainingCenterCard />
 
@@ -147,7 +148,7 @@ export default function ProgressPage() {
 
         {state === "ready" && reviews.length > 0 ? (
           <>
-            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               <ProgressMetric label="Total Reviews" value={String(dashboard.totalReviews)} highlight />
               <ProgressMetric label="Average Grade" value={dashboard.averageGrade} />
               <ProgressMetric label="Most Common Leak" value={dashboard.mostCommonLeak} />
@@ -226,9 +227,9 @@ function ProgressMetric({
   value: string;
 }) {
   return (
-    <Card className={["p-5 md:p-6", highlight ? "border-primary/35 bg-primary/5" : ""].join(" ")}>
+    <Card className={["min-w-0 p-3.5 sm:p-5 md:p-6", highlight ? "border-primary/35 bg-primary/5" : ""].join(" ")}>
       <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">{label}</p>
-      <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-50">{value}</p>
+      <p className="mt-2 break-words text-lg font-semibold tracking-tight text-slate-50 sm:text-2xl">{value}</p>
     </Card>
   );
 }
@@ -237,7 +238,7 @@ function RecentReviewRow({ review }: { review: ProgressReview }) {
   return (
     <Link
       href={`/review?reviewId=${encodeURIComponent(review.reviewId)}`}
-      className="grid gap-3 rounded-xl border border-slate-800 bg-slate-950/48 p-4 transition duration-200 hover:-translate-y-0.5 hover:border-primary/30 sm:grid-cols-[0.9fr_1.4fr_0.45fr_1.2fr]"
+      className="grid gap-3 rounded-xl border border-slate-800 bg-slate-950/48 p-4 transition duration-200 hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:grid-cols-[0.9fr_1.4fr_0.45fr_1.2fr]"
     >
       <span className="text-sm text-slate-400">{formatDate(getReviewDate(review))}</span>
       <span className="min-w-0 text-sm font-semibold text-slate-100">{review.title}</span>
