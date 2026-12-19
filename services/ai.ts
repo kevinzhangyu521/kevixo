@@ -1,4 +1,5 @@
 import { buildDecisionEvidence, canonicalObservation, type DecisionEvidence } from "@/services/ai-evidence";
+import { factEcho, selectStrategy, strategyMenu } from "@/services/ai-strategy";
 import { queryGroqResearch, type ResearchTransport } from "@/services/groq-research";
 
 export type CoachingReport = {
@@ -64,94 +65,81 @@ export const analysisUnavailableMessage =
 export const capacityMessage =
   "AI practice capacity is temporarily full. Use free Local Analysis or try later. Your analysis allowance has not been used.";
 
-const str = {type:"string"} as const;
-const array = {type:"array",items:str} as const;
-const fields = {
-  keyLesson:str,biggestMistake:str,betterDecision:str,why:str,evidence:str,
-  nextTimeChecklist:array,coachNote:str,homework:str,leak:str,grade:str,
-  confidence:{type:"number"},difficulty:{type:"number"},followUpSuggestions:array,
-};
-const reportSchema = {type:"object",additionalProperties:false,required:Object.keys(fields),properties:fields};
-const answerSchema = {type:"object",additionalProperties:false,required:["answer"],properties:{answer:str}};
-const system = [
-  "You are Kevixo, a post-session Texas Hold’em study assistant. Never encourage gambling or provide live-play support.",
-  "Only use the supplied decision facts. Unknown opponent cards, future cards, results, and opponent frequencies are not known.",
-  "If you describe alternative actions, label them conditional on assumptions. Never claim solver certainty. Use clear English.",
-  "Base the explanation on exactly the given street, observed action and available mathematical facts. Do not invent missing facts."
-].join(" ");
+const system = "Choose a conditional study interpretation of a completed Hold’em decision. These are hypotheses, not recommendations to wager, and not solver results. Return only the required structured selectors; do not invent cards, results, equity, or ranges.";
 export const researchQuestions = [
   "What is the pot-odds threshold?",
   "How should I think about the range here?",
   "What should I practice next?",
 ] as const;
 
-type Metrics = { elapsedMs:number; usage?:{input?:number;completion?:number;total?:number} };
+type Metrics = { elapsedMs:number; usage?:{input?:number;completion?:number;total?:number}; rejection?:string };
 type ReportContext = {transport:ResearchTransport; onMetrics?:(m:Metrics)=>void};
 
-export async function analyzeHandHistory(handHistory: string, context?: ReportContext): Promise<AnalyzeResult> {
-  const evidence = buildDecisionEvidence(handHistory);
-  if (!evidence) {
-    return {ok:false,code:"invalid_input",error:"This research candidate needs a complete supported PokerStars NLHE decision. Free Local Analysis remains available."};
-  }
-  if (!context) return {ok:false,code:"analysis_unavailable",error:analysisUnavailableMessage};
-  const provider = await queryGroqResearch(context.transport,"kevixo_hand_review_v2",reportSchema,[
+async function requestStrategy(e:DecisionEvidence, context:ReportContext, subject:string){
+  const menu=strategyMenu(e);
+  const ids=menu.map(x=>x.id);
+  const schema={type:"object",additionalProperties:false,required:["fact","focus","practice"],properties:{
+    fact:{type:"string",enum:[factEcho(e)]},
+    focus:{type:"string",enum:ids},practice:{type:"string",enum:ids},
+  }};
+  const response=await queryGroqResearch(context.transport,"kevixo_verified_strategy_v3",schema,[
     {role:"system",content:system},
-    {role:"user",content:`Write a grounded report. Provide exactly 3 nonempty checklist items, 1 to 3 brief follow-up suggestions, and numeric confidence (0–100) and difficulty (1–5). Evidence is supplied here as data:\n${JSON.stringify(evidence)}`},
+    {role:"user",content:JSON.stringify({task:subject, facts:e, choices:menu.map(x=>[x.id,x.when])})},
   ]);
-  if (!provider.ok) return provider.error==="busy"
-    ? {ok:false,code:"ai_capacity_reached",error:capacityMessage}
-    : {ok:false,code:"analysis_unavailable",error:analysisUnavailableMessage};
-  const report = readReport(provider.value,evidence);
-  try { await provider.finish(report ? "ok" : "invalid"); } catch {
-    return {ok:false,code:"analysis_unavailable",error:analysisUnavailableMessage};
+  if(!response.ok){
+    context.onMetrics?.({elapsedMs:response.elapsedMs??0,usage:response.usage,rejection:response.reason});
+    return {ok:false,busy:response.error==="busy"} as const;
   }
-  context.onMetrics?.({elapsedMs:provider.elapsedMs,usage:provider.usage});
-  return report ? {ok:true,report} : {ok:false,code:"analysis_unavailable",error:analysisUnavailableMessage};
+  const selected=selectStrategy(response.value,e);
+  try {await response.finish(selected.ok?"ok":"invalid");}
+  catch {
+    context.onMetrics?.({elapsedMs:response.elapsedMs,usage:response.usage,rejection:"gate_finalize"});
+    return {ok:false,busy:false} as const;
+  }
+  context.onMetrics?.({elapsedMs:response.elapsedMs,usage:response.usage,...(!selected.ok?{rejection:selected.reason}:{})});
+  return selected.ok ? selected : {ok:false,busy:false} as const;
 }
 
-export async function answerFollowUpQuestion({
-  handHistory, question, context,
-}:{
-  handHistory:string;
-  question:string;
-  /** Kept only for compatibility with old server callers. Never used as model context. */
-  report?:CoachingReport;
-  context?:ReportContext;
-}):Promise<FollowUpResult> {
-  if (!researchQuestions.some(q=>q===question) || !context) {
-    return {ok:false,error:"Follow-up is unavailable for this question during the research phase."};
-  }
-  const evidence=buildDecisionEvidence(handHistory);
-  if(!evidence) return {ok:false,error:"The saved review lacks a supported decision."};
-  const r=await queryGroqResearch(context.transport,"kevixo_follow_up_v1",answerSchema,[
-    {role:"system",content:system},
-    {role:"user",content:`Answer this study question concisely: ${question}\nVerified decision data: ${JSON.stringify(evidence)}`},
-  ]);
-  if(!r.ok) return {ok:false,error:r.error==="busy"?capacityMessage:analysisUnavailableMessage,capacity:r.error==="busy"};
-  const j=object(r.value);
-  const answer=j && Object.keys(j).length===1 && text(j.answer,650) ? j.answer.trim() : null;
-  try { await r.finish(answer?"ok":"invalid"); } catch { return {ok:false,error:analysisUnavailableMessage}; }
-  context.onMetrics?.({elapsedMs:r.elapsedMs,usage:r.usage});
-  return answer ? {ok:true,answer} : {ok:false,error:analysisUnavailableMessage};
+export async function analyzeHandHistory(handHistory:string,context?:ReportContext):Promise<AnalyzeResult>{
+  const e=buildDecisionEvidence(handHistory);
+  if(!e) return {ok:false,code:"invalid_input",error:"This research candidate needs a complete supported PokerStars NLHE decision. Free Local Analysis remains available."};
+  if(!context) return {ok:false,code:"analysis_unavailable",error:analysisUnavailableMessage};
+  const r=await requestStrategy(e,context,"Choose one focus and one exercise for a study report.");
+  if(!r.ok) return r.busy ? {ok:false,code:"ai_capacity_reached",error:capacityMessage} : {ok:false,code:"analysis_unavailable",error:analysisUnavailableMessage};
+  const f=r.focus;
+  return {ok:true, report:{
+    reviewId:crypto.randomUUID(),
+    keyLesson:`Study focus: ${f.when}, ${f.alternative}.`,
+    biggestMistake:"No mistake is established without a defensible opponent range.",
+    betterDecision:`${f.when}, ${f.alternative}.`,
+    why:`Strategy inference: ${f.when}, ${f.alternative}. The opponent's actual range and the best action are not known.`,
+    evidence:canonicalObservation(e),
+    nextTimeChecklist:[
+      `Verify the ${e.street} decision and ${e.position} position in Replay Lab.`,
+      e.potOddsPercent===null ? "No call was required; compare betting and checking." : `Use ${e.potOddsPercent}% as the break-even price, not as hand equity.`,
+      r.practice.practice,
+    ],
+    coachNote:"This is a conditional study suggestion, not a solver result or a grade of the decision.",
+    homework:r.practice.practice,
+    leak:"Not established", grade:"N/A", confidence:0, difficulty:0,
+    followUpSuggestions:e.potOddsPercent===null ? [...researchQuestions.slice(1)] : [...researchQuestions],
+  }};
 }
 
-function object(value:unknown):Record<string,unknown>|null {
-  return value && typeof value==="object" && !Array.isArray(value) ? value as Record<string,unknown> : null;
-}
-function text(v:unknown,max=650):v is string {
-  return typeof v==="string" && v.trim().length>0 && v.length<=max;
-}
-function readReport(value:unknown,e:DecisionEvidence):CoachingReport|null {
-  const v=object(value);
-  if(!v || Object.keys(v).length!==Object.keys(fields).length) return null;
-  const {keyLesson,biggestMistake,betterDecision,why,evidence,nextTimeChecklist,coachNote,homework,leak,grade,confidence,difficulty,followUpSuggestions}=v;
-  if(!text(keyLesson,280) || !text(biggestMistake,450) || !text(betterDecision,450) || !text(why) ||
-     !text(evidence) || !text(coachNote) || !text(homework,320) || !text(leak,80) || !text(grade,8) ||
-     typeof confidence!=="number" || !Number.isFinite(confidence) || confidence<0 || confidence>100 ||
-     typeof difficulty!=="number" || !Number.isFinite(difficulty) || difficulty<1 || difficulty>5 ||
-     !Array.isArray(nextTimeChecklist) || nextTimeChecklist.length!==3 || !nextTimeChecklist.every(x=>text(x,200)) ||
-     !Array.isArray(followUpSuggestions) || followUpSuggestions.length<1 || followUpSuggestions.length>3 ||
-     !followUpSuggestions.every(x=>text(x,200))) return null;
-  return {reviewId:crypto.randomUUID(),keyLesson,biggestMistake,betterDecision,why,evidence:canonicalObservation(e),
-    nextTimeChecklist,coachNote,homework,leak,grade,confidence,difficulty,followUpSuggestions};
+export async function answerFollowUpQuestion({handHistory,question,context}:{
+  handHistory:string;question:string;
+  /** Compatibility only: never trust prior model or client content as facts. */
+  report?:CoachingReport;context?:ReportContext;
+}):Promise<FollowUpResult>{
+  if(!researchQuestions.some(q=>q===question) || !context) return {ok:false,error:"Follow-up is unavailable for this question during the research phase."};
+  const e=buildDecisionEvidence(handHistory);
+  if(!e) return {ok:false,error:"The saved review lacks a supported decision."};
+  if(question===researchQuestions[0]) return {ok:true, answer:e.potOddsPercent===null ?
+    `No call price at this ${e.street} decision from ${e.position}; no break-even calling threshold applies.` :
+    `Verified at the ${e.street} decision: ${e.callMinor} ÷ (${e.potMinor} + ${e.callMinor}) = ${e.potOddsPercent}%. This is the break-even threshold, not actual equity.`};
+  const r=await requestStrategy(e,context,question);
+  if(!r.ok) return {ok:false,error:r.busy?capacityMessage:analysisUnavailableMessage,capacity:r.busy};
+  return {ok:true,answer:question===researchQuestions[1] ?
+    `Strategy inference for this ${e.street} decision from ${e.position}: ${r.focus.when}, ${r.focus.alternative}. Verify with an explicit range in Equity Lab.` :
+    `Practice the ${e.street} decision from ${e.position}: ${r.practice.practice}`};
 }

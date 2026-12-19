@@ -2,23 +2,14 @@ import assert from "node:assert/strict";
 import { POST } from "../app/api/analyze/route";
 import { demoHands } from "../lib/demo-hands";
 import { analyzeHandHistory, answerFollowUpQuestion, researchQuestions } from "../services/ai";
+import { factEcho } from "../services/ai-strategy";
 import { buildDecisionEvidence } from "../services/ai-evidence";
 import type { ResearchTransport } from "../services/groq-research";
 import { readFileSync } from "node:fs";
 
 const sample=demoHands[0].hand.replace(/Table '[^']+'/, "Table 'private-name-not-for-provider'");
-const approved={
- keyLesson:"Compare the asking price with a credible range.",
- biggestMistake:"The river call needed more evidence of enough worse hands.",
- betterDecision:"Estimate the relevant range before calling.",
- why:"Only a conditional range can justify this decision.",
- evidence:"A model-supplied explanation is not the authoritative evidence.",
- nextTimeChecklist:["Read the board.","Check the pot-odds threshold.","State the weakest value hand."],
- coachNote:"Write down what you can verify.",
- homework:"Compare three decisions in five minutes.",
- leak:"Unclear calling range", grade:"B", confidence:70, difficulty:3,
- followUpSuggestions:["What is the threshold?"],
-};
+const facts=buildDecisionEvidence(sample)!;
+const approved=()=>({fact:factEcho(facts),focus:"value_heavy",practice:"price_sensitivity"});
 const make=(value:unknown,finish_reason="stop")=>new Response(JSON.stringify({
  choices:[{finish_reason,message:{content:typeof value==="string"?value:JSON.stringify(value)}}],
  usage:{prompt_tokens:600,completion_tokens:350,total_tokens:950},
@@ -41,7 +32,7 @@ async function run(){
 
   let calls=0;const outcomes:string[]=[];
   let finishFault=false;
-  let now:Response=make(approved);
+  let now:Response=make(approved());
   const tr:ResearchTransport={
     apiKey:" isolated-fixture ",
     admit:async tokens=>{
@@ -65,13 +56,20 @@ async function run(){
   const good=await analyzeHandHistory(sample,{transport:tr,onMetrics:m=>{used=m.usage?.total;}});
   assert(good.ok);assert.equal(used,950);
   assert.match(good.report.evidence,/33\.86%/);assert.doesNotMatch(good.report.evidence,/model-supplied/);
-  assert.equal(good.report.leak,approved.leak);
-  for(const bad of [{},{...approved,why:""}, {...approved,nextTimeChecklist:["Only one."]},{...approved,confidence:101},{...approved,extra:"invalid"},"{broken"]){
-    now=make(bad);assert.equal((await analyzeHandHistory(sample,{transport:tr})).ok,false);
+  assert.match(good.report.why,/Strategy inference/);
+  assert.equal(good.report.grade,"N/A");
+  for(const bad of [{},{...approved(),line:"GTO solver says always fold"}, {...approved(),practice:"unknown"},{...approved(),fact:"not the verified facts"},{...approved(),extra:"invalid"},"{broken"]){
+    now=make(bad);const failed=await analyzeHandHistory(sample,{transport:tr});assert.equal(failed.ok,false);assert(!("report" in failed));
     assert.equal(outcomes.at(-1),"invalid");
   }
-  now=make(approved,"length");assert.equal((await analyzeHandHistory(sample,{transport:tr})).ok,false);
-  now=Response.json({choices:[{finish_reason:"stop",message:{refusal:"Synthetic refusal",content:JSON.stringify(approved)}}]});
+  let rejected="";
+  now=make({...approved(),fact:"turn|fake GTO"});
+  await analyzeHandHistory(sample,{transport:tr,onMetrics:m=>{rejected=m.rejection??"";}});
+  assert.equal(rejected,"contradiction");
+  now=make(approved(),"length");
+  assert.equal((await analyzeHandHistory(sample,{transport:tr,onMetrics:m=>{rejected=m.rejection??"";}})).ok,false);
+  assert.equal(rejected,"truncated");
+  now=Response.json({choices:[{finish_reason:"stop",message:{refusal:"Synthetic refusal",content:JSON.stringify(approved())}}]});
   assert.equal((await analyzeHandHistory(sample,{transport:tr})).ok,false);
   assert.equal(outcomes.at(-1),"invalid");
   assert.equal((await analyzeHandHistory(sample,{transport:{...tr,fetcher:async (_url,init)=>{
@@ -86,10 +84,13 @@ async function run(){
   const saved=calls;
   const denied=await analyzeHandHistory(sample,{transport:{...tr,admit:async()=>({allowed:false})}});
   assert(!denied.ok);assert.equal(denied.code,"ai_capacity_reached");assert.equal(calls,saved);
-  finishFault=true;now=make(approved);assert.equal((await analyzeHandHistory(sample,{transport:tr})).ok,false);finishFault=false;
-  now=make({answer:"Your threshold is 33.86% for this decision before future actions."});
+  finishFault=true;now=make(approved());assert.equal((await analyzeHandHistory(sample,{transport:tr})).ok,false);finishFault=false;
+  const beforeMath=calls;
   const answer=await answerFollowUpQuestion({handHistory:sample,question:researchQuestions[0],context:{transport:tr}});
-  assert(answer.ok);assert.match(answer.answer,/33.86%/);
+  assert(answer.ok);assert.match(answer.answer,/33.86%/);assert.equal(calls,beforeMath,"math follow-up must not use the model");
+  now=make(approved());
+  const contextual=await answerFollowUpQuestion({handHistory:sample,question:researchQuestions[1],context:{transport:tr}});
+  assert(contextual.ok);assert.match(contextual.answer,/Strategy inference/);
   const n=calls;assert.equal((await answerFollowUpQuestion({handHistory:sample,question:"Send my raw file",context:{transport:tr}})).ok,false);assert.equal(calls,n);
 
   process.env.KEVIXO_AI_RESEARCH_ENABLED="true";process.env.KEVIXO_GROQ_FREE_CONFIRMED="true";

@@ -94,7 +94,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "A valid analysis request ID is required." }, { status: 400 });
       }
 
-      const fingerprint = createAnalysisInputFingerprint(normalizedHandHistory);
+      const fingerprint = createAnalysisInputFingerprint("groq-free-research-v3\n"+normalizedHandHistory);
       let isCoach = false;
       let quotaSubjectId: string;
       let limit: number | undefined;
@@ -237,7 +237,7 @@ export async function POST(request: Request) {
         userId,
         reviewSource: isDemo ? "demo" : parsedHand.isCompleteEnough ? "hand_history" : null,
         decisionTheme: classifyDecisionTheme(result.report.leak),
-        aiVersion: isDemo ? undefined : "groq-free-research-v1",
+        aiVersion: isDemo ? undefined : "groq-free-research-v3",
         isInternal: isInternalTraffic,
       });
       reviewPersisted = true;
@@ -308,7 +308,7 @@ async function handleResearchFollowUp(request: Request, reviewId?: string, quest
     if (!user) return NextResponse.json({ error: "Sign in to ask about your saved review." }, { status: 401 });
     if (!await isCoachUser(user.id)) return NextResponse.json({ error: "Research follow-ups require Coach access." }, { status: 403 });
     const review=await findHandReviewForUserByReviewId(user.id,reviewId);
-    if (!review || review.aiVersion!=="groq-free-research-v1" || review.reviewSource!=="hand_history") {
+    if (!review || review.aiVersion!=="groq-free-research-v3" || review.reviewSource!=="hand_history") {
       return NextResponse.json({ error: "Saved research review is not available." }, { status: 404 });
     }
     const text=parseHandHistory(review.handHistory).normalizedText || review.handHistory;
