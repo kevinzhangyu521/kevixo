@@ -1,5 +1,5 @@
 import { buildDecisionEvidence, canonicalObservation, type DecisionEvidence } from "@/services/ai-evidence";
-import { factEcho, selectStrategy, strategyMenu } from "@/services/ai-strategy";
+import { decisionLens, factEcho, selectStrategy, strategyMenu } from "@/services/ai-strategy";
 import { queryGroqResearch, type ResearchTransport } from "@/services/groq-research";
 
 export type CoachingReport = {
@@ -65,14 +65,14 @@ export const analysisUnavailableMessage =
 export const capacityMessage =
   "AI practice capacity is temporarily full. Use free Local Analysis or try later. Your analysis allowance has not been used.";
 
-const system = "Choose a conditional study interpretation of a completed Hold’em decision. These are hypotheses, not recommendations to wager, and not solver results. Return only the required structured selectors; do not invent cards, results, equity, or ranges.";
+const system = "Post-session Holdem coach. Choose the most relevant conditional study focus and drill from eligible options. Echo facts exactly. No invented equity, ranges or solver results.";
 export const researchQuestions = [
   "What is the pot-odds threshold?",
   "How should I think about the range here?",
   "What should I practice next?",
 ] as const;
 
-type Metrics = { elapsedMs:number; usage?:{input?:number;completion?:number;total?:number}; rejection?:string };
+type Metrics = { elapsedMs:number; focusId?:string; practiceId?:string; usage?:{input?:number;completion?:number;total?:number}; rejection?:string };
 type ReportContext = {transport:ResearchTransport; onMetrics?:(m:Metrics)=>void};
 
 async function requestStrategy(e:DecisionEvidence, context:ReportContext, subject:string){
@@ -82,9 +82,9 @@ async function requestStrategy(e:DecisionEvidence, context:ReportContext, subjec
     fact:{type:"string",enum:[factEcho(e)]},
     focus:{type:"string",enum:ids},practice:{type:"string",enum:ids},
   }};
-  const response=await queryGroqResearch(context.transport,"kevixo_verified_strategy_v3",schema,[
+  const response=await queryGroqResearch(context.transport,"kevixo_verified_strategy_v4",schema,[
     {role:"system",content:system},
-    {role:"user",content:JSON.stringify({task:subject, facts:e, choices:menu.map(x=>[x.id,x.when])})},
+    {role:"user",content:JSON.stringify({task:subject,check:factEcho(e),hole:e.heroCards,board:e.board,lens:decisionLens(e),recent:e.actions.slice(-4).map(x=>[x.actor,x.kind,x.amountMinor]),choices:menu.map(x=>[x.id,x.when])})},
   ]);
   if(!response.ok){
     context.onMetrics?.({elapsedMs:response.elapsedMs??0,usage:response.usage,rejection:response.reason});
@@ -96,7 +96,7 @@ async function requestStrategy(e:DecisionEvidence, context:ReportContext, subjec
     context.onMetrics?.({elapsedMs:response.elapsedMs,usage:response.usage,rejection:"gate_finalize"});
     return {ok:false,busy:false} as const;
   }
-  context.onMetrics?.({elapsedMs:response.elapsedMs,usage:response.usage,...(!selected.ok?{rejection:selected.reason}:{})});
+  context.onMetrics?.({elapsedMs:response.elapsedMs,usage:response.usage,...(selected.ok?{focusId:selected.focus.id,practiceId:selected.practice.id}:{rejection:selected.reason})});
   return selected.ok ? selected : {ok:false,busy:false} as const;
 }
 
@@ -112,7 +112,7 @@ export async function analyzeHandHistory(handHistory:string,context?:ReportConte
     keyLesson:`Study focus: ${f.when}, ${f.alternative}.`,
     biggestMistake:"No mistake is established without a defensible opponent range.",
     betterDecision:`${f.when}, ${f.alternative}.`,
-    why:`Strategy inference: ${f.when}, ${f.alternative}. The opponent's actual range and the best action are not known.`,
+    why:`Strategy inference for ${e.position} on the ${e.street}, holding ${e.heroCards.join(" ")}: ${f.when}, ${f.alternative}. Opponent range and optimal action remain unknown.`,
     evidence:canonicalObservation(e),
     nextTimeChecklist:[
       `Verify the ${e.street} decision and ${e.position} position in Replay Lab.`,

@@ -46,7 +46,7 @@ async function run(){
       const body=JSON.parse(String(init?.body));
       assert.equal(body.model,"openai/gpt-oss-20b");
       assert.equal(body.response_format.json_schema.strict,true);
-      assert.equal(body.max_completion_tokens,1400);
+      assert.equal(body.max_completion_tokens,512);
       for(const forbidden of ["private-name-not-for-provider","PokerStars Hand","RiverFox","showdown"])assert(!String(init?.body).includes(forbidden));
       return now;
     },

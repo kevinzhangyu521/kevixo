@@ -23,7 +23,7 @@ export async function queryGroqResearch(
 ): Promise<ProviderResult> {
   const key = transport.apiKey.trim();
   if (!key) return {ok: false, error: "unavailable",reason:"no_key"};
-  const outputLimit = 1400;
+  const outputLimit = 512;
   const payload = JSON.stringify({
     model: groqResearchModel, reasoning_effort: "low", max_completion_tokens: outputLimit, temperature: 0,
     messages, response_format: { type: "json_schema", json_schema: { name, strict: true, schema } },
