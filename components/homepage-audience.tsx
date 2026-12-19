@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
+import { HOME_LAB_TARGETS } from "@/lib/homepage-lab-navigation";
 
 export function HomepageAudience({ visitor, member }: { visitor: ReactNode; member: ReactNode }) {
   const [active, setActive] = useState(false);
@@ -23,8 +24,13 @@ export function HomepageAudience({ visitor, member }: { visitor: ReactNode; memb
   return active ? member : visitor;
 }
 
-const tools = [["Analyzer","/review"],["Visual Replay Lab","/poker-hand-replayer"],["Equity Lab","/poker-equity-calculator"],["What-If Lab (sample)","#sample-hand"],["Personal Training","/progress"],["Daily Challenge","/daily"],["Free Poker Tools","/tools"]];
+const tools = [["Analyzer","/review"],["Visual Replay Lab","/poker-hand-replayer"],["Equity Lab","/poker-equity-calculator"],["What-If Lab (sample)",HOME_LAB_TARGETS["what-if"]],["Personal Training","/progress"],["Daily Challenge","/daily"],["Free Poker Tools","/tools"]];
 const guides = [["Hand review guide","/blog/how-to-review-poker-hands"],["Hand history","/hand-history-review"],["About","/about"],["FAQ","#homepage-faq"]];
+function MenuLink({ href, label, onClick }: { href: string; label: string; onClick: () => void }) {
+  return href.startsWith("#")
+    ? <a href={href} onClick={onClick}>{label}</a>
+    : <Link href={href} onClick={onClick}>{label}</Link>;
+}
 function ArrowDown(){return <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m2 4 4 4 4-4" /></svg>;}
 function closeDesktop(){document.querySelectorAll<HTMLDetailsElement>(".kx-main-nav details[open]").forEach((d)=>{d.open=false;});}
 export function GuestHeader() {
@@ -43,7 +49,7 @@ export function GuestHeader() {
     <div className="kx-inner kx-head-row">
       <Link className="kx-brand" href="/" aria-label="Kevixo home"><Image src="/brand/kevixo-icon.svg" alt="" width={36} height={36} priority /><span>Kevixo</span></Link>
       <nav className="kx-main-nav" aria-label="Main navigation">
-        {[["Tools",tools],["Guides",guides]].map(([label,items])=><details key={String(label)} name="kevixo-home-menu"><summary>{String(label)} <ArrowDown /></summary><div className="kx-flyout">{(items as string[][]).map(([text,href])=><Link key={href} href={href} onClick={closeDesktop}>{text}</Link>)}</div></details>)}
+        {[["Tools",tools],["Guides",guides]].map(([label,items])=><details key={String(label)} name="kevixo-home-menu"><summary>{String(label)} <ArrowDown /></summary><div className="kx-flyout">{(items as string[][]).map(([text,href])=><MenuLink key={href} href={href} label={text} onClick={closeDesktop} />)}</div></details>)}
         <Link href="/blog">Blog</Link><Link href="/pricing">Pricing</Link>
       </nav>
       <div className="kx-header-actions">
@@ -55,7 +61,7 @@ export function GuestHeader() {
       </div>
     </div>
     <nav className="kx-inner kx-mobile-nav" id="home-mobile-nav" aria-label="Mobile navigation" hidden={!open}>
-      {[["Tools",tools],["Guides & account",[...guides,["Blog","/blog"],["Pricing","/pricing"],["Sign up","/signup"]]]].map(([label,items])=><section key={String(label)}><p>{String(label)}</p><div>{(items as string[][]).map(([text,href])=><Link key={href} href={href} onClick={()=>setOpen(false)}>{text}</Link>)}</div></section>)}
+      {[["Tools",tools],["Guides & account",[...guides,["Blog","/blog"],["Pricing","/pricing"],["Sign up","/signup"]]]].map(([label,items])=><section key={String(label)}><p>{String(label)}</p><div>{(items as string[][]).map(([text,href])=><MenuLink key={href} href={href} label={text} onClick={()=>setOpen(false)} />)}</div></section>)}
     </nav>
   </header>;
 }

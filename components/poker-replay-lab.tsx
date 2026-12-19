@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { createFullReviewMarkdown } from "@/lib/full-review-export";
@@ -17,6 +17,8 @@ import type { MathAnalysisSnapshot } from "@/lib/poker-lab/math-analysis";
 import type { WhatIfScenario } from "@/lib/poker-lab/what-if";
 import { buildPotChart, findCoachingDecisionIndex, findSupportedDecisionIndex, getSeatPosition } from "@/lib/poker-lab/visualization";
 
+import { HOME_LAB_TARGETS, defaultHomeLab, getHomeLabFromFragment, noHomeLabSubscription, watchHomeLabFragment } from "@/lib/homepage-lab-navigation";
+
 const streetLabels: Array<{ street: PokerStreet; label: string }> = [
   { street: "preflop", label: "Preflop" }, { street: "flop", label: "Flop" },
   { street: "turn", label: "Turn" }, { street: "river", label: "River" }, { street: "showdown", label: "Showdown" },
@@ -29,15 +31,19 @@ const homeLabs = [
 ] as const;
 
 export function PokerReplayLab({
-  handHistory, report, source = "user_hand", homeDemo = false, onPracticeVisibilityChange,
+  handHistory, report, source = "user_hand", homeDemo = false, linkedHomeModes = false, onPracticeVisibilityChange,
 }: {
   handHistory: string;
   report?: CoachingReport;
   source?: "demo" | "user_hand";
   homeDemo?: boolean;
+  linkedHomeModes?: boolean;
   onPracticeVisibilityChange?: (visible: boolean) => void;
 }) {
-  const [homeLab, setHomeLab] = useState<(typeof homeLabs)[number]["id"]>("replay");
+  const [localLab, setLocalLab] = useState<(typeof homeLabs)[number]["id"]>("replay");
+  const linkModes = homeDemo && linkedHomeModes;
+  const linkedLab = useSyncExternalStore(linkModes ? watchHomeLabFragment : noHomeLabSubscription, linkModes ? getHomeLabFromFragment : defaultHomeLab, defaultHomeLab);
+  const homeLab = linkModes ? linkedLab : localLab;
   const parsed = useMemo(() => parsePokerStarsHand(handHistory), [handHistory]);
   const replay = useMemo(() => parsed.hand ? buildReplayLedger(parsed.hand) : null, [parsed.hand]);
   const homeExampleIndex = replay?.snapshots.findIndex((item) => item.street === "turn") ?? -1;
@@ -66,7 +72,11 @@ export function PokerReplayLab({
     return () => onPracticeVisibilityChange(false);
   }, [inPractice, onPracticeVisibilityChange]);
   useEffect(() => {
-    if (!playing || !replay || inPractice) return;
+    if (!linkModes) return;
+    return watchHomeLabFragment(() => setPlaying(false));
+  }, [linkModes]);
+  useEffect(() => {
+    if (!playing || !replay || inPractice || (homeDemo && homeLab !== "replay")) return;
     if (index >= replay.snapshots.length - 1) return;
     const timer = window.setTimeout(() => {
       const nextIndex = Math.min(index + 1, replay.snapshots.length - 1);
@@ -74,7 +84,7 @@ export function PokerReplayLab({
       if (nextIndex === replay.snapshots.length - 1) setPlaying(false);
     }, 900 / speed);
     return () => window.clearTimeout(timer);
-  }, [index, playing, replay, speed, inPractice]);
+  }, [index, playing, replay, speed, inPractice, homeDemo, homeLab]);
 
   if (!parsed.hand || !replay) {
     return <Card className="mt-8 border-amber-400/25 bg-amber-400/5"><CardTitle>Replay unavailable</CardTitle><p className="mt-3 text-sm leading-6 text-slate-300">{parsed.issues[0] ?? "This hand cannot be replayed safely yet."} The original hand and coaching report remain available.</p></Card>;
@@ -121,14 +131,20 @@ export function PokerReplayLab({
   const whatIfLab = <WhatIfLab key={snapshot.index} hand={hand} snapshot={snapshot} onScenariosChange={setWhatIfScenarios} />;
 
   return (
-    <section className={homeDemo ? "notranslate min-w-0" : "notranslate fade-in mt-8"} aria-label={homeDemo ? "Interactive poker demo" : "Visual Replay Lab"} translate="no">
+    <section className={homeDemo ? "notranslate min-w-0" : "notranslate fade-in mt-8"} aria-label={homeDemo ? "Interactive poker demo" : "Visual Replay Lab"} translate="no" data-home-mode={linkModes ? homeLab : undefined}>
       <Card className="overflow-hidden border-primary/30 bg-slate-950/72 p-0">
         {homeDemo ? (
           <div className="border-b border-slate-800 p-3">
             <h2 className="mb-2 text-sm font-semibold text-slate-100">Try a sample hand</h2>
             <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Demo tools">
               {homeLabs.map(({ id, label }) => (
-                <button key={id} type="button" aria-pressed={homeLab === id} onClick={() => { setPlaying(false); setHomeLab(id); }}
+                <button key={id} type="button" aria-pressed={homeLab === id} onClick={() => {
+                  setPlaying(false);
+                  if (!linkModes) return setLocalLab(id);
+                  if (window.location.hash === HOME_LAB_TARGETS[id]) return;
+                  window.history.replaceState(window.history.state, "", HOME_LAB_TARGETS[id]);
+                  window.dispatchEvent(new Event("hashchange"));
+                }}
                   className={`min-h-11 rounded-lg border px-1 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-primary ${homeLab === id ? "border-primary bg-primary/15 text-primary" : "border-slate-700 text-slate-200 hover:border-primary/60"}`}>
                   {label}
                 </button>

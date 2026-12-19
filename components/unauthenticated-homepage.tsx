@@ -7,11 +7,12 @@ import { PokerReplayLab } from "@/components/poker-replay-lab";
 import { SiteFooter } from "@/components/site-footer";
 import { demoHands } from "@/lib/demo-hands";
 import { blogArticles } from "@/lib/blog";
+import { HOME_LAB_TARGETS } from "@/lib/homepage-lab-navigation";
 const base="/homepage-v11/";
 const tools=[
- ["Visual Replay Lab","Replay hands step by step with a clear, visual timeline.","#sample-hand","tool-replay"],
+ ["Visual Replay Lab","Replay hands step by step with a clear, visual timeline.",HOME_LAB_TARGETS.replay,"tool-replay"],
  ["Equity Lab","Compare hand equity across different ranges.","/poker-equity-calculator","tool-equity"],
- ["What-If Lab","Explore alternative cards and see how the hand could play out.","#sample-hand","tool-alternatives"],
+ ["What-If Lab","Explore alternative cards and see how the hand could play out.",HOME_LAB_TARGETS["what-if"],"tool-alternatives"],
  ["Personal Training","A structured training plan to build your skills consistently.","/progress","tool-training"],
  ["Daily Challenge","A new poker problem each day to keep improving.","/daily","tool-daily"],
 ] as const;
@@ -32,18 +33,20 @@ export function UnauthenticatedHomepage({faq,resources}:{faq:ReactNode;resources
    <div className="kx-inner kx-hero-grid">
     <div className="kx-copy">
      <p className="kx-eyebrow">Professional Poker Analysis &amp; Training</p>
-     <h1>Analyze. Learn.<br />Improve.</h1>
+     <h1>Analyze. Learn.<br /> Improve.</h1>
      <p className="kx-subhead">Review poker hands, explore equity, and practice decisions away from the table.</p>
      <div className="kx-hero-actions">
       <AnalyticsLink className="kx-button kx-gold" href="/review" event="analyze_button_clicked">Analyze Free <Icon type="arrow" /></AnalyticsLink>
-      <Link href="#sample-hand" className="kx-button kx-outline"><Icon type="play" /> Try a sample hand</Link>
+      <a href={HOME_LAB_TARGETS.replay} className="kx-button kx-outline"><Icon type="play" /> Try a sample hand</a>
      </div>
      <p className="kx-free">Free to try · No signup required</p>
     </div>
-    <div className="kx-sample" id="sample-hand" tabIndex={-1}>
+    <div className="kx-sample" id={HOME_LAB_TARGETS.replay.slice(1)} tabIndex={-1}>
+     <span id={HOME_LAB_TARGETS.equity.slice(1)} className="kx-mode-anchor" aria-hidden="true" />
+     <span id={HOME_LAB_TARGETS["what-if"].slice(1)} className="kx-mode-anchor" aria-hidden="true" />
      <div className="kx-sample-screen">
       <div className="kx-sample-label"><Image src="/brand/kevixo-icon.svg" width={20} height={20} alt="" /><span>Kevixo</span><small>Sample hand</small></div>
-      <PokerReplayLab handHistory={demoHands[0].hand} source="demo" homeDemo />
+      <PokerReplayLab handHistory={demoHands[0].hand} source="demo" homeDemo linkedHomeModes />
      </div>
      <div className="kx-laptop-base" aria-hidden="true" />
     </div>
@@ -51,11 +54,17 @@ export function UnauthenticatedHomepage({faq,resources}:{faq:ReactNode;resources
   </section>
   <section id="study-tools" className="kx-study">
    <div className="kx-inner"><h2 className="kx-section-title">Poker study tools</h2>
-    <ul className="kx-tool-grid">{tools.map(([title,text,href,art])=><li key={title}><Link className="kx-tool" href={href}><Image src={base+art+".webp"} width={192} height={116} sizes="(max-width: 700px) 45vw, 200px" alt="" /><div><h3>{title}</h3><p>{text}</p></div></Link></li>)}</ul>
+    <ul className="kx-tool-grid">{tools.map(([title,text,href,art])=>{
+     const ToolLink = href.startsWith("#") ? "a" : Link;
+     return <li key={title}><ToolLink className="kx-tool" href={href}>
+       <Image src={base+art+".webp"} width={192} height={116} sizes="(max-width: 700px) 45vw, 200px" alt="" />
+       <div><h3>{title}</h3><p>{text}</p><span className="kx-tool-open" aria-hidden="true">Open tool <Icon type="arrow" /></span></div>
+     </ToolLink></li>;
+    })}</ul>
    </div>
   </section>
   <section className="kx-how" aria-label="Study at your own pace"><div className="kx-inner"><h2>Study at your own pace</h2>
-   <ul>{([["upload","Import a hand","/review"],["replay","Replay each street","#sample-hand"],["stack","Test alternatives","#sample-hand"]] as const).map(([icon,label,href])=><li key={label}><Link href={href}><Icon type={icon}/>{label}<Icon type="arrow"/></Link></li>)}</ul>
+   <ul>{([["upload","Import a hand","/review"],["replay","Replay each street",HOME_LAB_TARGETS.replay],["stack","Test alternatives",HOME_LAB_TARGETS["what-if"]]] as const).map(([icon,label,href])=>{const StepLink = href.startsWith("#") ? "a" : Link;return <li key={label}><StepLink href={href}><Icon type={icon}/>{label}<Icon type="arrow"/></StepLink></li>;})}</ul>
   </div></section>
   <section className="kx-editorial"><div className="kx-inner">
    <div className="kx-editorial-heading"><h2>From the Kevixo blog</h2><Link href="/blog">View all<span> articles</span> <Icon type="arrow"/></Link></div>
@@ -67,8 +76,13 @@ export function UnauthenticatedHomepage({faq,resources}:{faq:ReactNode;resources
       <div className="kx-article-text"><h3>{article.title}</h3><p><Icon type="clock"/>{article.readingTime}</p></div>
     </Link></li>;
    })}</ul>
-   <details id="homepage-faq" className="kx-resource"><summary>FAQ <Icon type="down"/></summary><div className="kx-legacy-info">{faq}</div></details>
+   <div className="kx-closer"><details id="homepage-faq" className="kx-resource"><summary>FAQ <Icon type="down"/></summary><div className="kx-legacy-info">{faq}</div></details>
    <div className="kx-after-blog"><Link href="/tools">Explore free tools <Icon type="arrow"/></Link><details className="kx-resource kx-extra"><summary>Site information <Icon type="down"/></summary><div className="kx-legacy-info">{resources}</div></details></div>
+   </div>
+  </div></section>
+  <section className="kx-conversion" aria-label="Analyze a hand"><div className="kx-inner">
+   <div><h2>Ready to review your own hand?</h2><p>Start with one decision. Free to try, no signup required.</p></div>
+   <AnalyticsLink className="kx-button kx-gold" href="/review" event="analyze_button_clicked">Analyze Free <Icon type="arrow" /></AnalyticsLink>
   </div></section>
   <div className="kx-footer">
    <div className="kx-inner kx-footer-lead">
