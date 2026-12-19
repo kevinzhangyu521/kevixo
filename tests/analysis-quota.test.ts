@@ -262,7 +262,9 @@ function testMigrationDefinesAtomicLifecycle() {
   assert(createAnalysisInputFingerprint("hand one") === createAnalysisInputFingerprint("hand one"), "Expected stable fingerprints.");
   assert(createAnalysisInputFingerprint("hand one") !== createAnalysisInputFingerprint("hand two"), "Expected different hands to differ.");
   assert(/beginAnalysisQuota/.test(route) && /confirmAnalysisQuota/.test(route) && /releaseAnalysisQuota/.test(route), "Expected the analyze route to use the quota lifecycle.");
-  assert(route.indexOf("reservation = await beginAnalysisQuota") < route.indexOf(": await analyzeHandHistory"), "Expected reservation before real-hand AI analysis.");
+  const providerCall = route.indexOf(": await runResearchAnalysis(");
+  assert(providerCall >= 0 && route.indexOf("reservation = await beginAnalysisQuota") < providerCall, "Expected reservation before real-hand AI analysis.");
+  assert(route.indexOf("!canRunResearchHand(normalizedHandHistory)") < route.indexOf("reservation = await beginAnalysisQuota"), "The closed research gate must not reserve any allowance.");
   assert(route.indexOf("const confirmation = await confirmAnalysisQuota") < route.indexOf("await insertHandReview"), "Expected confirmation before Review persistence.");
   assert(/free_monthly_analysis_limit_reached/.test(route), "Expected Free quota exhaustion to return a distinct user-visible error code.");
   assert(/free_monthly_analysis_limit_reached/.test(page), "Expected Review to render a dedicated Free quota exhaustion state.");
@@ -272,7 +274,7 @@ function testMigrationDefinesAtomicLifecycle() {
   assert(/ANALYSIS_QUOTA_ENABLED=false/.test(envExample), "Expected analysis quota to default off.");
   assert(/const quotaEnabled = isAnalysisQuotaEnabled\(process\.env\.ANALYSIS_QUOTA_ENABLED\)/.test(route), "Expected the route to use the private quota gate.");
   assert(route.indexOf("if (quotaEnabled)") < route.indexOf("createSupabaseAnalysisQuotaStore()"), "Expected the closed gate to avoid constructing the quota database client.");
-  assert(route.indexOf(": await analyzeHandHistory") < route.indexOf("[Kevixo review persistence auth lookup failed]"), "Expected the closed path to retain post-analysis auth lookup.");
+  assert(providerCall < route.indexOf("[Kevixo review persistence auth lookup failed]"), "Expected the closed path to retain post-analysis auth lookup.");
 }
 
 function testQuotaFeatureFlagDefaultsClosed() {

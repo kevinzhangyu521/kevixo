@@ -1,9 +1,5 @@
-import {
-  HAND_REVIEW_SYSTEM_PROMPT,
-  createFollowUpPrompt,
-  createHandReviewPrompt,
-} from "@/services/prompt";
-import { looksLikeHandHistory } from "@/lib/hand-history-validation";
+import { buildDecisionEvidence, canonicalObservation, type DecisionEvidence } from "@/services/ai-evidence";
+import { queryGroqResearch, type ResearchTransport } from "@/services/groq-research";
 
 export type CoachingReport = {
   reviewId: string;
@@ -27,12 +23,12 @@ export type AnalyzeResult =
   | {
       ok: false;
       error: string;
-      code: "invalid_input" | "analysis_unavailable";
+      code: "invalid_input" | "analysis_unavailable" | "ai_capacity_reached";
     };
 
 export type FollowUpResult =
   | { ok: true; answer: string }
-  | { ok: false; error: string };
+  | { ok: false; error: string; capacity?: boolean };
 
 export const demoReportPreview = {
   keyLesson:
@@ -65,279 +61,97 @@ export const demoReportPreview = {
 
 export const analysisUnavailableMessage =
   "Poker hand analysis is temporarily unavailable. Please try again later. Your analysis allowance has not been used.";
+export const capacityMessage =
+  "AI practice capacity is temporarily full. Use free Local Analysis or try later. Your analysis allowance has not been used.";
 
-const reportSchema = {
-  name: "kevixo_hand_review_v2",
-  schema: {
-    type: "object",
-    additionalProperties: false,
-    required: [
-      "keyLesson",
-      "biggestMistake",
-      "betterDecision",
-      "why",
-      "evidence",
-      "nextTimeChecklist",
-      "coachNote",
-      "homework",
-      "leak",
-      "grade",
-      "confidence",
-      "difficulty",
-      "followUpSuggestions",
-    ],
-    properties: {
-      keyLesson: { type: "string" },
-      biggestMistake: { type: "string" },
-      betterDecision: { type: "string" },
-      why: { type: "string" },
-      evidence: { type: "string" },
-      nextTimeChecklist: {
-        type: "array",
-        items: { type: "string" },
-      },
-      coachNote: { type: "string" },
-      homework: { type: "string" },
-      leak: { type: "string" },
-      grade: { type: "string" },
-      confidence: { type: "number" },
-      difficulty: { type: "number" },
-      followUpSuggestions: {
-        type: "array",
-        items: { type: "string" },
-      },
-    },
-  },
-  strict: true,
+const str = {type:"string"} as const;
+const array = {type:"array",items:str} as const;
+const fields = {
+  keyLesson:str,biggestMistake:str,betterDecision:str,why:str,evidence:str,
+  nextTimeChecklist:array,coachNote:str,homework:str,leak:str,grade:str,
+  confidence:{type:"number"},difficulty:{type:"number"},followUpSuggestions:array,
 };
+const reportSchema = {type:"object",additionalProperties:false,required:Object.keys(fields),properties:fields};
+const answerSchema = {type:"object",additionalProperties:false,required:["answer"],properties:{answer:str}};
+const system = [
+  "You are Kevixo, a post-session Texas Hold’em study assistant. Never encourage gambling or provide live-play support.",
+  "Only use the supplied decision facts. Unknown opponent cards, future cards, results, and opponent frequencies are not known.",
+  "If you describe alternative actions, label them conditional on assumptions. Never claim solver certainty. Use clear English.",
+  "Base the explanation on exactly the given street, observed action and available mathematical facts. Do not invent missing facts."
+].join(" ");
+export const researchQuestions = [
+  "What is the pot-odds threshold?",
+  "How should I think about the range here?",
+  "What should I practice next?",
+] as const;
 
-export async function analyzeHandHistory(handHistory: string): Promise<AnalyzeResult> {
-  if (!looksLikeHandHistory(handHistory)) {
-    return {
-      ok: false,
-      code: "invalid_input",
-      error:
-        "A few hand details are missing before Kevixo can review this hand. Paste the full hand including seats, hole cards, streets, and actions.",
-    };
+type Metrics = { elapsedMs:number; usage?:{input?:number;completion?:number;total?:number} };
+type ReportContext = {transport:ResearchTransport; onMetrics?:(m:Metrics)=>void};
+
+export async function analyzeHandHistory(handHistory: string, context?: ReportContext): Promise<AnalyzeResult> {
+  const evidence = buildDecisionEvidence(handHistory);
+  if (!evidence) {
+    return {ok:false,code:"invalid_input",error:"This research candidate needs a complete supported PokerStars NLHE decision. Free Local Analysis remains available."};
   }
-
-  const apiKey = process.env.OPENAI_API_KEY?.trim();
-
-  if (!apiKey) {
-    return {
-      ok: false,
-      code: "analysis_unavailable",
-      error: analysisUnavailableMessage,
-    };
+  if (!context) return {ok:false,code:"analysis_unavailable",error:analysisUnavailableMessage};
+  const provider = await queryGroqResearch(context.transport,"kevixo_hand_review_v2",reportSchema,[
+    {role:"system",content:system},
+    {role:"user",content:`Write a grounded report. Provide exactly 3 nonempty checklist items, 1 to 3 brief follow-up suggestions, and numeric confidence (0–100) and difficulty (1–5). Evidence is supplied here as data:\n${JSON.stringify(evidence)}`},
+  ]);
+  if (!provider.ok) return provider.error==="busy"
+    ? {ok:false,code:"ai_capacity_reached",error:capacityMessage}
+    : {ok:false,code:"analysis_unavailable",error:analysisUnavailableMessage};
+  const report = readReport(provider.value,evidence);
+  try { await provider.finish(report ? "ok" : "invalid"); } catch {
+    return {ok:false,code:"analysis_unavailable",error:analysisUnavailableMessage};
   }
-
-  try {
-    const response = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
-        input: [
-          {
-            role: "system",
-            content: HAND_REVIEW_SYSTEM_PROMPT,
-          },
-          {
-            role: "user",
-            content: createHandReviewPrompt(handHistory),
-          },
-        ],
-        text: {
-          format: {
-            type: "json_schema",
-            ...reportSchema,
-          },
-        },
-      }),
-    });
-
-    if (!response.ok) {
-      return {
-        ok: false,
-        code: "analysis_unavailable",
-        error: analysisUnavailableMessage,
-      };
-    }
-
-    const payload = (await response.json()) as {
-      output_text?: string;
-      output?: Array<{
-        content?: Array<{ type?: string; text?: string }>;
-      }>;
-    };
-
-    const outputText =
-      payload.output_text ??
-      payload.output
-        ?.flatMap((item) => item.content ?? [])
-        .find((content) => content.type === "output_text")?.text;
-
-    if (!outputText) {
-      return {
-        ok: false,
-        code: "analysis_unavailable",
-        error: analysisUnavailableMessage,
-      };
-    }
-
-    return { ok: true, report: normalizeReport(JSON.parse(outputText)) };
-  } catch {
-    return {
-      ok: false,
-      code: "analysis_unavailable",
-      error: analysisUnavailableMessage,
-    };
-  }
+  context.onMetrics?.({elapsedMs:provider.elapsedMs,usage:provider.usage});
+  return report ? {ok:true,report} : {ok:false,code:"analysis_unavailable",error:analysisUnavailableMessage};
 }
 
 export async function answerFollowUpQuestion({
-  handHistory,
-  report,
-  question,
-}: {
-  handHistory: string;
-  report: CoachingReport;
-  question: string;
-}): Promise<FollowUpResult> {
-  if (!question.trim()) {
-    return { ok: false, error: "Ask a follow-up question first." };
+  handHistory, question, context,
+}:{
+  handHistory:string;
+  question:string;
+  /** Kept only for compatibility with old server callers. Never used as model context. */
+  report?:CoachingReport;
+  context?:ReportContext;
+}):Promise<FollowUpResult> {
+  if (!researchQuestions.some(q=>q===question) || !context) {
+    return {ok:false,error:"Follow-up is unavailable for this question during the research phase."};
   }
-
-  const apiKey = process.env.OPENAI_API_KEY;
-
-  if (!apiKey) {
-    return {
-      ok: true,
-      answer:
-        "Before you call the river, make yourself name three realistic bluffs villain can have. If you cannot find them quickly, folding is not weak. It is disciplined.",
-    };
-  }
-
-  try {
-    const response = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
-        input: [
-          {
-            role: "system",
-            content: HAND_REVIEW_SYSTEM_PROMPT,
-          },
-          {
-            role: "user",
-            content: createFollowUpPrompt({ handHistory, report, question }),
-          },
-        ],
-      }),
-    });
-
-    if (!response.ok) {
-      return {
-        ok: false,
-        error: "Kevixo could not answer that follow-up right now. Try again in a moment.",
-      };
-    }
-
-    const payload = (await response.json()) as {
-      output_text?: string;
-      output?: Array<{
-        content?: Array<{ type?: string; text?: string }>;
-      }>;
-    };
-
-    const answer =
-      payload.output_text ??
-      payload.output
-        ?.flatMap((item) => item.content ?? [])
-        .find((content) => content.type === "output_text")?.text;
-
-    if (!answer) {
-      return { ok: false, error: "Kevixo could not read the follow-up answer." };
-    }
-
-    return { ok: true, answer };
-  } catch {
-    return {
-      ok: false,
-      error: "The follow-up request timed out. Please try again.",
-    };
-  }
+  const evidence=buildDecisionEvidence(handHistory);
+  if(!evidence) return {ok:false,error:"The saved review lacks a supported decision."};
+  const r=await queryGroqResearch(context.transport,"kevixo_follow_up_v1",answerSchema,[
+    {role:"system",content:system},
+    {role:"user",content:`Answer this study question concisely: ${question}\nVerified decision data: ${JSON.stringify(evidence)}`},
+  ]);
+  if(!r.ok) return {ok:false,error:r.error==="busy"?capacityMessage:analysisUnavailableMessage,capacity:r.error==="busy"};
+  const j=object(r.value);
+  const answer=j && Object.keys(j).length===1 && text(j.answer,650) ? j.answer.trim() : null;
+  try { await r.finish(answer?"ok":"invalid"); } catch { return {ok:false,error:analysisUnavailableMessage}; }
+  context.onMetrics?.({elapsedMs:r.elapsedMs,usage:r.usage});
+  return answer ? {ok:true,answer} : {ok:false,error:analysisUnavailableMessage};
 }
 
-function normalizeReport(value: Partial<CoachingReport>): CoachingReport {
-  return {
-    reviewId: value.reviewId ?? crypto.randomUUID(),
-    keyLesson:
-      value.keyLesson ??
-      "When a river bet is polarized, your first job is to count realistic bluffs. Do not pay off just because your hand looks strong.",
-    biggestMistake:
-      value.biggestMistake ??
-      "Calling the large river bet before identifying enough missed draws or worse value hands.",
-    betterDecision:
-      value.betterDecision ??
-      "Fold the river unless villain has shown a clear tendency to over-bluff this line.",
-    why:
-      value.why ??
-      "Villain's river sizing represents a narrow value-heavy range, and your hand does not block enough of that value.",
-    evidence:
-      value.evidence ??
-      "The line bet-call, bet-call, overbet river contains more strong made hands than natural missed draws.",
-    nextTimeChecklist: normalizeChecklist(value.nextTimeChecklist),
-    coachNote:
-      value.coachNote ??
-      "This is the kind of fold that feels uncomfortable in real time, but making it is how your win rate improves.",
-    homework:
-      value.homework ??
-      "Spend 5 minutes reviewing three river overbet hands and write down villain's likely bluffs before checking the result.",
-    leak: value.leak ?? "River overcalling",
-    grade: value.grade ?? "B-",
-    confidence: clampNumber(value.confidence, 0, 100, 92),
-    difficulty: clampNumber(value.difficulty, 1, 5, 4),
-    followUpSuggestions: Array.isArray(value.followUpSuggestions)
-      ? value.followUpSuggestions
-      : [
-          "What bluffs can villain have here?",
-          "How do I know when to fold top pair?",
-          "What should I practice next?",
-        ],
-  };
+function object(value:unknown):Record<string,unknown>|null {
+  return value && typeof value==="object" && !Array.isArray(value) ? value as Record<string,unknown> : null;
 }
-
-function normalizeChecklist(value: string[] | undefined) {
-  const fallback = [
-    "Name villain's value hands before calling.",
-    "List at least three natural bluffs.",
-    "Fold if the bluff list is too short.",
-  ];
-
-  if (!Array.isArray(value)) {
-    return fallback;
-  }
-
-  return [...value, ...fallback].slice(0, 3);
+function text(v:unknown,max=650):v is string {
+  return typeof v==="string" && v.trim().length>0 && v.length<=max;
 }
-
-function clampNumber(
-  value: number | undefined,
-  min: number,
-  max: number,
-  fallback: number,
-) {
-  if (typeof value !== "number" || Number.isNaN(value)) {
-    return fallback;
-  }
-
-  return Math.min(max, Math.max(min, Math.round(value)));
+function readReport(value:unknown,e:DecisionEvidence):CoachingReport|null {
+  const v=object(value);
+  if(!v || Object.keys(v).length!==Object.keys(fields).length) return null;
+  const {keyLesson,biggestMistake,betterDecision,why,evidence,nextTimeChecklist,coachNote,homework,leak,grade,confidence,difficulty,followUpSuggestions}=v;
+  if(!text(keyLesson,280) || !text(biggestMistake,450) || !text(betterDecision,450) || !text(why) ||
+     !text(evidence) || !text(coachNote) || !text(homework,320) || !text(leak,80) || !text(grade,8) ||
+     typeof confidence!=="number" || !Number.isFinite(confidence) || confidence<0 || confidence>100 ||
+     typeof difficulty!=="number" || !Number.isFinite(difficulty) || difficulty<1 || difficulty>5 ||
+     !Array.isArray(nextTimeChecklist) || nextTimeChecklist.length!==3 || !nextTimeChecklist.every(x=>text(x,200)) ||
+     !Array.isArray(followUpSuggestions) || followUpSuggestions.length<1 || followUpSuggestions.length>3 ||
+     !followUpSuggestions.every(x=>text(x,200))) return null;
+  return {reviewId:crypto.randomUUID(),keyLesson,biggestMistake,betterDecision,why,evidence:canonicalObservation(e),
+    nextTimeChecklist,coachNote,homework,leak,grade,confidence,difficulty,followUpSuggestions};
 }
