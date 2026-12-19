@@ -182,7 +182,7 @@ export default function AdminUsersPage() {
                     </div>
                   </div>
 
-                  <div role="region" aria-labelledby="registered-users-title" tabIndex={0} className="w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
+                  <div role="region" aria-labelledby="registered-users-title" tabIndex={0} className="relative w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
                     <table className="w-full min-w-[920px] border-collapse text-left">
                       <thead className="border-b border-slate-800 bg-slate-950/40 text-xs uppercase tracking-[0.14em] text-slate-500">
                         <tr>
