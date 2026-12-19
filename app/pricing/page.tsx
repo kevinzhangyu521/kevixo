@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -9,21 +9,18 @@ import { getAuthHeaders, getCurrentAccessToken } from "@/lib/auth-client";
 import {
   getCoachCheckoutSubscriptionUi,
   getCoachCheckoutFailureState,
-  isCoachCheckoutEnabled,
   openCoachPaddleCheckout,
   type CoachCheckoutAccess,
+  type CoachCheckoutOpenOptions,
   type CoachCheckoutSubscriptionUi,
 } from "@/lib/coach-checkout";
 import { saveGrowthEvent } from "@/lib/growth-client";
 import { trackBeginCheckout } from "@/lib/analytics";
-import { isAiCoachingAvailable } from "@/lib/service-availability";
+import { useServiceStatus } from "@/lib/use-service-status";
 
 type PaddleCheckoutConfiguration = {
   clientToken: string;
-  environment: "production";
-  priceId: string;
-  customerEmail: string;
-  customData: Record<string, string>;
+  transactionId: string;
 };
 
 declare global {
@@ -38,21 +35,17 @@ declare global {
         eventCallback: (event: { name?: string; type?: string; data?: unknown }) => void;
       }) => void;
       Checkout: {
-        open: (options: {
-          items: Array<{ priceId: string; quantity: number }>;
-          customer: { email: string };
-          customData: Record<string, string>;
-        }) => void;
+        open: (options: CoachCheckoutOpenOptions) => void;
       };
     };
   }
 }
 
 const freeFeatures = [
-  "Full AI hand analysis with complete results",
-  "Cloud-saved hand review history when you sign in",
+  "Free browser-based hand analysis, replay, and equity tools",
+  "Access to previously saved AI reviews when signed in",
   "Leak Tracker, Progress, Daily, and Training",
-  "10 successful hand analyses per UTC month",
+  "When AI coaching is available: 10 successful hand analyses per UTC month",
   "Demo hands and follow-up questions do not use analysis credits",
 ];
 
@@ -65,15 +58,12 @@ const coachFeatures = [
   "Normal technical, service, and reasonable-use safeguards apply",
 ];
 
-const globalCheckoutEnabled = isAiCoachingAvailable() && isCoachCheckoutEnabled(process.env.NEXT_PUBLIC_COACH_CHECKOUT_ENABLED);
-
 export default function PricingPage() {
-  const [checkoutEnabled, setCheckoutEnabled] = useState(globalCheckoutEnabled);
-  const [status, setStatus] = useState(
-    globalCheckoutEnabled
-      ? "Choose Coach when you need no monthly product analysis quota."
-      : "AI coaching is currently unavailable, so new Coach checkout is paused. Existing subscribers can still manage or cancel billing from Account.",
-  );
+  const { aiAvailable, newCoachCheckoutOpen } = useServiceStatus();
+  const checkoutEnabled = newCoachCheckoutOpen &&
+    process.env.NEXT_PUBLIC_COACH_CHECKOUT_ENABLED === "true";
+  const checkoutLock = useRef(false);
+  const [status, setStatus] = useState("");
   const [checkoutPhase, setCheckoutPhase] = useState<"idle" | "opening" | "open" | "completed" | "failed">("idle");
   const [subscriptionUi, setSubscriptionUi] = useState<CoachCheckoutSubscriptionUi | null>(null);
   const isLoading = checkoutPhase === "opening";
@@ -88,23 +78,14 @@ export default function PricingPage() {
       const response = await fetch("/api/billing/checkout", {
         headers: await getAuthHeaders(),
       });
-      const payload = (await response.json()) as { eligible?: boolean; checkoutAccess?: CoachCheckoutAccess };
+      const payload = (await response.json()) as { checkoutAccess?: CoachCheckoutAccess };
       const existingSubscriptionUi = payload.checkoutAccess
         ? getCoachCheckoutSubscriptionUi(payload.checkoutAccess)
         : null;
       if (!cancelled && response.ok && existingSubscriptionUi) {
         setSubscriptionUi(existingSubscriptionUi);
-        setCheckoutEnabled(false);
         setStatus(existingSubscriptionUi.status);
         return;
-      }
-      if (!cancelled && response.ok && payload.eligible) {
-        setCheckoutEnabled(true);
-        setStatus(
-          globalCheckoutEnabled
-            ? "Choose Coach when you need no monthly product analysis quota."
-            : "Live Checkout test access is enabled for this account.",
-        );
       }
     })().catch(() => {
       // Keep Checkout closed when eligibility cannot be verified.
@@ -116,7 +97,8 @@ export default function PricingPage() {
   }, []);
 
   async function startCheckout() {
-    if (!checkoutEnabled) return;
+    if (!checkoutEnabled || checkoutLock.current) return;
+    checkoutLock.current = true;
     setCheckoutPhase("opening");
     setStatus("Preparing checkout...");
 
@@ -149,6 +131,7 @@ export default function PricingPage() {
         setSubscriptionUi(existingSubscriptionUi);
         setStatus(existingSubscriptionUi.status);
         setCheckoutPhase("idle");
+        checkoutLock.current = false;
         return;
       }
       if (!payload.checkout) throw new Error("Checkout could not be prepared.");
@@ -158,12 +141,9 @@ export default function PricingPage() {
       openCoachPaddleCheckout(
         paddle,
         payload.checkout.clientToken,
-        {
-          items: [{ priceId: payload.checkout.priceId, quantity: 1 }],
-          customer: { email: payload.checkout.customerEmail },
-          customData: payload.checkout.customData,
-        },
+        { transactionId: payload.checkout.transactionId },
         (nextState) => {
+          if (nextState.phase === "idle" || nextState.phase === "failed") checkoutLock.current = false;
           setCheckoutPhase(nextState.phase);
           setStatus(nextState.status);
         },
@@ -173,6 +153,7 @@ export default function PricingPage() {
       );
       void saveGrowthEvent("checkout_started");
     } catch (error) {
+      checkoutLock.current = false;
       const failureState = getCoachCheckoutFailureState(error);
       setStatus(failureState.status);
       setCheckoutPhase(failureState.phase);
@@ -187,7 +168,7 @@ export default function PricingPage() {
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">Kevixo plans</p>
           <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-50 md:text-6xl">AI poker coaching plans</h1>
           <p className="mt-5 text-base leading-7 text-slate-400 md:text-lg">Local Analysis is free and available now for visual replay, equity, ranges, and poker math. No AI credit is required.</p>
-          <p className="mt-3 text-sm leading-6 text-amber-200">AI coaching is currently unavailable. New Coach purchases are paused until the service is ready. Existing subscribers keep access to billing management and cancellation.</p>
+          <p className="mt-3 text-sm leading-6 text-amber-200">{!aiAvailable ? "Live AI coaching is paused. " : ""}{!checkoutEnabled ? "New Coach purchases are paused. " : ""}Existing subscribers can manage or cancel billing from Account.</p>
         </div>
 
         <div className="mt-10 grid items-stretch gap-5 lg:grid-cols-2 lg:grid-rows-[auto_auto_auto_1fr_auto]">
@@ -202,7 +183,7 @@ export default function PricingPage() {
             highlighted
             title="Coach"
             price="$9.99/month"
-            description="Coach removes the monthly product analysis quota. Free and Coach use the same analysis and study tools today; no separate premium AI model or other exclusive feature is promised."
+            description="When AI coaching is available, Coach removes its monthly product analysis quota. Free and Coach use the same analysis and study tools; no separate premium AI model is included."
             features={coachFeatures}
             action={
               subscriptionUi ? (
@@ -217,8 +198,8 @@ export default function PricingPage() {
             }
           />
         </div>
-        <p className="mx-auto mt-6 max-w-2xl text-center text-sm leading-6 text-slate-400">{status}</p>
-        <p className="mx-auto mt-3 max-w-2xl text-center text-sm leading-6 text-slate-500">Kevixo is an AI coaching assistant, not a poker solver. It provides educational feedback, not guaranteed results.</p>
+        <p className="mx-auto mt-6 max-w-2xl text-center text-sm leading-6 text-slate-400">{status || (checkoutEnabled ? "Choose Coach when you need no monthly product analysis quota." : "You can still use the free tools without a subscription.")}</p>
+        <p className="mx-auto mt-3 max-w-2xl text-center text-sm leading-6 text-slate-500">Kevixo is an educational analysis and AI coaching assistant, not a poker solver. Results are not guaranteed.</p>
       </section>
     </main>
   );

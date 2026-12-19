@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
+import { AiServiceNotice } from "@/components/ai-service-notice";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -11,7 +12,7 @@ const siteUrl = "https://www.kevixo.com";
 const pageUrl = `${siteUrl}/poker-hand-analyzer`;
 const title = "Poker Hand Analyzer - AI Poker Hand Analysis Tool | Kevixo";
 const description =
-  "Analyze poker hands with AI-powered explanations. Review decisions, understand mistakes, and improve your poker study process with Kevixo.";
+  "Replay poker decisions and explore equity with free Local Analysis. Learn how AI hand review works when available.";
 const featuredDemo = demoHands[0];
 const featuredDemoSummary = getDemoHandSummary(featuredDemo);
 
@@ -230,9 +231,9 @@ export default function PokerHandAnalyzerPage() {
           <h1 className="mt-4 text-5xl font-semibold leading-[0.98] tracking-tight text-slate-50 md:text-6xl">
             AI Poker Hand Analyzer for Better Decisions
           </h1>
+          <AiServiceNotice />
           <p className="mt-5 text-lg leading-8 text-slate-300">
-            Kevixo helps players analyze poker hands with structured AI explanations.
-            Understand key decisions, review hand history, and build better study habits.
+            Replay your hand, check pot odds, and explore equity with free Local Analysis. Learn what an AI coaching report can explain when available.
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Button asChild className="min-h-13 min-w-52 shadow-[0_0_36px_rgba(59,201,255,0.2)]">
@@ -597,7 +598,7 @@ export default function PokerHandAnalyzerPage() {
             <div>
               <CardTitle>Analyze your next hand with Kevixo.</CardTitle>
               <p className="mt-3 text-sm leading-6 text-slate-400">
-                Paste a hand history and get structured AI coaching focused on the
+                Paste a hand history and use free Local Analysis to review the
                 decision that matters most.
               </p>
             </div>

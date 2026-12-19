@@ -4,6 +4,8 @@ import {
   createHandReviewPrompt,
 } from "@/services/prompt";
 import { looksLikeHandHistory } from "@/lib/hand-history-validation";
+import { prepareAiRequest } from "@/lib/ai-budget-policy";
+import { requestPaidAi } from "@/lib/ai-budget";
 
 export type CoachingReport = {
   reviewId: string;
@@ -111,7 +113,7 @@ const reportSchema = {
   strict: true,
 };
 
-export async function analyzeHandHistory(handHistory: string): Promise<AnalyzeResult> {
+export async function analyzeHandHistory(handHistory: string, subject?: string): Promise<AnalyzeResult> {
   if (!looksLikeHandHistory(handHistory)) {
     return {
       ok: false,
@@ -121,58 +123,19 @@ export async function analyzeHandHistory(handHistory: string): Promise<AnalyzeRe
     };
   }
 
-  const apiKey = process.env.OPENAI_API_KEY?.trim();
-
-  if (!apiKey) {
-    return {
-      ok: false,
-      code: "analysis_unavailable",
-      error: analysisUnavailableMessage,
-    };
-  }
-
   try {
-    const response = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
-        input: [
-          {
-            role: "system",
-            content: HAND_REVIEW_SYSTEM_PROMPT,
-          },
-          {
-            role: "user",
-            content: createHandReviewPrompt(handHistory),
-          },
-        ],
-        text: {
-          format: {
-            type: "json_schema",
-            ...reportSchema,
-          },
-        },
-      }),
+    const request = prepareAiRequest("review", {
+      input: [
+        { role: "system", content: HAND_REVIEW_SYSTEM_PROMPT },
+        { role: "user", content: createHandReviewPrompt(handHistory) },
+      ],
+      text: { format: { type: "json_schema", ...reportSchema } },
     });
-
-    if (!response.ok) {
-      return {
-        ok: false,
-        code: "analysis_unavailable",
-        error: analysisUnavailableMessage,
-      };
+    if (!request || !subject) throw new Error("Missing spend context or oversized input.");
+    const payload = await requestPaidAi(request, subject);
+    if (payload.status && payload.status !== "completed") {
+      throw new Error("Provider did not complete the response.");
     }
-
-    const payload = (await response.json()) as {
-      output_text?: string;
-      output?: Array<{
-        content?: Array<{ type?: string; text?: string }>;
-      }>;
-    };
 
     const outputText =
       payload.output_text ??
@@ -202,60 +165,29 @@ export async function answerFollowUpQuestion({
   handHistory,
   report,
   question,
+  subject,
 }: {
   handHistory: string;
   report: CoachingReport;
   question: string;
+  subject?: string;
 }): Promise<FollowUpResult> {
   if (!question.trim()) {
     return { ok: false, error: "Ask a follow-up question first." };
   }
 
-  const apiKey = process.env.OPENAI_API_KEY;
-
-  if (!apiKey) {
-    return {
-      ok: true,
-      answer:
-        "Before you call the river, make yourself name three realistic bluffs villain can have. If you cannot find them quickly, folding is not weak. It is disciplined.",
-    };
-  }
-
   try {
-    const response = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
-        input: [
-          {
-            role: "system",
-            content: HAND_REVIEW_SYSTEM_PROMPT,
-          },
-          {
-            role: "user",
-            content: createFollowUpPrompt({ handHistory, report, question }),
-          },
-        ],
-      }),
+    const request = prepareAiRequest("follow_up", {
+      input: [
+        { role: "system", content: "You are Kevixo, a Texas Hold’em coach. Do not encourage gambling. Answer concisely and practically." },
+        { role: "user", content: createFollowUpPrompt({ handHistory, report, question }) },
+      ],
     });
-
-    if (!response.ok) {
-      return {
-        ok: false,
-        error: "Kevixo could not answer that follow-up right now. Try again in a moment.",
-      };
+    if (!request || !subject) throw new Error("Missing spend context or oversized input.");
+    const payload = await requestPaidAi(request, subject);
+    if (payload.status && payload.status !== "completed") {
+      throw new Error("Provider did not complete the response.");
     }
-
-    const payload = (await response.json()) as {
-      output_text?: string;
-      output?: Array<{
-        content?: Array<{ type?: string; text?: string }>;
-      }>;
-    };
 
     const answer =
       payload.output_text ??
@@ -271,7 +203,7 @@ export async function answerFollowUpQuestion({
   } catch {
     return {
       ok: false,
-      error: "The follow-up request timed out. Please try again.",
+      error: "Kevixo could not answer that follow-up right now. Try again in a moment.",
     };
   }
 }

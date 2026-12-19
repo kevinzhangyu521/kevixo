@@ -21,11 +21,19 @@ export function createAnonymousAnalysisIdentity({
   const opaqueId = existingOpaqueId ?? createOpaqueId(visitorId, signingSecret);
 
   return {
-    subjectHash: createHash("sha256")
-      .update(`kevixo-anonymous-analysis:${opaqueId}`, "utf8")
-      .digest("hex"),
+    subjectHash: hashOpaqueId(opaqueId),
     setCookie: existingOpaqueId ? undefined : serializeCookie(opaqueId, signingSecret),
   };
+}
+
+/** A follow-up may reuse a signed guest, never mint a new one from client input. */
+export function readAnonymousAnalysisSubject(cookieHeader: string | null, secret: string | undefined) {
+  const opaqueId = readValidCookieOpaqueId(cookieHeader, readSigningSecret(secret));
+  return opaqueId ? hashOpaqueId(opaqueId) : undefined;
+}
+
+function hashOpaqueId(opaqueId: string) {
+  return createHash("sha256").update(`kevixo-anonymous-analysis:${opaqueId}`, "utf8").digest("hex");
 }
 
 function createOpaqueId(visitorId: string | undefined, secret: string) {

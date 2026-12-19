@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
+import { AiServiceNotice } from "@/components/ai-service-notice";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -9,7 +10,7 @@ const siteUrl = "https://www.kevixo.com";
 const pageUrl = `${siteUrl}/ai-poker-coach`;
 const title = "AI Poker Coach - Improve Your Poker Decisions with Kevixo";
 const description =
-  "Kevixo is an AI poker coach that helps players review hands, understand decisions, and build better study habits through structured analysis.";
+  "Learn how AI poker coaching works and try free browser-based replay and equity tools. See Kevixo for current live-coaching availability.";
 
 const coachingAreas = [
   {
@@ -223,9 +224,9 @@ export default function AiPokerCoachPage() {
           <h1 className="mt-4 text-5xl font-semibold leading-[0.98] tracking-tight text-slate-50 md:text-6xl">
             AI Poker Coach for Smarter Hand Review
           </h1>
+          <AiServiceNotice />
           <p className="mt-5 text-lg leading-8 text-slate-300">
-            Kevixo helps poker players study their hands with AI-powered explanations.
-            Review decisions, understand mistakes, and create a better learning process.
+            See how AI coaching can explain decisions when available. Free Local Analysis lets you replay and study your hands now.
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Button asChild className="min-h-13 min-w-52 shadow-[0_0_36px_rgba(59,201,255,0.2)]">

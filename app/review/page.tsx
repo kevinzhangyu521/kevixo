@@ -40,7 +40,7 @@ import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import type { CoachingReport } from "@/services/ai";
 import { getAnalysisSource, shouldTrackReviewCompletionInStorage } from "@/lib/analytics-context";
 import { createLocalAnalysis, type LocalAnalysisResult } from "@/lib/local-analysis";
-import { isAiCoachingAvailable } from "@/lib/service-availability";
+import { useServiceStatus } from "@/lib/use-service-status";
 import { formatMoney } from "@/lib/poker-lab/model";
 
 const loadingSteps = [
@@ -53,7 +53,6 @@ const loadingSteps = [
 ];
 
 const minimumLoadingMs = 3200;
-const aiCoachingAvailable = isAiCoachingAvailable();
 
 type AnalyzeResponse =
   | { ok: true; report: CoachingReport; analysisSource?: "demo" | "user_hand"; reviewPersisted?: boolean }
@@ -73,6 +72,7 @@ type ReviewLookupResponse = {
 };
 
 export default function ReviewPage() {
+  const { aiAvailable: aiCoachingAvailable } = useServiceStatus();
   const hasTrackedReviewView = useRef(false);
   const localReplayRef = useRef<HTMLDivElement>(null);
   const analysisRequestRef = useRef<{ hand: string; requestId: string } | null>(null);
@@ -449,17 +449,17 @@ export default function ReviewPage() {
       <section className="mx-auto w-full max-w-[1100px] px-5 pb-16 pt-8 md:pb-24 md:pt-10">
         <div className="text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-            AI Hand Review
+            Visual Hand Review
           </p>
           <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-50 md:text-5xl">
-            Free AI Poker Hand Analyzer
+            Free Poker Hand Analyzer
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-base leading-7 text-slate-400">
-            One free hand analysis without signing up. Try a built-in demo, paste a
+            Run free Local Analysis without signing up. Try a built-in demo, paste a
             text-based hand history, or enter the hand manually.
           </p>
           <p className="mx-auto mt-2 max-w-3xl text-sm leading-6 text-slate-500">
-            Free accounts receive 10 successful analyses per UTC calendar month. Coach subscription: $9.99/month, with no monthly analysis quota.
+            When AI coaching is available, Free accounts receive 10 successful AI analyses per UTC calendar month. Coach is $9.99/month, with no monthly product analysis quota.
           </p>
         </div>
 
@@ -567,7 +567,7 @@ export default function ReviewPage() {
                 >
                   Analyze Hand — Free
                 </Button>
-                <Button type="submit" variant="secondary" disabled={!canAnalyze || !aiCoachingAvailable}>AI Coaching Unavailable</Button>
+                <Button type="submit" variant="secondary" disabled={!canAnalyze || !aiCoachingAvailable}>{aiCoachingAvailable ? "Analyze with AI Coaching" : "AI Coaching Unavailable"}</Button>
                 <Button
                   type="button"
                   variant="secondary"
@@ -582,10 +582,10 @@ export default function ReviewPage() {
             </div>
             {localAnalysisError ? <LocalAnalysisUnavailable message={localAnalysisError} /> : null}
             <p className="mt-4 text-sm leading-6 text-slate-500">
-              AI Coaching is currently unavailable. Local Analysis runs in this browser and does not call OpenAI or use an analysis credit.
+              {!aiCoachingAvailable ? "Live AI coaching is paused. " : ""}Local Analysis runs in this browser and does not call OpenAI or use an analysis credit.
             </p>
             <p className="mt-2 text-xs leading-5 text-slate-600">
-              Existing AI entitlement rules remain: One free real hand analysis. No signup required. Demo hands and follow-up questions do not use analysis credits. These allowances are not used while AI Coaching is unavailable.
+              Existing AI entitlement rules remain: One free real hand analysis. No signup required. Demo hands and follow-up questions do not use analysis credits. The allowances apply only when live AI coaching is available.
             </p>
           </form>
         </Card>
@@ -949,7 +949,7 @@ function SampleAnalysisNotice() {
     <Card className="fade-in mt-8 border-primary/25 bg-primary/5 p-5 md:p-6">
       <CardTitle>Sample Analysis</CardTitle>
       <p className="mt-2 text-sm leading-6 text-slate-300">
-        This is a pre-generated example. Submit your own hand for a personalized AI review.
+        This is a pre-generated example. Use free Local Analysis to replay your own hand.
       </p>
     </Card>
   );
