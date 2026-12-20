@@ -127,13 +127,13 @@ export default function AdminUsersPage() {
     <main className="min-h-screen bg-background">
       <SiteHeader ctaLabel="Review" ctaHref="/review" />
 
-      <section className="mx-auto w-full max-w-6xl px-5 pb-16 pt-8 md:pb-24 md:pt-10">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <section className="mx-auto w-full max-w-7xl px-4 pb-16 pt-6 sm:px-6 md:pb-24 md:pt-10">
+        <div className="flex flex-col gap-4 rounded-2xl border border-slate-800 bg-slate-950 px-5 py-6 sm:px-7 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
               Admin
             </p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-50 md:text-6xl">
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl lg:text-5xl">
               Users
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-slate-400">
@@ -145,76 +145,79 @@ export default function AdminUsersPage() {
           </span>
         </div>
 
-        <AdminNav active="users" />
-
-        <div className="mt-8 grid gap-5">
-          {message ? (
-            <div
-              className={[
-                "rounded-xl border p-4 text-sm leading-6",
-                accessDenied
-                  ? "border-rose-500/25 bg-rose-950/20 text-rose-100"
-                  : "border-slate-800 bg-slate-950/48 text-slate-300",
-              ].join(" ")}
-              role="status"
-              aria-live="polite"
-            >
-              {message}
-            </div>
-          ) : null}
-
-          {accessDenied ? (
-            <Card className="p-5 md:p-6">
-              <CardTitle>Access Denied</CardTitle>
-              <p className="mt-3 text-sm leading-6 text-slate-400">
-                This page is available only to Kevixo admin accounts.
-              </p>
-            </Card>
-          ) : (
-            <Card className="overflow-hidden p-0">
-              <div className="flex flex-col gap-2 border-b border-slate-800 p-5 md:flex-row md:items-center md:justify-between md:p-6">
-                <div>
-                  <CardTitle>Registered Users</CardTitle>
-                  <p className="mt-2 text-sm leading-6 text-slate-400">
-                    {isLoading ? "Loading users..." : `${users.length} users found`}
-                  </p>
+        <div className="mt-6 grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[168px_minmax(0,1fr)] lg:items-start">
+          <AdminNav active="users" />
+          <div className="min-w-0">
+            <div className="grid min-w-0 grid-cols-1 gap-5">
+              {message ? (
+                <div
+                  className={[
+                    "rounded-xl border p-4 text-sm leading-6",
+                    accessDenied
+                      ? "border-rose-500/25 bg-rose-950/20 text-rose-100"
+                      : "border-slate-800 bg-slate-950/48 text-slate-300",
+                  ].join(" ")}
+                  role="status"
+                  aria-live="polite"
+                >
+                  {message}
                 </div>
-              </div>
-
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[920px] border-collapse text-left">
-                  <thead className="border-b border-slate-800 bg-slate-950/40 text-xs uppercase tracking-[0.14em] text-slate-500">
-                    <tr>
-                      <th className="px-5 py-4 font-semibold">User</th>
-                      <th className="px-5 py-4 font-semibold">Joined</th>
-                      <th className="px-5 py-4 font-semibold">Plan</th>
-                      <th className="px-5 py-4 font-semibold">Subscription</th>
-                      <th className="px-5 py-4 font-semibold">Renewal</th>
-                      <th className="px-5 py-4 font-semibold">Status</th>
-                      <th className="px-5 py-4 font-semibold">Paddle</th>
-                      <th className="px-5 py-4 font-semibold">Role</th>
-                      <th className="px-5 py-4 font-semibold">Data</th>
-                      <th className="px-5 py-4 text-right font-semibold">Review Count</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-800">
-                    {users.map((user) => (
-                      <UserRow
-                        key={user.id}
-                        user={user}
-                        isSaving={savingUserId === user.id}
-                        onUpdate={updateUser}
-                      />
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {!isLoading && users.length === 0 ? (
-                <div className="p-6 text-sm leading-6 text-slate-400">No users found.</div>
               ) : null}
-            </Card>
-          )}
+
+              {accessDenied ? (
+                <Card className="p-5 md:p-6">
+                  <CardTitle>Access Denied</CardTitle>
+                  <p className="mt-3 text-sm leading-6 text-slate-400">
+                    This page is available only to Kevixo admin accounts.
+                  </p>
+                </Card>
+              ) : (
+                <Card className="min-w-0 overflow-hidden p-0">
+                  <div className="flex flex-col gap-2 border-b border-slate-800 p-5 md:flex-row md:items-center md:justify-between md:p-6">
+                    <div>
+                      <CardTitle id="registered-users-title">Registered Users</CardTitle>
+                      <p className="mt-2 text-sm leading-6 text-slate-400">
+                        {isLoading ? "Loading users..." : `${users.length} users found`}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div role="region" aria-labelledby="registered-users-title" tabIndex={0} className="relative w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
+                    <table className="w-full min-w-[920px] border-collapse text-left">
+                      <thead className="border-b border-slate-800 bg-slate-950/40 text-xs uppercase tracking-[0.14em] text-slate-500">
+                        <tr>
+                          <th scope="col" className="px-5 py-4 font-semibold">User</th>
+                          <th scope="col" className="px-5 py-4 font-semibold">Joined</th>
+                          <th scope="col" className="px-5 py-4 font-semibold">Plan</th>
+                          <th scope="col" className="px-5 py-4 font-semibold">Subscription</th>
+                          <th scope="col" className="px-5 py-4 font-semibold">Renewal</th>
+                          <th scope="col" className="px-5 py-4 font-semibold">Status</th>
+                          <th scope="col" className="px-5 py-4 font-semibold">Paddle</th>
+                          <th scope="col" className="px-5 py-4 font-semibold">Role</th>
+                          <th scope="col" className="px-5 py-4 font-semibold">Data</th>
+                          <th scope="col" className="px-5 py-4 text-right font-semibold">Review Count</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800">
+                        {users.map((user) => (
+                          <UserRow
+                            key={user.id}
+                            user={user}
+                            isSaving={savingUserId === user.id}
+                            onUpdate={updateUser}
+                          />
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {!isLoading && users.length === 0 ? (
+                    <div className="p-6 text-sm leading-6 text-slate-400">No users found.</div>
+                  ) : null}
+                </Card>
+              )}
+            </div>
+          </div>
         </div>
       </section>
     </main>
@@ -239,7 +242,7 @@ function UserRow({
         <div className="flex items-center gap-3">
           <Avatar user={user} />
           <div>
-            <p className="font-semibold text-slate-100">{user.email || "No email"}</p>
+            <p className="max-w-64 break-all font-semibold text-slate-100">{user.email || "No email"}</p>
             <p className="mt-1 text-xs text-slate-500">
               {user.displayName ? user.displayName : "No display name"}
             </p>
@@ -358,7 +361,7 @@ function SelectControl<T extends string>({
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value as T)}
-        className="min-h-10 rounded-xl border border-slate-800 bg-slate-950/70 px-3 text-sm font-medium text-slate-100 outline-none transition hover:border-slate-700 focus:border-primary/50 disabled:cursor-not-allowed disabled:opacity-60"
+        className="min-h-11 rounded-xl border border-slate-800 bg-slate-950/70 px-3 text-sm font-medium text-slate-100 outline-none transition hover:border-slate-700 focus:border-primary/50 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>

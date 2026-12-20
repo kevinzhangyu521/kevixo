@@ -63,7 +63,7 @@ export function SiteFooter({ promotionLinks = [] }: { promotionLinks?: readonly 
   const promotions = promotionLinks.filter(isPromotionLink);
 
   return (
-    <footer className="border-t border-slate-800/80 bg-slate-950/35 px-4 py-6 sm:px-6 sm:py-8">
+    <footer className="kv-brand-footer border-t border-slate-800/80 bg-slate-950/35 px-4 py-6 sm:px-6 sm:py-8">
       <div className="mx-auto w-full max-w-7xl">
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(170px,1fr)_minmax(0,4fr)] lg:gap-8">
           <div className="max-w-sm">

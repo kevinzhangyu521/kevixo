@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import styles from "@/app/daily/training-surface.module.css";
 import { useEffect, useMemo, useState } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
@@ -125,88 +126,88 @@ export default function DailyChallengePage() {
     <main className="min-h-screen bg-background">
       <SiteHeader ctaLabel="Analyze Free" ctaHref="/review" />
 
-      <section className="mx-auto w-full max-w-6xl px-5 pb-16 pt-8 md:pb-24 md:pt-10">
-        <div className="grid gap-5 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-              Daily Challenge
-            </p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-50 md:text-6xl">
-              One decision. One lesson.
-            </h1>
-            <p className="mt-5 max-w-2xl text-base leading-7 text-slate-400 md:text-lg">
-              Practice a real poker spot each day, choose your action, then compare it with a short Kevixo coaching note.
-            </p>
-
-            <Card className="mt-8 p-5 md:p-6">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <CardTitle>Today&apos;s Spot</CardTitle>
-                  <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-50 md:text-3xl">
-                    {challenge.title}
-                  </h2>
-                  <p className="mt-3 text-sm leading-6 text-slate-400">{challenge.situation}</p>
-                </div>
-                <span className="w-fit rounded-full border border-slate-800 bg-slate-950/60 px-3 py-1 text-xs font-semibold text-slate-400">
-                  {formatDisplayDate(challenge.dateKey)}
-                </span>
+      <section className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6 md:pb-24 md:pt-10">
+        <header className={styles.heading}>
+          <p className={styles.eyebrow}>
+            Daily Challenge
+          </p>
+          <h1 className="mt-2 font-semibold tracking-tight">
+            One decision. One lesson.
+          </h1>
+          <p className="mt-5 max-w-2xl text-base leading-7 text-slate-400 md:text-lg">
+            Practice a real poker spot each day, choose your action, then compare it with a short Kevixo coaching note.
+          </p>
+        </header>
+        <div className="mt-5 grid min-w-0 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
+          <Card className="min-w-0 p-4 sm:p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className={styles.sectionLabel}>Today&apos;s Spot</p>
+                <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-50 md:text-3xl">
+                  {challenge.title}
+                </h2>
+                <p className="mt-3 text-sm leading-6 text-slate-400">{challenge.situation}</p>
               </div>
+              <span className="w-fit rounded-full border border-slate-800 bg-slate-950/60 px-3 py-1 text-xs font-semibold text-slate-400">
+                {formatDisplayDate(challenge.dateKey)}
+              </span>
+            </div>
 
-              <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                <InfoPanel label="Board" value={challenge.board.join(" ")} />
-                <InfoPanel label="Position" value={challenge.position} />
-              </div>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              <InfoPanel label="Board" value={challenge.board.join(" ")} />
+              <InfoPanel label="Position" value={challenge.position} />
+            </div>
 
-              <div className="mt-6 grid gap-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-                  Choose your action
-                </p>
-                {challenge.options.map((option) => {
-                  const isSelected = option.id === selectedOptionId;
-                  const isBest = option.id === challenge.bestOptionId;
-                  const completedClass = isCompletedToday
-                    ? isBest
-                      ? "border-emerald-400/50 bg-emerald-400/10 text-emerald-100"
-                      : isSelected
-                        ? "border-amber-300/45 bg-amber-300/10 text-amber-100"
-                        : "border-slate-800 bg-slate-950/36 text-slate-400"
-                    : "border-slate-800 bg-slate-950/48 text-slate-100 hover:border-primary/45 hover:bg-primary/10";
+            <div className="mt-6 grid gap-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+                Choose your action
+              </p>
+              {challenge.options.map((option) => {
+                const isSelected = option.id === selectedOptionId;
+                const isBest = option.id === challenge.bestOptionId;
+                const completedClass = isCompletedToday
+                  ? isBest
+                    ? "border-emerald-400/50 bg-emerald-400/10 text-emerald-100"
+                    : isSelected
+                      ? "border-amber-300/45 bg-amber-300/10 text-amber-100"
+                      : "border-slate-800 bg-slate-950/36 text-slate-400"
+                  : "border-slate-800 bg-slate-950/48 text-slate-100 hover:border-primary/45 hover:bg-primary/10";
 
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      onClick={() => handleSelect(option.id)}
-                      disabled={isCompletedToday}
-                      className={[
-                        "rounded-2xl border p-4 text-left text-sm font-semibold transition duration-200",
-                        completedClass,
-                      ].join(" ")}
-                    >
-                      <span>{option.label}</span>
-                      {isCompletedToday && isBest ? (
-                        <span className="ml-2 text-xs text-emerald-200">Best choice</span>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => handleSelect(option.id)}
+                    disabled={isCompletedToday}
+                    className={[
+                      styles.decision,
+                      "rounded-xl border p-3.5 text-left text-sm font-semibold transition duration-200",
+                      completedClass,
+                    ].join(" ")}
+                  >
+                    <span>{option.label}</span>
+                    {isCompletedToday && isBest ? (
+                      <span className="ml-2 text-xs text-emerald-200">Best choice</span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
 
-              {selectedOption ? (
-                <ExplanationCard
-                  isBestChoice={selectedOption.id === challenge.bestOptionId}
-                  explanation={challenge.explanation}
-                  takeaway={challenge.takeaway}
-                  completedToday={isCompletedToday}
+            {selectedOption ? (
+              <ExplanationCard
+                isBestChoice={selectedOption.id === challenge.bestOptionId}
+                explanation={challenge.explanation}
+                takeaway={challenge.takeaway}
+                completedToday={isCompletedToday}
                 canSaveFeedback={Boolean(serverAttemptId)}
-                  feedbackMessage={feedbackMessage}
-                  onFeedback={saveFeedback}
-                />
-              ) : null}
-            </Card>
-          </div>
+                feedbackMessage={feedbackMessage}
+                onFeedback={saveFeedback}
+              />
+            ) : null}
+          </Card>
 
-          <aside className="grid gap-5">
+          <aside className="grid min-w-0 gap-5">
             <Card className="p-5 md:p-6">
               <CardTitle>Learning Streak</CardTitle>
               <div className="mt-5 grid gap-3">

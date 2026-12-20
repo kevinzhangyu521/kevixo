@@ -94,13 +94,13 @@ export default function ProfilePage() {
     <main className="min-h-screen bg-background">
       <SiteHeader ctaLabel="Analyze My Hand" ctaHref="/review" />
 
-      <section className="mx-auto w-full max-w-6xl px-5 pb-16 pt-8 md:pb-24 md:pt-10">
-        <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+      <section className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6 md:pb-24 md:pt-10">
+        <div className="flex flex-col gap-5 rounded-2xl border border-slate-800 bg-slate-950 px-5 py-6 sm:px-7 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
               Player Profile
             </p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-50 md:text-6xl">
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl lg:text-5xl">
               Your improvement map
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-slate-400">
@@ -133,14 +133,14 @@ export default function ProfilePage() {
           </Card>
         ) : null}
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <ProfileMetric label="Overall Grade" value={profile.overallGrade} highlight />
           <ProfileMetric label="Average Confidence" value={`${profile.averageConfidence}%`} />
           <ProfileMetric label="Hands Reviewed" value={profile.handsReviewed.toString()} />
           <ProfileMetric label="Biggest Leak" value={profile.biggestLeak} />
         </div>
 
-        <div className="mt-5 grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
+        <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           <Card className="p-5 md:p-6">
             <CardTitle>Strongest Skill</CardTitle>
             <p className="mt-4 text-2xl font-semibold tracking-tight text-slate-50">

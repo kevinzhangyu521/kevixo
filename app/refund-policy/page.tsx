@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { Card, CardTitle } from "@/components/ui/card";
+import styles from "../blog/editorial.module.css";
 
 const siteUrl = "https://www.kevixo.com";
 
@@ -18,16 +18,17 @@ export default function RefundPolicyPage() {
   return (
     <main className="min-h-screen bg-background">
       <SiteHeader />
-      <section className="mx-auto w-full max-w-3xl px-5 pb-16 pt-8 md:pb-24 md:pt-10">
-        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
+      <div className={styles.editorial}>
+      <section className="mx-auto w-full max-w-3xl px-4 pb-16 pt-10 sm:px-6 md:pb-24 md:pt-16">
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#3f6553]">
           Refund Policy
         </p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-50 md:text-6xl">
+        <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight text-slate-50 md:text-6xl">
           Refund Policy
         </h1>
-        <Card className="mt-8 p-5 md:p-6">
-          <CardTitle>Refunds for digital services</CardTitle>
-          <div className="mt-4 space-y-4 text-sm leading-7 text-slate-400">
+        <article className="mt-8 rounded-2xl border border-[#d7cfbd] bg-[#fffcf3] p-5 sm:p-8">
+          <h2 className="font-serif text-2xl font-semibold text-slate-100">Refunds for digital services</h2>
+          <div className="mt-4 space-y-5 text-base leading-8 text-slate-400">
             <p>
               Kevixo sells access to digital software and services for poker hand review
               and coaching.
@@ -40,17 +41,18 @@ export default function RefundPolicyPage() {
             <p>Nothing in this policy limits statutory consumer rights.</p>
             <p>
               For questions about a Paddle billing charge or refund request, contact{" "}
-              <a className="text-primary" href="mailto:support@kevixo.com">
+              <a className="text-primary underline underline-offset-4" href="mailto:support@kevixo.com">
                 support@kevixo.com
               </a>
               .
             </p>
           </div>
-        </Card>
-        <Link href="/" className="mt-8 inline-flex text-sm font-semibold text-primary">
+        </article>
+        <Link href="/" className="mt-6 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4">
           Back to Kevixo
         </Link>
       </section>
+      </div>
       <SiteFooter />
     </main>
   );

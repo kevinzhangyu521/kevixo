@@ -65,14 +65,15 @@ const coachFeatures = [
   "Normal technical, service, and reasonable-use safeguards apply",
 ];
 
-const globalCheckoutEnabled = isAiCoachingAvailable() && isCoachCheckoutEnabled(process.env.NEXT_PUBLIC_COACH_CHECKOUT_ENABLED);
+const aiCoachingAvailable = isAiCoachingAvailable();
+const globalCheckoutEnabled = aiCoachingAvailable && isCoachCheckoutEnabled(process.env.NEXT_PUBLIC_COACH_CHECKOUT_ENABLED);
 
 export default function PricingPage() {
   const [checkoutEnabled, setCheckoutEnabled] = useState(globalCheckoutEnabled);
   const [status, setStatus] = useState(
     globalCheckoutEnabled
       ? "Choose Coach when you need no monthly product analysis quota."
-      : "AI coaching is currently unavailable, so new Coach checkout is paused. Existing subscribers can still manage or cancel billing from Account.",
+      : "Existing subscribers can manage or cancel billing from Account.",
   );
   const [checkoutPhase, setCheckoutPhase] = useState<"idle" | "opening" | "open" | "completed" | "failed">("idle");
   const [subscriptionUi, setSubscriptionUi] = useState<CoachCheckoutSubscriptionUi | null>(null);
@@ -182,28 +183,34 @@ export default function PricingPage() {
   return (
     <main className="min-h-screen bg-background">
       <SiteHeader ctaLabel="Analyze Free" ctaHref="/review" />
-      <section className="mx-auto w-full max-w-6xl px-5 pb-16 pt-8 md:pb-24 md:pt-12">
-        <div className="mx-auto max-w-3xl text-center">
+      <section className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6 md:pb-24 md:pt-12">
+        <div className="mx-auto max-w-3xl rounded-2xl border border-slate-800 bg-slate-950 px-4 py-6 text-center sm:px-7">
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">Kevixo plans</p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-50 md:text-6xl">AI poker coaching plans</h1>
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl lg:text-5xl">Kevixo membership plans</h1>
           <p className="mt-5 text-base leading-7 text-slate-400 md:text-lg">Local Analysis is free and available now for visual replay, equity, ranges, and poker math. No AI credit is required.</p>
-          <p className="mt-3 text-sm leading-6 text-amber-200">AI coaching is currently unavailable. New Coach purchases are paused until the service is ready. Existing subscribers keep access to billing management and cancellation.</p>
+          {!globalCheckoutEnabled ? (
+            <p className="kv-service-notice mx-auto mt-5 max-w-2xl rounded-xl border px-4 py-3 text-sm leading-6">
+              {!aiCoachingAvailable ? "AI coaching is paused. New Coach purchases are closed." : "New Coach purchases are currently closed."} Free study tools remain available.
+            </p>
+          ) : null}
         </div>
 
-        <div className="mt-10 grid items-stretch gap-5 lg:grid-cols-2 lg:grid-rows-[auto_auto_auto_1fr_auto]">
+        <div className="mt-6 grid min-w-0 items-stretch gap-4 lg:grid-cols-2 lg:grid-rows-[auto_auto_auto_1fr_auto]">
           <PricingCard
             title="Free"
             price="$0"
             description="Use every currently available analysis and study tool at no cost."
-            features={freeFeatures}
+            features={aiCoachingAvailable ? freeFeatures : ["Visual Replay, Equity Lab, and What-If Lab", "Practice tools, Daily Challenge, and Training", "Sign in to keep your review history and progress"]}
             action={<Button asChild variant="secondary"><Link href="/review">Use Kevixo Free</Link></Button>}
           />
           <PricingCard
             highlighted
             title="Coach"
             price="$9.99/month"
-            description="Coach removes the monthly product analysis quota. Free and Coach use the same analysis and study tools today; no separate premium AI model or other exclusive feature is promised."
-            features={coachFeatures}
+            description={aiCoachingAvailable
+              ? "Coach removes the monthly product analysis quota, subject to service safeguards."
+              : "Listed monthly price for Coach. AI coaching is paused and this plan is not currently available to buy."}
+            features={aiCoachingAvailable ? coachFeatures : ["The same free study tools remain available", "Existing members can manage or cancel billing from Account"]}
             action={
               subscriptionUi ? (
                 <Button asChild>
@@ -218,7 +225,7 @@ export default function PricingPage() {
           />
         </div>
         <p className="mx-auto mt-6 max-w-2xl text-center text-sm leading-6 text-slate-400">{status}</p>
-        <p className="mx-auto mt-3 max-w-2xl text-center text-sm leading-6 text-slate-500">Kevixo is an AI coaching assistant, not a poker solver. It provides educational feedback, not guaranteed results.</p>
+        <p className="mx-auto mt-3 max-w-2xl text-center text-sm leading-6 text-slate-500">Kevixo is a study tool, not a poker solver. It provides educational feedback, not guaranteed results.</p>
       </section>
     </main>
   );
@@ -245,7 +252,7 @@ function PricingCard({ action, description, features, highlighted = false, price
   title: string;
 }) {
   return (
-    <Card className={["flex h-full flex-col p-6 md:p-7 lg:row-span-5 lg:grid lg:grid-rows-subgrid", highlighted ? "border-primary/35 bg-primary/5" : ""].join(" ")}>
+    <Card className={["flex h-full min-w-0 flex-col p-5 sm:p-6 md:p-7 lg:row-span-5 lg:grid lg:grid-rows-subgrid", highlighted ? "border-primary/35 bg-primary/5" : ""].join(" ")}>
       <CardTitle>{title}</CardTitle>
       <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-50">{price}</p>
       <p className="mt-3 text-sm leading-6 text-slate-400">{description}</p>

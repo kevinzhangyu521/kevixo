@@ -100,7 +100,7 @@ export function SiteHeader({
   }
 
   return (
-    <header className="w-full overflow-x-clip px-5 py-5 md:py-8">
+    <header className="kv-brand-nav w-full overflow-x-clip px-4 py-4 sm:px-5 md:py-5">
       <div className="mx-auto w-full max-w-6xl">
         <div className="flex items-center justify-between gap-4 xl:hidden">
           <BrandLink larger={larger} />
@@ -139,8 +139,8 @@ export function SiteHeader({
           className={cn(
             "hidden w-full items-center gap-4 xl:grid",
             larger
-              ? "grid-cols-[172px_minmax(0,1fr)_480px]"
-              : "grid-cols-[148px_minmax(0,1fr)_480px]",
+              ? "grid-cols-[190px_minmax(0,1fr)_465px]"
+              : "grid-cols-[174px_minmax(0,1fr)_465px]",
           )}
         >
           <BrandLink larger={larger} />
@@ -241,7 +241,7 @@ function BrandLink({ larger }: { larger: boolean }) {
       href="/"
       className={cn(
         "flex shrink-0 items-center gap-3 justify-self-start",
-        larger ? "w-[156px] md:w-[172px]" : "w-[132px] md:w-[148px]",
+        larger ? "w-[172px] md:w-[190px]" : "w-[154px] md:w-[174px]",
       )}
       aria-label="Kevixo home"
     >
@@ -251,7 +251,7 @@ function BrandLink({ larger }: { larger: boolean }) {
         width={720}
         height={160}
         priority={larger}
-        className={cn("shrink-0 object-contain", larger ? "h-11" : "h-9")}
+        className="h-auto w-full shrink-0 object-contain"
       />
       <span className="sr-only">Kevixo</span>
     </Link>

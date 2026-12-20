@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { Card } from "@/components/ui/card";
 
 const url = "https://www.kevixo.com/tools";
 const title = "Free Poker Tools | Equity, Pot Odds, Ranges & Replay | Kevixo";
@@ -15,4 +14,28 @@ const tools = [
   ["Poker Hand Replayer", "/poker-hand-replayer", "Paste a completed hand history and replay every recorded action locally."],
   ["Poker Outs Calculator", "/poker-outs-calculator", "Explore every possible river after the turn without calling every improvement a clean out."],
 ];
-export default function ToolsPage() { return <main className="min-h-screen bg-background"><SiteHeader /><section className="px-5 py-16 sm:px-6 sm:py-24"><div className="mx-auto max-w-7xl"><p className="text-sm font-semibold uppercase tracking-[.18em] text-primary">Free Poker Study Tools</p><h1 className="mt-4 text-4xl font-black text-white sm:text-6xl">Replay. Calculate. Study.</h1><p className="mt-5 max-w-3xl text-lg leading-8 text-slate-300">Five real, interactive poker tools powered by Kevixo’s browser-based replay and mathematics engine. No sign-up, AI request, or paid API is required.</p><div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">{tools.map(([name, href, copy]) => <Card key={href} className="flex flex-col"><h2 className="text-xl font-bold text-white">{name}</h2><p className="mt-3 flex-1 text-sm leading-6 text-slate-300">{copy}</p><Link href={href} className="mt-6 font-semibold text-primary hover:text-sky-300">Open free tool →</Link></Card>)}</div></div></section><SiteFooter /></main>; }
+export default function ToolsPage() {
+  return (
+    <main className="kv-studio min-h-screen bg-background">
+      <SiteHeader />
+      <section className="border-b border-primary/15 bg-[#10261f] px-4 py-12 sm:px-6 sm:py-20">
+        <div className="mx-auto max-w-6xl">
+          <p className="kv-eyebrow">Free Poker Study Tools</p>
+          <h1 className="kv-page-title mt-4 text-white">Replay. Calculate. Study.</h1>
+          <p className="mt-4 max-w-2xl leading-7 text-slate-300 sm:text-lg">Five real, interactive poker tools powered by Kevixo’s browser-based replay and mathematics engine. No sign-up, AI request, or paid API is required.</p>
+        </div>
+      </section>
+      <section aria-label="Study tools" className="mx-auto grid max-w-6xl gap-4 px-4 py-8 sm:grid-cols-2 sm:px-6 sm:py-12 lg:grid-cols-3">
+        {tools.map(([name, href, copy], index) => (
+          <Link key={href} href={href} className="group flex min-w-0 flex-col rounded-xl border border-slate-700 bg-panel px-5 py-5 transition-colors hover:border-primary/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <span aria-hidden="true" className="text-xs font-medium tabular-nums tracking-[.16em] text-primary">{String(index + 1).padStart(2, "0")}</span>
+            <h2 className="mt-3 text-lg font-semibold leading-snug text-white">{name}</h2>
+            <p className="mt-2 flex-1 text-sm leading-6 text-slate-300">{copy}</p>
+            <span className="mt-5 text-sm font-semibold text-primary group-hover:underline">Open free tool <span aria-hidden="true">→</span></span>
+          </Link>
+        ))}
+      </section>
+      <SiteFooter />
+    </main>
+  );
+}

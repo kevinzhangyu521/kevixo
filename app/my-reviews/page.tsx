@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import styles from "@/app/daily/training-surface.module.css";
 import { ReviewShareCard } from "@/components/review-share-card";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
@@ -169,13 +170,13 @@ export default function MyReviewsPage() {
     <main className="min-h-screen bg-background">
       <SiteHeader ctaLabel="Analyze My Hand" ctaHref="/review" />
 
-      <section className="mx-auto w-full max-w-6xl px-5 pb-16 pt-8 md:pb-24 md:pt-10">
-        <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+      <section className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6 md:pb-24 md:pt-10">
+        <header className={`${styles.heading} flex flex-col gap-5 md:flex-row md:items-end md:justify-between`}>
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
+            <p className={styles.eyebrow}>
               Coaching History
             </p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-50 md:text-6xl">
+            <h1 className="mt-2 font-semibold tracking-tight">
               My Reviews
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-slate-400">
@@ -186,13 +187,13 @@ export default function MyReviewsPage() {
           <Button asChild>
             <Link href="/review">Analyze Another Hand</Link>
           </Button>
-        </div>
+        </header>
 
-        <Card className="mt-8 p-5 md:p-6">
+        <Card className="mt-5 p-4 sm:p-6">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
               <CardTitle>Saved Reviews</CardTitle>
-              <p className="mt-2 text-sm leading-6 text-slate-400">
+              <p className="mt-2 text-sm leading-6 text-slate-400" aria-live="polite">
                 {historyMessage}
               </p>
             </div>
@@ -200,7 +201,7 @@ export default function MyReviewsPage() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search by leak, grade, or decision..."
-              className="min-h-11 w-full rounded-xl border border-slate-800 bg-slate-950/70 px-4 text-sm text-slate-100 placeholder:text-slate-600 focus:border-primary/55 focus:outline-none md:max-w-sm"
+              className="min-h-11 w-full rounded-xl border border-slate-800 bg-slate-950/70 px-4 text-sm text-slate-100 placeholder:text-slate-600 focus:border-primary focus:outline-2 focus:outline-offset-2 focus:outline-primary md:max-w-sm"
               aria-label="Search reviews"
             />
           </div>
@@ -292,7 +293,7 @@ function ReviewHistoryCard({
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2 lg:justify-end">
+        <div className="flex flex-wrap gap-2 [&>*]:min-h-11 lg:justify-end">
           <Button asChild>
             <Link href={`/review?reviewId=${encodeURIComponent(review.reviewId)}`}>
               View Review

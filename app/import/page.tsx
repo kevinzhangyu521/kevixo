@@ -62,12 +62,12 @@ export default function ImportHandPage() {
       <SiteHeader ctaLabel="Review" ctaHref="/review" />
 
       <section className="mx-auto w-full max-w-6xl px-5 pb-16 pt-8 md:pb-24 md:pt-10">
-        <div className="grid gap-10 md:grid-cols-[0.9fr_1.1fr] md:items-end">
+        <div className="kv-workspace-rule grid gap-4 border-b pb-6 lg:grid-cols-[minmax(0,.95fr)_minmax(0,1.05fr)] lg:items-end lg:gap-8">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
+            <p className="kv-eyebrow">
               Universal Import
             </p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-50 md:text-6xl">
+            <h1 className="kv-page-title mt-2 text-slate-50">
               Import Hand
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-slate-400 md:text-lg md:leading-8">
@@ -85,7 +85,7 @@ export default function ImportHandPage() {
           </Card>
         </div>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[0.95fr_1.05fr]">
+        <div className="mt-6 grid min-w-0 gap-5 lg:grid-cols-[minmax(0,.95fr)_minmax(0,1.05fr)]">
           <Card className="p-0">
             <div className="border-b border-slate-800 p-3">
               <div
@@ -106,7 +106,7 @@ export default function ImportHandPage() {
                       className={[
                         "rounded-xl border px-4 py-3 text-left transition duration-200 hover:-translate-y-0.5",
                         isActive
-                          ? "border-primary/55 bg-primary/10 shadow-[0_0_28px_rgba(59,201,255,0.14)]"
+                          ? "border-primary/65 bg-primary/12"
                           : "border-slate-800 bg-slate-950/42 hover:border-primary/30",
                       ].join(" ")}
                     >

@@ -207,27 +207,28 @@ export function AuthPageForm({ mode }: AuthPageFormProps) {
   }
 
   return (
-    <section className="mx-auto w-full max-w-xl px-5 pb-16 pt-8 md:pb-24 md:pt-12">
+    <section className="mx-auto w-full max-w-lg px-4 pb-16 pt-7 sm:px-6 md:pb-24 md:pt-14">
       <div className="text-center">
         <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
           {copy.eyebrow}
         </p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-50 md:text-5xl">
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl">
           {copy.title}
         </h1>
         <p className="mt-4 text-base leading-7 text-slate-400">{copy.description}</p>
       </div>
 
-      <Card className="mt-8 p-5 md:p-6">
-        <form onSubmit={handleSubmit} className="grid gap-4">
+      <Card className="mt-6 rounded-2xl border border-slate-800 bg-slate-950 p-4 sm:p-7">
+        <form onSubmit={handleSubmit} className="grid gap-5">
           <label className="grid gap-2 text-sm font-medium text-slate-300">
             Email
             <input
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               type="email"
+              autoComplete="email"
               required
-              className="min-h-11 rounded-xl border border-slate-800 bg-slate-950/70 px-4 text-slate-100 outline-none transition focus:border-primary/50"
+              className="min-h-12 min-w-0 rounded-xl border border-slate-700 bg-slate-900 px-4 text-base text-slate-100 transition focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             />
           </label>
           {isPasswordRequired ? (
@@ -237,9 +238,10 @@ export function AuthPageForm({ mode }: AuthPageFormProps) {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 type="password"
+                autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
                 required
                 minLength={6}
-                className="min-h-11 rounded-xl border border-slate-800 bg-slate-950/70 px-4 text-slate-100 outline-none transition focus:border-primary/50"
+                className="min-h-12 min-w-0 rounded-xl border border-slate-700 bg-slate-900 px-4 text-base text-slate-100 transition focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               />
             </label>
           ) : null}
@@ -252,7 +254,7 @@ export function AuthPageForm({ mode }: AuthPageFormProps) {
               <p className="mt-1 text-sm leading-6 text-red-200">{authError}</p>
             </div>
           ) : null}
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? copy.loadingSubmit : getSubmitLabel(mode, isPasswordRecovery)}
           </Button>
         </form>
@@ -291,7 +293,7 @@ function AuthPageLinks({
         <Link href="/reset-password" className="hover:text-primary">
           Forgot password
         </Link>
-        <Link href="/signup" className="font-semibold text-primary hover:text-sky-200">
+        <Link href="/signup" className="font-semibold text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
           Create account
         </Link>
       </div>
@@ -302,7 +304,7 @@ function AuthPageLinks({
     return (
       <p className="mt-5 text-sm text-slate-400">
         Already have account?{" "}
-        <Link href="/login" className="font-semibold text-primary hover:text-sky-200">
+        <Link href="/login" className="font-semibold text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
           Sign in
         </Link>
       </p>
@@ -312,7 +314,7 @@ function AuthPageLinks({
   return (
     <p className="mt-5 text-sm text-slate-400">
       {isPasswordRecovery ? "Want to sign in instead?" : "Remembered your password?"}{" "}
-      <Link href="/login" className="font-semibold text-primary hover:text-sky-200">
+      <Link href="/login" className="font-semibold text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
         Back to login
       </Link>
     </p>

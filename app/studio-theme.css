@@ -1,0 +1,116 @@
+/* Kevixo v0.6 research/learning design language; frozen visitor home is out of scope. */
+.kv-studio {
+  --color-background: #101813;
+  --color-primary: #dec38c;
+  --color-surface: #16251e;
+  --color-panel: #1a2921;
+  --color-border: #35473d;
+  --color-muted: #aab7a9;
+  --color-slate-950: #0d1610;
+  --color-slate-900: #17251d;
+  --color-slate-800: #27392f;
+  --color-slate-700: #405448;
+  --color-slate-600: #677e6f;
+  --color-slate-500: #a6b4a7;
+  --color-slate-400: #b6c2b4;
+  --color-slate-300: #d2dacd;
+  --color-slate-200: #e2e8db;
+  --color-slate-100: #ebece1;
+  --color-slate-50: #f4f2e7;
+  --color-sky-200: #f2deb1;
+  --color-sky-300: #e9d39f;
+  --color-sky-400: #ddc183;
+  --color-sky-500: #c6a66d;
+  --color-sky-600: #a98753;
+  --color-cyan-200: #dfdfbf;
+  --color-cyan-300: #d8c896;
+  --color-cyan-400: #c8b17e;
+  --color-cyan-500: #ab8d57;
+  --shadow-glow: 0 12px 36px rgba(4,12,7,.28);
+  --kv-paper: #f4efe3;
+  --kv-ink: #202c22;
+  --kv-stroke: #3a4e40;
+  --kv-gold: #dec38c;
+  --kv-heading: Georgia, "Times New Roman", serif;
+  min-height: 100svh;
+  background: var(--color-background);
+  color: var(--color-slate-50);
+  color-scheme: dark;
+}
+.kv-studio :focus-visible { outline-color: var(--kv-gold); outline-offset: 3px; }
+.kv-studio ::selection { background: #dec38c4a; color: #fff7db; }
+.kv-studio :where(main, section, article, aside) { min-width: 0; }
+.kv-studio :where(h1,h2,h3,p,dd,summary) { overflow-wrap: break-word; }
+.kv-studio :where(button, a, input, select, textarea) { touch-action: manipulation; }
+.kv-studio :where(textarea,input:not([type=checkbox]):not([type=radio]),select) { accent-color: var(--kv-gold); }
+.kv-studio :where(input[type=range],input[type=radio],input[type=checkbox]) { accent-color: var(--kv-gold); }
+.kv-studio :where(input[type=email],input[type=password],input[type=search],input[type=text],select,textarea) { max-width: 100%; }
+.kv-studio :where(button, a, input, select, textarea):disabled { cursor: not-allowed; }
+.kv-studio :where(.kv-card) { box-shadow: 0 12px 30px #07120a4f; }
+.kv-studio :where(.kv-page-title) {
+  font-family: var(--kv-heading);
+  font-weight: 400;
+  font-size: clamp(2.1rem, 5vw, 4rem);
+  line-height: 1.08;
+  letter-spacing: -.035em;
+}
+.kv-studio :where(.kv-eyebrow) {
+  color: var(--kv-gold);
+  font-size: .7rem;
+  line-height: 1.5;
+  text-transform: uppercase;
+  letter-spacing: .17em;
+  font-weight: 700;
+}
+.kv-studio :where(.kv-workspace-rule) { border-color: var(--kv-stroke); }
+.kv-studio :where(.kv-paper) { color-scheme: light; background: var(--kv-paper); color: var(--kv-ink); }
+.kv-studio .kv-matrix-scroll { scrollbar-color: #819787 #101813; }
+.kv-studio .kv-matrix-scroll:focus-visible { outline-offset: 1px; }
+.kv-studio .kv-board { border: 1px solid #6b806e; border-radius: 2rem; background: #1b382b; box-shadow: inset 0 0 0 5px #12291f; }
+.kv-studio .kv-control-rack { border-top: 1px solid var(--kv-stroke); background: #111e17; }
+.kv-studio .kv-study-panel { padding: clamp(.875rem, 3vw, 1.5rem); }
+.kv-studio .kv-brand-nav { border-bottom: 1px solid var(--kv-stroke); background: #101b15; }
+.kv-studio .kv-brand-footer { background: #0e1913; border-color: var(--kv-stroke); }
+.kv-studio .kv-skip { top: .4rem; left: .5rem; z-index: 80; color: #0c160f; background: var(--kv-gold); }
+@media (max-width: 639px) {
+  .kv-studio textarea { font-size: max(16px, 1em); }
+  .kv-studio :where(input:not([type=checkbox],[type=radio],[type=range]),select) { font-size: max(16px,1em); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kv-studio .fade-in { animation: none; }
+  .kv-studio .hover-lift { transition: none; }
+  .kv-studio .hover-lift:hover { transform: none; }
+}
+.kv-studio .kv-matrix-scroll { --kv-range-cell: minmax(34px, 1fr); padding-bottom: .35rem; }
+.kv-studio .kv-matrix-scroll > button { min-height: 34px; }
+.kv-studio [aria-label="Replay controls"] button { min-height: 44px; }
+.kv-studio .kv-control-rack select { min-height: 40px; }
+.kv-studio .kv-matrix-scroll > button { font-size: .69rem !important; }
+.kv-studio .kv-study-panel :where([aria-label="Scenario name"]) { min-height: 44px; }
+
+/* v2.0 finishing details, scoped away from the frozen visitor homepage. */
+.kv-studio {
+  --color-muted: #bbc8ba;
+  --color-slate-500: #b7c4b6;
+  --color-slate-400: #c4cec0;
+  --color-sky-100: #f5e6c1;
+}
+.kv-studio .kv-brand-nav :where([aria-label="Main navigation"], #kevixo-mobile-menu) :where(a, button) {
+  font-size: .9375rem;
+}
+.kv-studio .kv-brand-nav :where([aria-label="Main navigation"]) :where(a, button) { font-weight: 600; }
+.kv-studio :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden]), textarea, select):not([aria-invalid=true]) {
+  border-color: #798f7e;
+}
+.kv-studio :is(input, textarea)::placeholder { color: #aab9ab; opacity: 1; }
+.kv-studio :is(input, textarea, select):focus-visible { outline: 2px solid var(--kv-gold); outline-offset: 2px; }
+.kv-studio button:disabled,
+.kv-studio :is(button, a)[aria-disabled=true] {
+  opacity: 1;
+  color: #bfccbf;
+  background-color: #293d32;
+  border: 1px solid #7c9281;
+  box-shadow: none;
+  transform: none;
+}
+.kv-studio .kv-service-notice { color: #f3e2b8; border-color: #92794a; background-color: #2c291b; }
