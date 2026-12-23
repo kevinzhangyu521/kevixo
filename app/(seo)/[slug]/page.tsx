@@ -14,24 +14,24 @@ import {
 
 const productExplanationCards = [
   {
-    title: "Key Lesson",
-    description: "Explain the most important decision in your hand.",
+    title: "Decision Context",
+    description: "Choose a recorded decision to study yourself.",
   },
   {
-    title: "Biggest Mistake",
-    description: "Identify the decision that limits your improvement.",
+    title: "Recorded Actions",
+    description: "Inspect the recorded pot, board and stack context.",
   },
   {
-    title: "Better Decision",
-    description: "Learn a stronger option with clear reasoning.",
+    title: "Math & What-If",
+    description: "Compare assumptions using equity, pot odds and What-If.",
   },
   {
-    title: "Leak Detected",
-    description: "Discover repeated patterns in your gameplay.",
+    title: "Study Themes",
+    description: "Compare recurring situations in your own notes or saved reviews.",
   },
   {
-    title: "Homework",
-    description: "Get a practical improvement task after each review.",
+    title: "Study Notes",
+    description: "Write a practical study task based on the evidence.",
   },
 ];
 
@@ -112,7 +112,7 @@ export default async function SeoLandingPage({ params }: SeoLandingPageProps) {
         about: {
           "@type": "SoftwareApplication",
           name: "Kevixo",
-          applicationCategory: "Poker training software",
+          applicationCategory: "EducationalApplication",
           operatingSystem: "Web",
         },
       },
@@ -198,7 +198,7 @@ export default async function SeoLandingPage({ params }: SeoLandingPageProps) {
             How It Works
           </p>
           <h2 className="mt-3 font-serif text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
-            From one hand to one better decision.
+            From one hand to one study question.
           </h2>
         </div>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
@@ -236,7 +236,7 @@ export default async function SeoLandingPage({ params }: SeoLandingPageProps) {
             Key Benefits
           </p>
           <h2 className="mt-3 font-serif text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
-            Practical coaching for repeatable improvement.
+            Practical tools for repeatable study.
           </h2>
         </div>
         <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -272,10 +272,9 @@ export default async function SeoLandingPage({ params }: SeoLandingPageProps) {
         <Card className="border-primary/20 bg-slate-950/58 p-6 md:p-8">
           <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
             <div>
-              <CardTitle>Try Kevixo AI Hand Review</CardTitle>
+              <CardTitle>Try Kevixo Free Local Analysis</CardTitle>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-400">
-                Start with a demo hand or import your own hand history. Get a coaching
-                report that explains the decision and gives you a focused next step.
+                Start with a demo or completed hand history. Review the recorded actions and math locally, with no AI report or credit required.
               </p>
             </div>
             <Button asChild className="min-w-44">

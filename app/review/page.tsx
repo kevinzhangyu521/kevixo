@@ -450,7 +450,7 @@ export default function ReviewPage() {
         <div className="grid gap-4 border-b border-slate-700 pb-6 sm:gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,.6fr)] lg:items-end">
           <div>
             <p className="kv-eyebrow">Hand review workspace</p>
-            <h1 className="kv-page-title mt-2 text-slate-50">Free AI Poker Hand Analyzer</h1>
+            <h1 className="kv-page-title mt-2 text-slate-50">Free Poker Hand Analyzer</h1>
             <p className="mt-3 max-w-2xl text-base leading-7 text-slate-300">
               Review a completed hand in your browser. Start with a sample, paste a complete hand history, or enter the hand manually.
             </p>
@@ -460,7 +460,7 @@ export default function ReviewPage() {
             <span>No account or AI credit required. AI coaching remains paused.</span>
             <details className="mt-2 border-t border-slate-700 pt-2">
               <summary className="cursor-pointer text-xs font-semibold text-primary">AI plan reference · currently paused</summary>
-              <p className="mt-2 text-xs leading-5 text-slate-400">One free hand analysis without signing up. Free accounts receive 10 successful analyses per UTC calendar month. Coach subscription: $9.99/month, with no monthly analysis quota.</p>
+              <p className="mt-2 text-xs leading-5 text-slate-400">Historical AI entitlement reference only: Guest one free analysis; Free 10 successful analyses per UTC calendar month; Coach listed at $9.99/month with no monthly analysis quota. AI coaching is paused and new Coach purchases are closed.</p>
             </details>
           </aside>
         </div>
@@ -951,7 +951,7 @@ function SampleAnalysisNotice() {
     <Card className="fade-in mt-8 border-primary/25 bg-primary/5 p-5 md:p-6">
       <CardTitle>Sample Analysis</CardTitle>
       <p className="mt-2 text-sm leading-6 text-slate-300">
-        This is a pre-generated example. Submit your own hand for a personalized AI review.
+        This is a pre-generated example, not a new AI report. AI coaching is paused; submit a completed hand for free Local Analysis instead.
       </p>
     </Card>
   );

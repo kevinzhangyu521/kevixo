@@ -9,16 +9,16 @@ const siteUrl = "https://www.kevixo.com";
 const pageUrl = `${siteUrl}/about`;
 
 export const metadata: Metadata = {
-  title: "About Kevixo | AI Poker Hand Review & Coaching",
+  title: "About Kevixo | Free Poker Study Tools",
   description:
-    "Kevixo is an AI-powered poker coaching platform for reviewing hands, understanding decisions, and building better study habits.",
+    "Kevixo offers free browser-based Texas Hold'em replay, equity and poker study tools. AI coaching is currently paused.",
   alternates: {
     canonical: pageUrl,
   },
   openGraph: {
-    title: "About Kevixo | AI Poker Hand Review & Coaching",
+    title: "About Kevixo | Free Poker Study Tools",
     description:
-      "Learn how Kevixo helps poker learners review hands, analyze decisions, and build better study habits through software-based coaching.",
+      "Study completed hands with free replay, equity and mathematical tools. AI coaching is currently paused.",
     url: pageUrl,
     siteName: "Kevixo",
     images: [{ url: `${siteUrl}/brand/og-image.png`, width: 1200, height: 630 }],
@@ -26,9 +26,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "About Kevixo | AI Poker Hand Review & Coaching",
+    title: "About Kevixo | Free Poker Study Tools",
     description:
-      "Kevixo is an AI-powered poker coaching platform focused on education, analysis, and better study habits.",
+      "Free poker replay and mathematical tools for post-session education. AI coaching is currently paused.",
     images: [`${siteUrl}/brand/og-image.png`],
   },
 };
@@ -45,9 +45,9 @@ const principles = [
       "The product focuses on explaining decisions, reviewing hand histories, and helping players study with more clarity.",
   },
   {
-    title: "Coaching language",
+    title: "Mathematical transparency",
     description:
-      "Reports are written to help learners understand ranges, bet sizing, board texture, and repeatable study habits.",
+      "Free tools show recorded actions and mathematical facts under explicit assumptions, not solver outputs or new AI coaching reports.",
   },
 ];
 
@@ -62,11 +62,10 @@ export default function AboutPage() {
             About Kevixo
           </p>
           <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight text-slate-50 md:text-6xl">
-            AI-powered poker coaching for better study habits.
+            Free poker analysis for better study habits.
           </h1>
           <p className="mt-5 text-base leading-7 text-slate-400 md:text-lg">
-            Kevixo is an AI-powered poker coaching platform that helps players review hands,
-            understand decisions, and build better study habits through clear explanations.
+            Kevixo is a browser-based poker study platform for reviewing completed Texas Hold'em hands with visual replay, equity, pot odds, ranges and outs.
           </p>
         </div>
 
@@ -85,9 +84,7 @@ export default function AboutPage() {
             <CardTitle>What Kevixo Does</CardTitle>
             <div className="mt-4 space-y-4 text-sm leading-7 text-slate-400">
               <p>
-                Kevixo helps poker learners turn a hand history into a structured review. The
-                product highlights important decisions, explains improvement opportunities, and
-                turns each hand into a small study task.
+                Kevixo lets players replay a supported history, inspect pot and stack changes and compare equity under stated assumptions. Write a study takeaway based on the information you observe.
               </p>
               <p>
                 The goal is not to promise outcomes. The goal is to support better analysis,
