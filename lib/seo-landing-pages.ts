@@ -33,18 +33,18 @@ export const seoLandingPages = [
   {
     slug: "hand-history-review",
     title: "Hand History Review",
-    metaTitle: "Hand History Review | AI Poker Coaching for Hand Histories",
+    metaTitle: "Hand History Review | Free Poker Replay & Math | Kevixo",
     metaDescription:
-      "Review poker hand histories with Kevixo and turn raw hand text into AI coaching, leak detection, and practical decision homework.",
+      "Review poker hand histories with free visual replay and decision-time math. AI coaching is currently paused.",
     category: "Hand History Study",
-    heroTitle: "Turn a poker hand history into a coaching session.",
+    heroTitle: "Review a poker hand history with free replay.",
     heroDescription:
-      "Paste a text-based poker hand history. Enter a poker hand manually. Explore a built-in demo. Kevixo turns completed hands into structured coaching feedback.",
+      "Paste a text-based poker hand history. Enter a poker hand manually. Explore a built-in demo. Free Local Analysis reconstructs recorded actions and math. AI coaching is currently paused.",
     whyTitle: "Why hand history review matters",
     whyParagraphs: [
       "A hand history is more than a record of who won the pot. It is the most reliable way to study a poker decision after the session ends. Memory often removes the details that matter: the exact stack depth, the preflop action, the size of a turn bet, or which player had position. A full hand history keeps those details intact so the review can be honest.",
-      "Kevixo turns that raw hand history into a readable coaching report. Instead of asking a vague question like whether top pair was good, you get a structured breakdown of the key lesson, better decision, evidence, leak, and homework. The hand history remains the source of truth, but the output becomes easier to study and apply.",
-      "Good hand history review also helps you avoid results-oriented thinking. If the pot went your way, your decision may still have been thin. If the pot went against you, your decision may still have been sound. Kevixo pushes the review back toward ranges, bet sizing, board texture, and expected value. That is where real improvement happens.",
+      "Kevixo reconstructs a supported text hand history as a visual replay. Instead of relying on memory, inspect recorded streets, pot growth and stacks; use the math tools to make your own notes. The hand history remains the source of truth.",
+      "Good hand history review helps you avoid results-oriented thinking. If the pot went your way, your decision may still have been thin. If the pot went against you, your decision may still have been sound. Study the recorded facts and explicit range assumptions rather than expecting a verdict.",
       "For players building a study routine, reviewing one hand history at a time is realistic. You do not need a huge database to start learning. Pick one hand, understand the turning point, write down the lesson, and repeat after the next session. Over time, those reviews reveal personal patterns that are difficult to see in the moment.",
     ],
     howItWorks: [
@@ -54,26 +54,26 @@ export const seoLandingPages = [
           "Designed for post-session poker hand review. Use a hand history with seats, stacks, blinds, hole cards, streets, actions, bet sizes, and final action.",
       },
       {
-        title: "Let Kevixo structure the review",
+        title: "Replay and check the facts",
         description:
-          "The report highlights the key decision, what went wrong, what line was better, and why the evidence points that way.",
+          "Local Analysis reconstructs recorded actions, shows pot development and highlights a decision-time math snapshot when supported.",
       },
       {
-        title: "Save the lesson",
+        title: "Write your own study lesson",
         description:
-          "Use the checklist and homework to turn one hand history into a specific behavior to practice next session.",
+          "Use evidence from the replay and your own checklist to turn one hand into a specific study question.",
       },
     ],
     studyNotes: {
       title: "How to prepare a hand history for a better review",
       paragraphs: [
-        "AI coaching feedback, not a GTO solver. Kevixo explains decisions from the context you provide, but it does not calculate equilibrium frequencies or guarantee that every recommendation is correct.",
-        "A good hand history review starts with clean input. Before submitting a hand, check that the important facts are included. The review needs to know who posted the blinds, how deep the stacks were, what Hero held, which players entered preflop, what the board cards were, and how large each bet was. If one of those details is missing, the coach has to infer too much, and the lesson becomes less precise.",
-        "It is also helpful to choose hands that contain a real decision. A cooler can be emotionally memorable but strategically simple. A small pot with an uncertain turn check may teach more than a huge all-in where both ranges were forced. Kevixo is strongest when the hand has a meaningful choice, such as whether to continuation bet, whether to barrel a draw, whether to value bet thinly, or whether to bluff-catch a large river bet.",
-        "When you study the output, compare the report to your in-game thought process. Did you think about the same range? Did you notice the same blocker? Did you understand the bet size as a fraction of the pot? This comparison is where learning happens. The goal is not only to know the better line after the hand. The goal is to recognize the same pattern while playing.",
+        "Free local analysis, not a GTO solver. Kevixo calculates facts and equity under selected assumptions; it does not generate a new AI coaching report while the service is paused.",
+        "A good hand history review starts with clean input. Check who posted the blinds, stack depth, Hero cards, board and recorded actions. Missing data is reported instead of invented.",
+        "Choose hands with meaningful decisions such as a continuation bet, a barrel with a draw, a thin value question, or bluff-catching. Use recorded actions, pot odds and assumptions to explore them.",
+        "When you study the replay, compare the math to your in-game thought process. Did you notice the same blocker? Was the bet size understood as a fraction of the pot? The goal is to study the decision, not obtain a guaranteed answer.",
         "Over time, hand history review becomes a personal database of decisions. You may notice that the hands you submit are not random. They cluster around uncomfortable spots: rivers, three-bet pots, paired boards, or missed value. That clustering is useful. It tells you what part of your game wants attention before the results make the problem more expensive.",
-        "Another benefit is accountability. A hand history forces the review to respect what actually happened, not what the hand felt like afterward. If the pot was small on the turn, the river bet may not be as scary as it seemed. If the stacks were shallow, a call that looked loose may have been closer. Kevixo uses those concrete details to keep the lesson grounded in the real hand.",
-        "That grounded approach makes the review easier to trust. You can disagree with a recommendation, but you can still see which facts produced it. That gives you a better conversation with your own strategy and a cleaner way to compare future hands.",
+        "Another benefit is accountability. A hand history records what happened, not how the hand felt afterward. Refer to actual bet and pot sizes and avoid inventing missing values.",
+        "A grounded approach lets you see the facts separately from your own strategy assumptions.",
       ],
     },
     benefits: [
@@ -98,9 +98,9 @@ export const seoLandingPages = [
           "Review one hand while the session is fresh and turn it into a study note before details fade.",
       },
       {
-        title: "Beginner-friendly coaching",
+        title: "Beginner-friendly replay",
         description:
-          "Kevixo explains range and EV concepts in language designed for players still building their review process.",
+          "Free tools make equity, pot odds and blockers explicit without offering an optimal strategy.",
       },
     ],
     relatedArticleSlugs: [
@@ -109,6 +109,7 @@ export const seoLandingPages = [
       "poker-hand-analysis-framework",
     ],
     faqs: [
+      { question: "What is available now?", answer: "Free Local Analysis and five browser poker tools are available without an account or AI credit. AI coaching is currently paused and new Coach purchases are closed." },
       {
         question: "What should a hand history include?",
         answer:
@@ -146,17 +147,17 @@ export const seoLandingPages = [
     title: "Poker Review Tool",
     metaTitle: "Poker Review Tool | Review Poker Decisions with Kevixo",
     metaDescription:
-      "Use Kevixo as a poker review tool to study decisions, find leaks, improve sessions, and get AI-powered coaching reports.",
+      "Study completed poker hands with free replay, ranges, equity and mathematical context. AI coaching is currently paused.",
     category: "Poker Study Tool",
     heroTitle: "A poker review tool built for one clear decision at a time.",
     heroDescription:
-      "Kevixo gives poker players a focused way to review hands, understand mistakes, and leave each session with a practical improvement task.",
+      "Use Kevixo to review recorded actions and mathematical facts, then write your own study task. AI coaching is currently paused.",
     whyTitle: "Why a focused poker review tool works",
     whyParagraphs: [
       "Many poker tools are powerful but heavy. They ask you to import databases, configure filters, study charts, or already know which spot you want to solve. That can be valuable for advanced study, but it creates friction for players who simply want to understand one difficult hand. Kevixo is intentionally focused on the single-hand review experience.",
-      "A good poker review tool should help you answer three questions. What was the most important decision? What would a better line look like? What should I practice next? Kevixo organizes the answer into coaching sections that are easy to scan after a session. The result is a report you can use immediately instead of a pile of raw data.",
+      "A good poker review tool gives you the recorded sequence and price of the decision. Kevixo organizes supported histories for replay; you choose the strategy questions and next study task.",
       "This focus makes review more sustainable. If studying poker feels like a huge project, it is easy to skip. If the review is one hand, one leak, and one short homework task, it becomes part of the session routine. Over weeks, that small review loop can produce a much clearer picture of your decision patterns.",
-      "Kevixo is especially useful for players who want more structure but do not want to become dependent on memorized outputs. The tool explains the reasoning behind a better decision. It uses range thinking, bet sizing logic, GTO-inspired concepts, and practical language so you can carry the lesson back to the table.",
+      "Kevixo provides explicit mathematical assumptions through equity, pot odds, ranges and What-If tools rather than a generated verdict.",
     ],
     howItWorks: [
       {
@@ -165,24 +166,24 @@ export const seoLandingPages = [
           "Pick a hand with uncertainty, a big pot, a river decision, a missed value bet, or a line that felt uncomfortable.",
       },
       {
-        title: "Review the coaching report",
+        title: "Replay the recorded hand",
         description:
-          "Read the key lesson, biggest mistake, better decision, evidence, checklist, and coach note.",
+          "Inspect pot growth, stacks, known cards and decision-time mathematics.",
       },
       {
         title: "Practice the next trigger",
         description:
-          "Use Kevixo's homework to recognize the same type of decision in your next session.",
+          "Write your own next-time checklist using the actions and mathematical facts you observed.",
       },
     ],
     studyNotes: {
       title: "How to build a review habit that actually lasts",
       paragraphs: [
-        "A poker review tool only helps if the workflow is easy enough to repeat. Many players start with ambitious study plans and then stop after a few sessions because the routine is too heavy. Kevixo is designed around a smaller habit: review one meaningful hand, understand one mistake, and leave with one homework task. That is enough to create progress without making study feel like a second job.",
-        "The best time to review is soon after the session, while your memory of the decision is still alive. You may remember why you called, what you thought villain represented, or why you chose a certain bet size. Those details are not always visible in the hand history, but they help you compare your thought process to the coaching report. This makes the review more personal and more useful.",
-        "A good review tool should also reduce friction for first-time users. That is why Kevixo includes demo hands and avoids requiring a poker account before someone can experience the report. If a player can see the output quickly, they can judge whether the coaching style helps. The product should sell the learning experience, not force users to prepare a perfect setup before they understand the value.",
-        "For ongoing study, treat each report like a note from a coach. Save the key lesson, especially if it describes a spot you expect to see again. The goal is not to collect hundreds of reports. The goal is to make your next decision slightly clearer. When a similar hand appears, the previous review should give you a mental checkpoint before you click call, bet, or fold.",
-        "This is why a lightweight review tool can be more useful than a complicated system for many players. The report gives enough structure to learn without asking you to manage a full study operation. If you can review one hand, understand one mistake, and practice one adjustment, you have a routine that can survive busy weeks and still move your game forward.",
+        "A repeatable review tool helps keep study manageable. Review one meaningful hand, identify one uncertainty and write one next study question.",
+        "The best time to review is soon after the session, while you remember why you acted. Compare your thought process with the recorded pot size, cards and actions.",
+        "Kevixo includes demo hands and free Local Analysis without requiring an account or AI report.",
+        "For ongoing study, keep an independent study note for key decisions. The goal is not to collect reports; identify situations you expect to see again.",
+        "A lightweight replay and math workflow helps you study one meaningful hand without managing a large database.",
         "Kevixo keeps that routine visible. The page encourages a single next action, not an endless list of study tasks. For players who want consistency, that constraint is a feature because it makes improvement easier to restart after every session.",
       ],
     },
@@ -190,17 +191,17 @@ export const seoLandingPages = [
       {
         title: "Fast review workflow",
         description:
-          "Move from raw hand history to coaching report without building a complex database first.",
+          "Move from supported text history to visual replay without a database.",
       },
       {
         title: "Decision-first layout",
         description:
-          "The report focuses on the action that mattered most rather than listing every street with equal weight.",
+          "Jump to selected recorded actions and their context.",
       },
       {
         title: "Useful for study notes",
         description:
-          "Each review creates a concise lesson, leak, and homework task that can become part of your study journal.",
+          "Use the replay to write a concise study note and your own next action.",
       },
       {
         title: "Works with demo hands",
@@ -208,9 +209,9 @@ export const seoLandingPages = [
           "New players can test the product instantly using built-in demo hands before importing their own histories.",
       },
       {
-        title: "Practical AI coaching",
+        title: "Explicit math assumptions",
         description:
-          "Kevixo explains poker concepts in a coaching tone, not in a dense technical output.",
+          "Kevixo shows facts and equity under selected assumptions, without producing a solver verdict.",
       },
     ],
     relatedArticleSlugs: [
@@ -219,10 +220,11 @@ export const seoLandingPages = [
       "poker-analyzer",
     ],
     faqs: [
+      { question: "What is available now?", answer: "Free Local Analysis and five browser poker tools are available without an account or AI credit. AI coaching is currently paused and new Coach purchases are closed." },
       {
         question: "What makes Kevixo different from a tracker?",
         answer:
-          "Trackers organize large volumes of data. Kevixo focuses on turning one hand into a practical coaching report with a lesson, leak, and homework.",
+          "Trackers organize large data sets. Kevixo focuses on replaying one supported history and showing decision-time math.",
       },
       {
         question: "Is this tool for cash games or tournaments?",
@@ -237,12 +239,12 @@ export const seoLandingPages = [
       {
         question: "Does Kevixo show raw JSON?",
         answer:
-          "No. The product renders coaching cards and readable sections so the output feels like a report, not a developer tool.",
+          "No. Local Analysis presents replay and readable mathematical facts; the archived AI demo is not a new report.",
       },
       {
         question: "Does the review include homework?",
         answer:
-          "Yes. Kevixo includes short homework designed to take no more than a few minutes and reinforce the main lesson.",
+          "Archived AI reports may include homework. New AI coaching is paused, so create your own task from the free replay and educational guides.",
       },
       {
         question: "Do I need poker software experience?",
@@ -254,47 +256,47 @@ export const seoLandingPages = [
   {
     slug: "gto-poker-coach",
     title: "GTO Poker Coach",
-    metaTitle: "GTO Poker Coach | Practical AI Coaching for Poker Decisions",
+    metaTitle: "GTO Poker Study | Range & Equity Tools, AI Coach Paused | Kevixo",
     metaDescription:
-      "Use Kevixo as a GTO-inspired poker coach that explains ranges, bet sizing, leaks, and better decisions in plain language.",
+      "Explore range thinking and equity with free poker math. AI coaching is currently paused; Kevixo is not a GTO solver.",
     category: "GTO-inspired Coaching",
-    heroTitle: "GTO-inspired poker coaching without solver overload.",
+    heroTitle: "Study GTO concepts with free mathematical tools.",
     heroDescription:
-      "Kevixo helps players learn range thinking, EV logic, and better decisions through practical AI hand reviews.",
+      "Explore recorded actions, selected ranges, blockers and equity. AI coaching is currently paused; no solver output is produced.",
     whyTitle: "Why GTO ideas need practical coaching",
     whyParagraphs: [
       "GTO poker can feel intimidating because many players first meet it through charts, solver trees, and abstract frequencies. Those tools are useful, but they do not automatically teach you how to think during a real hand. A practical GTO poker coach should translate the ideas into decisions: which range has advantage, what size makes sense, what hands call, and which bluffs are believable.",
-      "Kevixo is built around that translation. It does not try to replace a solver or claim every output is a perfect equilibrium solution. Instead, it uses GTO-inspired thinking to explain why one line is more disciplined than another. The report points to range interaction, blockers, pot odds, board texture, and value-to-bluff balance in language that is easier to apply.",
-      "This matters because most players do not struggle from lacking a memorized chart in every node. They struggle because they call without naming bluffs, bet without a purpose, miss thin value, or choose sizes that do not match the range story. Kevixo helps identify those mistakes and connect them to a better decision process.",
+      "Kevixo offers free range and equity calculations under selected assumptions. It does not solve game trees or determine equilibrium betting frequencies.",
+      "This matters because many players call without listing bluffs, bet without a purpose or miss clear value questions. Use the recorded facts to study those patterns rather than expect a live AI verdict.",
       "A GTO-inspired coach is most useful when it changes your next action. If the lesson is river bluff-catching, the next-time checklist might ask you to name value hands, list natural bluffs, and fold if the bluff list is too short. That is a practical bridge between theory and table behavior.",
     ],
     howItWorks: [
       {
         title: "Start with the real hand",
         description:
-          "Kevixo reviews your actual hand history, not a generic chart, so the coaching is tied to the spot you played.",
+          "Replay a supported completed hand history and inspect the recorded action sequence.",
       },
       {
         title: "Translate theory into reasoning",
         description:
-          "The report explains range advantage, sizing, blockers, and EV concepts in a way that supports the better line.",
+          "Calculate equity for explicit hand or range inputs and compare the result with the price of a call.",
       },
       {
         title: "Practice a table-ready rule",
         description:
-          "The checklist turns theory into a repeatable trigger you can use during future hands.",
+          "Write your own checklist based on what the assumptions and recorded actions show.",
       },
     ],
     studyNotes: {
       title: "How to turn GTO ideas into table decisions",
       paragraphs: [
-        "GTO language becomes valuable when it changes a real decision. A player does not need to recite a full solver tree to improve. They need to understand whether a range has enough strong hands, whether a bet size creates pressure, whether a blocker matters, and whether a call has enough bluff evidence. Kevixo uses these ideas as coaching tools rather than as abstract theory.",
+        "GTO language helps when connected to a specific situation. Use explicit ranges, blockers, pot odds and sizing to develop study questions; free tools do not simulate optimal strategies.",
         "For example, a river bluff-catch is not solved by saying you have top pair. The better question is whether the opponent arrives with enough missed draws or overplayed value hands for the call to perform well. That is a GTO-inspired question because it compares range composition and price, but the practical output is simple: call only when the bluff evidence is strong enough.",
-        "The same approach applies to betting. A good bet should have a reason. It may get value from worse hands, deny equity to overcards, fold out better hands, or set up a river. If the hand review cannot name that reason, the bet may be more emotional than strategic. Kevixo makes that purpose visible so players can stop clicking buttons out of habit.",
-        "The best coaching connects theory to memory. If the report tells you to list value hands before bluff-catching, that is a table-ready rule. If it tells you to choose turn barrels with equity and blockers, that is another rule. Over time, these rules help you develop GTO-informed instincts without needing to study every possible branch before you can improve.",
-        "Kevixo also helps players understand when theory should make them more patient. GTO-inspired study is not only about finding aggressive bluffs. Sometimes the best lesson is that a hand wants to check, realize equity, or fold because the range story is poor. That kind of discipline is difficult to learn from results alone, but it becomes clearer when the review explains the incentives behind each action.",
+        "The same approach applies to betting. Ask what worse hands could call, what better hands could fold and how a bet changes possible later decisions. Local Analysis provides the recorded facts, not a strategy verdict.",
+        "Connect theory to memory through your own study notes. Write down what assumptions changed the math and what to investigate later.",
+        "GTO-inspired study is not only about aggression. Compare equity and price under several plausible ranges, without treating any calculation as a universal strategy.",
         "The result is a calmer way to study theory. Instead of trying to memorize every solver branch, you can focus on one spot and ask which strategic idea matters most. That makes GTO thinking feel usable rather than distant.",
-        "For many players, that is the missing bridge. They have heard about balance, ranges, and equilibrium, but they need help connecting those words to a river fold or a turn bet. Kevixo keeps the theory attached to the hand, which makes the lesson easier to remember.",
+        "Use replay and mathematical examples to connect range, sizing and blocker concepts to real recorded spots.",
       ],
     },
     benefits: [
@@ -316,12 +318,12 @@ export const seoLandingPages = [
       {
         title: "No solver setup",
         description:
-          "Get a practical coaching report without building a game tree or selecting abstractions.",
+          "Use free equity, ranges and pot odds without setting up a solver tree.",
       },
       {
-        title: "Homework that sticks",
+        title: "Study notes that stick",
         description:
-          "Each review ends with a small task that turns the theory into a habit.",
+          "Write a small study task yourself based on the recorded context.",
       },
     ],
     relatedArticleSlugs: [
@@ -330,30 +332,31 @@ export const seoLandingPages = [
       "poker-hand-analysis-framework",
     ],
     faqs: [
+      { question: "What is available now?", answer: "Free Local Analysis and five browser poker tools are available without an account or AI credit. AI coaching is currently paused and new Coach purchases are closed." },
       {
         question: "Is Kevixo a GTO solver?",
         answer:
-          "No. Kevixo is a GTO-inspired coaching tool. It explains decisions using range and EV concepts, but it is not a solver replacement.",
+          "No. Kevixo is a local replay and mathematical study tool. It does not solve equilibrium strategies.",
       },
       {
         question: "Can beginners use GTO-inspired coaching?",
         answer:
-          "Yes. Kevixo keeps the language practical and focuses on decisions like betting, calling, folding, and reviewing bluff evidence.",
+          "Yes. The free study tools and guides make the recorded actions and mathematical assumptions explicit.",
       },
       {
         question: "Will Kevixo give exact frequencies?",
         answer:
-          "Kevixo focuses on coaching explanations and practical improvements, not exact solver frequency tables.",
+          "Kevixo provides card equity and mathematical facts, not exact solver betting frequency tables.",
       },
       {
         question: "How does this help my sessions?",
         answer:
-          "It turns a confusing hand into a table-ready lesson, such as when to fold river, when to value bet, or when a barrel needs more equity.",
+          "Replay the recorded spot and compare assumptions to create a study note.",
       },
       {
         question: "Should I still study with solvers?",
         answer:
-          "Advanced players may still use solvers. Kevixo is useful when you want fast, readable coaching tied to your own hand histories.",
+          "Solvers can model strategies in a defined game tree. Kevixo instead offers local review and mathematics.",
       },
       {
         question: "What makes a review GTO-inspired?",
@@ -365,19 +368,19 @@ export const seoLandingPages = [
   {
     slug: "poker-leak-finder",
     title: "Poker Leak Finder",
-    metaTitle: "Poker Leak Finder | Find Poker Mistakes with AI Review",
+    metaTitle: "Poker Leak Finder | Review Recurring Decisions | Kevixo",
     metaDescription:
-      "Find poker leaks with Kevixo by reviewing hands for repeated mistakes, river overcalls, missed value, weak barrels, and study homework.",
+      "Study recurring poker decisions with free replay and math or revisit existing saved reviews. AI coaching is currently paused.",
     category: "Leak Detection",
     heroTitle: "Find poker leaks before they become habits.",
     heroDescription:
-      "Kevixo reviews individual hands, identifies likely leaks, and gives you a practical way to improve one recurring mistake at a time.",
+      "Compare recorded hands to find recurring study themes. AI coaching is currently paused; Local Analysis does not diagnose new automatic leaks.",
     whyTitle: "Why leak finding starts with one hand",
     whyParagraphs: [
       "A poker leak is not just one bad result. It is a decision pattern that quietly repeats across many sessions. You may overcall rivers, avoid thin value, bluff turns without enough equity, or check back too many flops in position. These mistakes are hard to see while playing because each hand feels unique. A poker leak finder helps connect those decisions into patterns.",
-      "Kevixo starts with a single hand because that is where the behavior is visible. The review identifies the biggest mistake, the likely leak, and the better decision. Then it gives a short homework task so the next session has a clear focus. Over time, multiple reviews can reveal whether the same leak keeps appearing.",
-      "Leak detection is most useful when it is specific. Telling a player to play better postflop is too vague. Telling a player that they overcall large river bets without naming enough bluffs is actionable. Kevixo aims for that level of coaching. The report gives you a leak label, evidence from the hand, and a checklist for the next time the spot appears.",
-      "This is especially helpful for players who study but still feel stuck. You may know many concepts yet still repeat the same high-cost decisions under pressure. Kevixo narrows the improvement target so you can practice the exact trigger that matters: a turn barrel, a river fold, a value bet, or a preflop range discipline issue.",
+      "Start with one recorded hand and inspect the key situation yourself. Compare several hands before deciding that a recurring mistake exists. Existing signed-in reviews may contain historical leak and homework labels.",
+      "Leak detection is most useful when specific. Write down value hands and natural bluffs, compare the recorded sizing with the pot, and focus on one repeatable study question.",
+      "This approach is useful when you study but keep facing similar decisions. Choose one situation and compare the recorded action and assumptions across hands.",
     ],
     howItWorks: [
       {
@@ -388,36 +391,36 @@ export const seoLandingPages = [
       {
         title: "Find the likely leak",
         description:
-          "Kevixo identifies the mistake pattern behind the hand and explains why it matters for future sessions.",
+          "Compare the recorded facts and identify a hypothesis for your own study; Local Analysis cannot diagnose an automatic leak.",
       },
       {
-        title: "Use the homework loop",
+        title: "Write a practice question",
         description:
-          "Practice a short task designed to make the leak easier to recognize next time.",
+          "Choose a short study task yourself based on the repeated situation.",
       },
     ],
     studyNotes: {
       title: "How to recognize a leak before it gets expensive",
       paragraphs: [
-        "Leaks are difficult because they often feel reasonable in the moment. Calling one river bet with a decent pair can feel standard. Checking back a thin value spot can feel safe. Giving up on a turn bluff can feel disciplined. The problem appears when the same safe-feeling decision repeats across many hands and quietly lowers your win rate. Kevixo helps bring those patterns into view.",
-        "A single review should not make you panic about your whole game. Instead, treat it as a clue. If the report says the biggest mistake was overcalling a polar river bet, write that down and watch for similar spots. If the same leak appears again, the evidence becomes stronger. This is how a leak finder becomes useful without needing a massive sample on day one.",
-        "The homework section is important because identifying a leak is only half the job. You need a small action that changes behavior. For river overcalling, the homework might be naming three natural bluffs before calling. For missed value, it might be reviewing hands where worse pairs can call. The work is short, but it gives your next session a clear intention.",
-        "Kevixo is built for that feedback loop. The report labels the likely leak, explains the evidence, and points to the better decision. The founder dashboard and feedback system help improve the product, but the player value is simple: you can stop treating every mistake as random and start seeing the decision pattern that deserves practice.",
+        "Leaks can feel reasonable in the moment. Compare similar decisions using the recorded actions, not just outcomes. Only a repeated pattern makes a leak hypothesis stronger.",
+        "Treat a single review as a clue. Compare similar river bets, assumptions and recorded prices before drawing conclusions.",
+        "Practice matters as much as identifying a possible mistake. Create a short study task from your evidence.",
+        "Use visual replay and explicit mathematical assumptions to test your own hypotheses. Existing saved reviews may contain historical labels, but live AI coaching is paused.",
         "The best way to use a leak finder is to stay specific. Do not try to fix every weakness in one week. Choose the leak that appears most often or costs the most in large pots, then review several hands through that lens. If the same warning keeps appearing, you have found a study theme that can guide your next sessions more effectively than a vague promise to play tighter or focus harder.",
         "This also makes progress easier to notice. When a familiar spot appears and you pause before repeating the old mistake, the leak is already weakening. The improvement may be small, but it is exactly the kind of change that compounds.",
-        "A good leak finder should make that moment visible. Kevixo gives the mistake a name, connects it to evidence, and turns it into a next-session checkpoint.",
+        "A good study routine connects each hypothesis to recorded evidence and a next-session review question.",
       ],
     },
     benefits: [
       {
-        title: "Specific leak labels",
+        title: "Study recurring themes",
         description:
-          "See whether the hand points to overcalling, missed value, weak barreling, poor sizing, or passive draw play.",
+          "Compare recorded decisions around overcalling, value, sizing and draws; do not interpret a local calculation as an automatic leak diagnosis.",
       },
       {
         title: "Evidence-based review",
         description:
-          "Kevixo ties the leak to actions in the hand instead of giving a generic study tip.",
+          "Connect your hypothesis to the recorded actions instead of a generic tip.",
       },
       {
         title: "Better session focus",
@@ -432,7 +435,7 @@ export const seoLandingPages = [
       {
         title: "Beginner-friendly language",
         description:
-          "The report explains leaks in practical poker terms without requiring advanced solver knowledge.",
+          "Read educational guides and study the mathematical facts without needing solver software.",
       },
     ],
     relatedArticleSlugs: [
@@ -441,6 +444,7 @@ export const seoLandingPages = [
       "how-to-review-poker-hands",
     ],
     faqs: [
+      { question: "What is available now?", answer: "Free Local Analysis and five browser poker tools are available without an account or AI credit. AI coaching is currently paused and new Coach purchases are closed." },
       {
         question: "What is a poker leak?",
         answer:
@@ -454,17 +458,17 @@ export const seoLandingPages = [
       {
         question: "What leaks can Kevixo find?",
         answer:
-          "Kevixo can identify likely issues such as river overcalling, missed continuation bets, weak turn barrels, passive draws, and thin value hesitation.",
+          "Archived reports may contain leak labels. Free Local Analysis does not generate new AI leak diagnoses while AI coaching is paused.",
       },
       {
         question: "Does leak detection require tracking software?",
         answer:
-          "No. Tracking software can be useful, but Kevixo starts with individual hand histories and turns them into coaching reports.",
+          "No. Use one supported history at a time, then compare your own study notes or existing saved reviews.",
       },
       {
         question: "How do I fix a poker leak?",
         answer:
-          "Start with one repeatable trigger. Kevixo gives a checklist and homework so you can practice the better decision in future sessions.",
+          "Start with one repeatable trigger and write your own checklist after reviewing the recorded evidence.",
       },
       {
         question: "Is leak detection useful for experienced players?",

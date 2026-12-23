@@ -7,116 +7,95 @@ import { Card, CardTitle } from "@/components/ui/card";
 
 const siteUrl = "https://www.kevixo.com";
 const pageUrl = `${siteUrl}/ai-poker-coach`;
-const title = "AI Poker Coach - Improve Your Poker Decisions with Kevixo";
+const title = "AI Poker Coach (Paused) | Free Poker Study Tools | Kevixo";
 const description =
-  "Kevixo is an AI poker coach that helps players review hands, understand decisions, and build better study habits through structured analysis.";
+  "Kevixo AI coaching is currently paused. Use free browser-based hand replay, equity, pot odds, ranges and outs; new Coach purchases are closed.";
 
 const coachingAreas = [
   {
-    title: "Reviews hand decisions",
-    description:
-      "Kevixo studies the action in a completed hand and focuses on the decision that matters most for learning.",
+    "title": "Replay recorded decisions",
+    "description": "Review a completed supported hand street by street in your browser."
   },
   {
-    title: "Explains key moments",
-    description:
-      "The coaching report highlights why a street, bet size, board card, or line changed the shape of the hand.",
+    "title": "Check pot odds and equity",
+    "description": "Compare mathematical facts under explicit hand or range assumptions."
   },
   {
-    title: "Identifies learning opportunities",
-    description:
-      "Each review turns mistakes and close decisions into practical study points that are easier to remember.",
+    "title": "Explore What-If scenarios",
+    "description": "Change assumptions and compare hypothetical outcomes without a solver verdict."
   },
   {
-    title: "Creates structured study notes",
-    description:
-      "Kevixo organizes feedback into a clear lesson, better decision, reasoning, coach note, and homework.",
-  },
+    "title": "Build a study routine",
+    "description": "Use guides, demo examples and available study features. Live AI reports are paused."
+  }
 ];
 
 const howItWorks = [
   {
-    title: "Review",
-    description:
-      "Paste a text hand history or enter a hand manually, then review the key decision in a structured coaching report.",
+    "title": "Review",
+    "description": "Paste a supported text history or enter a hand manually, then use free Local Analysis."
   },
   {
-    title: "Save Lesson",
-    description:
-      "Keep the completed review in your cloud history so the lesson, coach note, and homework are available later.",
+    "title": "Save Lesson",
+    "description": "Write a study takeaway. Signed-in users can revisit existing saved reviews."
   },
   {
-    title: "Identify Leaks",
-    description:
-      "Use Leak Tracker to see repeated decision themes across saved reviews instead of treating every hand as isolated.",
+    "title": "Identify Leaks",
+    "description": "Review recurring themes in existing saved reviews with Leak Tracker; live AI does not create new coaching reports."
   },
   {
-    title: "Progress, Daily, and Training",
-    description:
-      "Revisit patterns in Progress, build a regular study habit with Daily, and practice focused spots in Training.",
-  },
+    "title": "Progress, Daily, and Training",
+    "description": "Use available signed-in progress and practice features to build a regular study habit."
+  }
 ];
 
 const studyComparison = [
   {
-    traditional:
-      "Traditional study often depends on manual review, notes, forum posts, or memory after a session.",
-    assisted:
-      "AI-assisted study gives each hand a repeatable structure so review starts with the same useful questions.",
+    "traditional": "Traditional study often depends on manual review, notes and memory.",
+    "assisted": "Local replay makes recorded actions, pot development and decision-time math easier to inspect."
   },
   {
-    traditional:
-      "Pattern recognition can be difficult when hands are reviewed in different places or without a consistent format.",
-    assisted:
-      "Kevixo helps players notice repeated learning themes by keeping the review focused on decisions and habits.",
+    "traditional": "Pattern recognition is harder when hands are reviewed in different places.",
+    "assisted": "Use consistent notes and existing review history to track themes without a new AI report."
   },
   {
-    traditional:
-      "Feedback can be inconsistent when a player relies on scattered advice or only reviews emotionally memorable hands.",
-    assisted:
-      "A poker study assistant can provide steady coaching language around position, sizing, board texture, and ranges.",
-  },
+    "traditional": "Feedback can be inconsistent when relying on scattered advice.",
+    "assisted": "Explicit equity and pot-odds assumptions help make your own review more reproducible."
+  }
 ];
 
 const audienceCards = [
   {
-    title: "Beginners learning fundamentals",
-    description:
-      "Use Kevixo to understand why position, stack size, board texture, and betting actions matter in hand review.",
+    "title": "Beginners learning fundamentals",
+    "description": "Explore how position, stacks, board and recorded actions affect a hand."
   },
   {
-    title: "Players reviewing sessions",
-    description:
-      "Turn one saved hand into a clear coaching note while the decision is still fresh.",
+    "title": "Players reviewing sessions",
+    "description": "Replay a completed hand and record one useful takeaway yourself."
   },
   {
-    title: "Players building study habits",
-    description:
-      "Create a repeatable review loop that connects hand history, decision analysis, and short homework.",
-  },
+    "title": "Players building study habits",
+    "description": "Connect review, explicit assumptions and available practice tools."
+  }
 ];
 
 const faqs = [
   {
-    question: "What is an AI poker coach?",
-    answer:
-      "An AI poker coach is a study tool that helps players review hands, understand decisions, and turn completed hands into structured learning notes.",
+    "question": "Can I use Kevixo AI coaching today?",
+    "answer": "No. Live AI coaching is currently paused and new Coach purchases are closed. Free Local Analysis and five browser poker tools are available without signing in."
   },
   {
-    question: "How does AI poker coaching work?",
-    answer:
-      "AI poker coaching reviews the hand history, studies the situation, identifies important decisions, and explains the reasoning behind stronger alternatives.",
+    "question": "What is an AI poker coach?",
+    "answer": "It is a tool that can give explanatory feedback from completed hands. This page describes the concept; Kevixo is not generating live AI reports."
   },
   {
-    question: "Can AI replace poker coaches?",
-    answer:
-      "No. AI can support study with structured explanations and consistent review, but players still need practice, judgment, and deeper learning over time.",
+    "question": "What can I use instead of AI coaching?",
+    "answer": "Free visual hand replay, equity, pot odds, ranges, outs and What-If scenarios help study facts and explicit assumptions. They do not provide optimal strategies."
   },
   {
-    question: "Does Kevixo guarantee poker results?",
-    answer:
-      "No. Kevixo provides learning support and decision analysis, not guaranteed outcomes.",
-  },
+    "question": "Does Kevixo guarantee poker results?",
+    "answer": "No. It offers educational post-session review tools, not a solver, betting service or guaranteed outcome."
+  }
 ];
 
 const internalLinks = [
@@ -138,7 +117,7 @@ const internalLinks = [
   {
     href: "/poker-hand-analyzer",
     title: "Poker Hand Analyzer",
-    description: "Explore Kevixo's AI hand analysis landing page.",
+    description: "Explore Kevixo's free local hand analyzer.",
   },
 ];
 
@@ -221,11 +200,10 @@ export default function AiPokerCoachPage() {
             AI Poker Coach
           </p>
           <h1 className="mt-4 font-serif text-4xl font-semibold leading-[1.04] tracking-tight text-slate-50 md:text-6xl">
-            AI Poker Coach for Smarter Hand Review
+            AI Poker Coach (Paused): Study With Free Tools
           </h1>
           <p className="mt-5 text-lg leading-8 text-slate-300">
-            Kevixo helps poker players study their hands with AI-powered explanations.
-            Review decisions, understand mistakes, and create a better learning process.
+            Study recorded hands with free replay and mathematical analysis while live AI coaching is paused. Local Analysis does not generate a new AI report.
           </p>
           <p className="mt-5 rounded-xl border border-[#c3af79]/25 bg-surface px-4 py-3 text-sm leading-6 text-slate-300">Live AI coaching is currently paused. Free Local Analysis is still available.</p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -239,7 +217,7 @@ export default function AiPokerCoachPage() {
         </div>
 
         <Card className="border-[#c3af79]/25 bg-surface/86 p-5 shadow-[0_12px_36px_rgba(5,18,12,0.25)] md:p-6">
-          <CardTitle>What an AI poker coach does</CardTitle>
+          <CardTitle>What you can use now</CardTitle>
           <div className="mt-5 grid gap-3">
             {coachingAreas.map((area) => (
               <div
@@ -260,7 +238,7 @@ export default function AiPokerCoachPage() {
             Coaching Flow
           </p>
           <h2 className="mt-3 font-serif text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
-            How Kevixo Coaching Works
+            How the Study Workflow Works
           </h2>
         </div>
         <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -281,12 +259,10 @@ export default function AiPokerCoachPage() {
               Access and Pricing
             </p>
             <h2 className="mt-3 font-serif text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
-              The same study tools, with different analysis allowances.
+              Free tools available; live AI and new Coach purchases paused.
             </h2>
             <p className="mt-4 text-base leading-7 text-slate-400">
-              Review, saved history, Leak Tracker, Progress, Daily, and Training are not
-              presented as Coach-exclusive features. The plan difference is the monthly
-              product analysis quota.
+              Free browser analysis requires no sign-in or AI credit. AI coaching is currently paused for every plan. New Coach purchases are closed; existing subscribers can manage billing through the Paddle Customer Portal.
             </p>
             <Link
               href="/pricing"
@@ -299,20 +275,19 @@ export default function AiPokerCoachPage() {
             <Card className="p-5">
               <CardTitle>Guest</CardTitle>
               <p className="mt-3 text-sm leading-6 text-slate-400">
-                Try one real hand analysis without signing up.
+                Use free Local Analysis and browser tools without signing up. No live AI analysis is available today.
               </p>
             </Card>
             <Card className="p-5">
               <CardTitle>Free</CardTitle>
               <p className="mt-3 text-sm leading-6 text-slate-400">
-                Get 10 successful hand analyses per UTC month after signing in.
+                Use signed-in study features and existing saved reviews. The historical allowance of 10 successful AI analyses per UTC month is not currently available.
               </p>
             </Card>
             <Card className="p-5">
               <CardTitle>Coach</CardTitle>
               <p className="mt-3 text-sm leading-6 text-slate-400">
-                $9.99/month with no monthly product analysis quota. Technical and
-                reasonable-use limits still apply.
+                $9.99/month listed price. New Coach purchases are closed and live AI is paused; the historical no-monthly-quota allowance is not active.
               </p>
             </Card>
           </div>
@@ -336,10 +311,7 @@ export default function AiPokerCoachPage() {
             turn review into a consistent learning process.
           </p>
           <p>
-            Kevixo works as a poker study assistant by giving each hand the same coaching
-            structure. The review focuses on the decision, explains the key moment, and
-            creates a practical note. This makes AI poker training easier to repeat after
-            each session.
+            Kevixo makes recorded hands easier to inspect with Local Analysis, replay, equity and pot odds. Use facts to write a study note yourself; AI-generated reports are paused.
           </p>
           <p>
             To understand how this fits into broader hand analysis, read the{" "}
@@ -366,7 +338,7 @@ export default function AiPokerCoachPage() {
             </ul>
           </Card>
           <Card className="p-5 md:p-6">
-            <CardTitle>AI-assisted study</CardTitle>
+            <CardTitle>Free local study</CardTitle>
             <ul className="mt-5 space-y-4 text-sm leading-6 text-slate-400">
               {studyComparison.map((item) => (
                 <li key={item.assisted}>{item.assisted}</li>
@@ -441,8 +413,7 @@ export default function AiPokerCoachPage() {
             <div>
               <CardTitle>Review one hand with Kevixo.</CardTitle>
               <p className="mt-3 text-sm leading-6 text-slate-400">
-                Paste a hand history and get AI coaching focused on the decision that
-                matters most.
+                Paste a supported history and replay recorded decisions with free Local Analysis. AI coaching is currently paused.
               </p>
             </div>
             <Button asChild className="min-h-12 whitespace-nowrap">

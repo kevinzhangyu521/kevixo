@@ -209,30 +209,14 @@ for (const label of [
 ]) {
   assertIncludes(coachPage, label, "AI Poker Coach learning loop");
 }
-assertIncludes(coachPage, "one real hand analysis", "AI Poker Coach guest allowance");
-assertIncludes(coachPage, "10 successful hand analyses per UTC month", "AI Poker Coach Free allowance");
-assertIncludes(coachPage, "$9.99/month", "AI Poker Coach Coach price");
-assertIncludes(coachPage, "no monthly product analysis quota", "AI Poker Coach Coach allowance");
+assertIncludes(coachPage, "Live AI coaching is currently paused", "AI Poker Coach paused status");
+assertIncludes(coachPage, "New Coach purchases are closed", "AI Poker Coach sales status");
+assertIncludes(coachPage, "$9.99/month", "AI Poker Coach historical listed price");
 assertIncludes(coachPage, 'href="/pricing"', "AI Poker Coach pricing link");
-
-assertIncludes(reviewLayout, "Free AI Poker Hand Analyzer | Kevixo", "Review metadata title");
-assertIncludes(
-  reviewLayout,
-  "Analyze one poker hand for free with no sign-up required.",
-  "Review metadata description",
-);
-assertIncludes(reviewPage, "Free AI Poker Hand Analyzer", "Review H1");
-assertIncludes(reviewPage, "One free hand analysis without signing up.", "Review guest allowance");
-assertIncludes(
-  reviewPage,
-  "Free accounts receive 10 successful analyses per UTC calendar month.",
-  "Review Free allowance",
-);
-assertIncludes(
-  reviewPage,
-  "Coach subscription: $9.99/month, with no monthly analysis quota.",
-  "Review Coach allowance",
-);
+assertIncludes(reviewLayout, "Free Poker Hand Analyzer | Kevixo", "Review metadata title");
+assertIncludes(reviewLayout, "AI coaching is currently paused", "Review metadata availability");
+assertIncludes(reviewPage, "Free Poker Hand Analyzer", "Review H1");
+assertIncludes(reviewPage, "No account or AI credit required. AI coaching remains paused.", "Review free local availability");
 
 assertIncludes(analyzerPage, "See What a Kevixo Hand Analysis Looks Like", "Analyzer demo proof");
 assertIncludes(analyzerPage, 'demoHands[0]', "Analyzer shared demo input");
@@ -258,7 +242,7 @@ for (const statement of [
   "Enter a poker hand manually.",
   "Explore a built-in demo.",
   "Designed for post-session poker hand review.",
-  "AI coaching feedback, not a GTO solver.",
+  "Free local analysis, not a GTO solver.",
   "Screenshot OCR is not currently supported.",
 ]) {
   assertIncludes(analyzerPage, statement, "Analyzer product boundary");

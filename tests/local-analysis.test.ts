@@ -48,7 +48,7 @@ function testAiSalesAreClosedWhileExistingBillingManagementStaysSeparate() {
   assert(isAiCoachingAvailable() === false, "AI coaching must be explicitly unavailable during zero-cost validation");
   assert(isAiCoachingAvailable(" true ") === true, "AI coaching must be recoverable only through an explicit true configuration");
   assert(/isAiCoachingAvailable/.test(checkoutRoute), "the server checkout route must enforce service availability");
-  assert(/AI coaching is currently unavailable/.test(pricing), "Pricing must not promise immediate unavailable coaching");
+  assert(/AI coaching is (?:currently unavailable|paused)/.test(pricing), "Pricing must not promise immediate unavailable coaching");
   assert(!/Coach is available for \$9\.99\/month/.test(home + profile), "public purchase copy must not claim paused Coach sales are available");
 }
 

@@ -9,9 +9,9 @@ import { demoReportPreview } from "@/services/ai";
 
 const siteUrl = "https://www.kevixo.com";
 const pageUrl = `${siteUrl}/poker-hand-analyzer`;
-const title = "Poker Hand Analyzer - AI Poker Hand Analysis Tool | Kevixo";
+const title = "Free Poker Hand Analyzer | Replay & Equity | Kevixo";
 const description =
-  "Analyze poker hands with AI-powered explanations. Review decisions, understand mistakes, and improve your poker study process with Kevixo.";
+  "Review completed Texas Hold'em hands with free visual replay and poker math. No sign-up required. AI coaching is currently paused.";
 const featuredDemo = demoHands[0];
 const featuredDemoSummary = getDemoHandSummary(featuredDemo);
 
@@ -20,110 +20,99 @@ const productBoundaries = [
   "Enter a poker hand manually.",
   "Explore a built-in demo.",
   "Designed for post-session poker hand review.",
-  "AI coaching feedback, not a GTO solver.",
+  "Free local analysis, not a GTO solver.",
   "Screenshot OCR is not currently supported.",
 ];
 
 const howItWorks = [
   {
-    title: "Import your poker hand",
-    description:
-      "Paste a complete hand history or start from a supported import flow. Kevixo uses the hand context to understand positions, stacks, board cards, actions, and bet sizes.",
+    "title": "Import your completed poker hand",
+    "description": "Paste a supported text hand history, enter a hand manually, or open a sample."
   },
   {
-    title: "AI reviews important decisions",
-    description:
-      "The review focuses on the street and action that matter most, such as a river call, turn barrel, missed value bet, or unclear preflop choice.",
+    "title": "Replay important decisions",
+    "description": "Move through the recorded actions and inspect positions, pot growth, stacks, and known board."
   },
   {
-    title: "Learn from structured explanations",
-    description:
-      "Each analysis turns the hand into a clear lesson with a better decision, supporting reasoning, and a practical study takeaway.",
-  },
+    "title": "Check the mathematics",
+    "description": "Compare pot odds, equity and What-If assumptions, then write your own study takeaway."
+  }
 ];
 
 const analysisAreas = [
   {
-    title: "Key decision points",
-    description: "Surfaces the street where the choice was closest, most expensive, or most useful to study.",
+    "title": "Key decision points",
+    "description": "Jump to a recorded action and inspect available facts."
   },
   {
-    title: "Bet sizing",
-    description: "Compares the wager with the pot and asks what worse hands call or what better hands fold.",
+    "title": "Bet sizing",
+    "description": "Compare recorded wagers with the pot and price of a call."
   },
   {
-    title: "Board texture",
-    description: "Explains how each new card changes draws, made hands, and the ranges each player can represent.",
+    "title": "Board texture",
+    "description": "Inspect known community cards without assuming unknown future cards."
   },
   {
-    title: "Hand history context",
-    description: "Uses positions, effective stacks, cards, and the full action sequence instead of judging one isolated click.",
+    "title": "Hand history context",
+    "description": "Reconstruct recorded positions, stacks, cards, and actions; unsupported information is not invented."
   },
   {
-    title: "Decision alternatives",
-    description: "Contrasts checking, betting, calling, raising, or folding and states which assumptions favor each option.",
-  },
+    "title": "Decision alternatives",
+    "description": "What-If compares hypothetical assumptions, not optimal strategy or a generated verdict."
+  }
 ];
 
 const benefits = [
   {
-    title: "Faster review workflow",
-    description:
-      "Move from raw hand history to a structured coaching report without building a full manual review document from scratch.",
+    "title": "Faster review workflow",
+    "description": "Reconstruct a supported hand without maintaining a database."
   },
   {
-    title: "Clearer explanations",
-    description:
-      "Understand why one decision is stronger by studying position, sizing, board texture, and likely ranges in plain language.",
+    "title": "Clear mathematical facts",
+    "description": "Review pot sizes, call thresholds and equity under stated assumptions."
   },
   {
-    title: "Consistent study process",
-    description:
-      "Use the same decision-focused format across hands so each review becomes easier to compare and remember.",
+    "title": "Consistent study process",
+    "description": "Compare hands using the same replay controls and decision-time math."
   },
   {
-    title: "Repeated mistake awareness",
-    description:
-      "Notice patterns such as missed value, loose river calls, unclear turn plans, or sizing choices that need more attention.",
-  },
+    "title": "Repeated mistake awareness",
+    "description": "Keep study notes and compare recurring situations yourself; local calculations do not diagnose leaks."
+  }
 ];
 
 const comparisonRows = [
   {
-    manual: "Manual review can take a long time because the player has to organize the hand, choose the key street, and write notes independently.",
-    ai: "AI-assisted review gives the hand a structure quickly, helping players focus on the decision instead of the formatting.",
+    "manual": "Manual review requires reconstructing the pot, board and action sequence.",
+    "ai": "Local review reconstructs supported hands and lets you step through decisions."
   },
   {
-    manual: "Manual review often depends on experience, which can make it difficult for newer players to identify patterns across hands.",
-    ai: "AI-assisted review keeps feedback consistent, making repeated decision themes easier to see over time.",
+    "manual": "Comparing equity and pot odds by hand can be time-consuming.",
+    "ai": "Free calculators show equity and call thresholds under stated assumptions."
   },
   {
-    manual: "Manual notes can become scattered across forums, chat messages, spreadsheets, or memory.",
-    ai: "A poker review software workflow keeps the lesson, mistake, better decision, and homework in one readable coaching format.",
-  },
+    "manual": "Study notes can become scattered across forums or memory.",
+    "ai": "Use replay and guides to make a study checklist; live AI reports are paused."
+  }
 ];
 
 const faqs = [
   {
-    question: "What is a poker hand analyzer?",
-    answer:
-      "A poker hand analyzer is a study tool that reviews a completed poker hand and explains the decisions inside it. Kevixo focuses on decision analysis, hand history context, mistakes, better actions, and learning notes.",
+    "question": "What is a poker hand analyzer?",
+    "answer": "A poker hand analyzer reconstructs a completed hand for post-session study. Kevixo offers free visual replay and mathematical tools rather than a solver recommendation."
   },
   {
-    question: "How does AI analyze poker hands?",
-    answer:
-      "AI analyzes poker hands by reading the game situation, positions, stack sizes, board texture, betting actions, bet sizes, possible ranges, and decision quality. The goal is to explain the hand in a way that supports study.",
+    "question": "Is Kevixo free and is live AI coaching available now?",
+    "answer": "Free Local Analysis, visual replay and the five browser tools require no account or AI credit. AI coaching is currently paused and new Coach purchases are closed."
   },
   {
-    question: "Can Kevixo analyze poker hand history?",
-    answer:
-      "Yes. Kevixo is designed to review complete poker hand histories that include positions, stacks, blinds, hole cards, board cards, betting actions, and bet sizes.",
+    "question": "Can Kevixo analyze my poker hand history?",
+    "answer": "Yes, supported completed text histories and manually entered Texas Hold'em hands can be replayed locally. Unknown or unsupported facts remain unavailable instead of guessed."
   },
   {
-    question: "Does Kevixo guarantee poker results?",
-    answer:
-      "No. Kevixo is designed for learning and decision analysis, not guaranteed outcomes.",
-  },
+    "question": "Is Kevixo a solver or real-time assistance tool?",
+    "answer": "No. The free tools are for post-session study. Equity and What-If results depend on assumptions, not GTO recommendations or guarantees."
+  }
 ];
 
 const internalLinks = [
@@ -145,7 +134,7 @@ const internalLinks = [
   {
     href: "/blog/ai-poker-coach",
     label: "AI Poker Coach",
-    description: "Understand how AI coaching supports study habits.",
+    description: "Read about AI coaching as a study concept; live Kevixo AI coaching is paused.",
   },
 ];
 
@@ -167,7 +156,7 @@ export const metadata: Metadata = {
         url: "/brand/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Kevixo AI poker hand analyzer",
+        alt: "Kevixo free poker hand analyzer",
       },
     ],
   },
@@ -228,11 +217,11 @@ export default function PokerHandAnalyzerPage() {
             Poker Hand Analyzer
           </p>
           <h1 className="kv-page-title mt-4 text-slate-50">
-            AI Poker Hand Analyzer for Better Decisions
+            Free Poker Hand Analyzer for Post-Session Review
           </h1>
           <p className="mt-5 text-lg leading-8 text-slate-300">
             Review completed hands and understand key decisions with Kevixo’s post-session study tools.
-            Live AI coaching is paused; free local analysis and the sample report are still available.
+            AI coaching is currently paused; free local analysis and the archived sample report remain available.
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Button asChild className="min-h-12 min-w-48">
@@ -245,7 +234,7 @@ export default function PokerHandAnalyzerPage() {
         </div>
 
         <Card className="border-slate-700/70 bg-surface/86 p-5 shadow-none md:p-6">
-          <CardTitle>What Kevixo analyzes</CardTitle>
+          <CardTitle>What free Local Analysis shows</CardTitle>
           <div className="mt-5 grid gap-3">
             {analysisAreas.map((area) => (
               <div
@@ -269,8 +258,7 @@ export default function PokerHandAnalyzerPage() {
           </h2>
           <p className="mt-4 text-base leading-7 text-slate-400">
             {`This preview uses Kevixo's existing ${featuredDemo.title} demo hand and a static structured report preview.`}{" "}
-            It is a product demo, not a customer hand. Live AI wording can vary with the
-            complete hand context.
+            It is an archived product demo, not a customer hand or new AI report. Live AI coaching remains paused.
           </p>
         </div>
 
@@ -332,8 +320,7 @@ export default function PokerHandAnalyzerPage() {
           </h2>
           <p className="mt-4 text-base leading-7 text-slate-400">
             This is a simulated educational example, not a real user hand or live AI output.
-            It shows the type of structured feedback Kevixo can produce; actual analysis
-            depends on complete, accurate context and is not guaranteed to be correct.
+            It illustrates a study process, not a current feature promise. Free Local Analysis shows recorded actions and mathematical facts, not a coaching recommendation.
           </p>
         </div>
 
@@ -430,7 +417,7 @@ export default function PokerHandAnalyzerPage() {
             How It Works
           </p>
           <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
-            How AI Poker Hand Analysis Works
+            How Free Local Analysis Works
           </h2>
         </div>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
@@ -447,10 +434,10 @@ export default function PokerHandAnalyzerPage() {
       <section className="mx-auto grid w-full max-w-6xl gap-8 px-5 py-14 md:grid-cols-[0.9fr_1.1fr] md:py-20">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-            Why Use AI
+            Why Review
           </p>
           <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
-            Why Use an AI Poker Hand Analyzer?
+            Why Use a Poker Hand Analyzer?
           </h2>
         </div>
         <div className="space-y-5 text-base leading-8 text-slate-300">
@@ -460,11 +447,7 @@ export default function PokerHandAnalyzerPage() {
             as the source of truth and focus on the decision that shaped the spot.
           </p>
           <p>
-            Kevixo is designed for players who want faster review workflow, clearer
-            explanations, a consistent study process, and easier identification of
-            repeated mistakes. The product is not about chasing a single result. It is
-            about learning why a decision made sense, why another option may be stronger,
-            and what to practice next.
+            Kevixo reconstructs recorded actions, pot and stack development, and helps compare mathematical assumptions. Use these facts to write your own study takeaway rather than treating the result as a strategy recommendation.
           </p>
           <p>
             For a deeper study routine, combine Kevixo with the{" "}
@@ -489,8 +472,7 @@ export default function PokerHandAnalyzerPage() {
             What Kevixo Analyzes
           </h2>
           <p className="mt-4 text-base leading-7 text-slate-400">
-            Kevixo studies the hand as a decision record, not just a final pot. The review
-            connects hand history context with practical coaching language.
+            Free Local Analysis keeps the recorded action context visible. Equity and What-If tools help compare explicitly chosen assumptions; no live AI report is needed.
           </p>
         </div>
         <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -509,7 +491,7 @@ export default function PokerHandAnalyzerPage() {
             Review Methods
           </p>
           <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
-            AI Poker Analysis vs Manual Review
+            Browser Replay vs Manual Review
           </h2>
         </div>
         <div className="mt-8 grid gap-4 md:grid-cols-2">
@@ -522,7 +504,7 @@ export default function PokerHandAnalyzerPage() {
             </ul>
           </Card>
           <Card className="p-5 md:p-6">
-            <CardTitle>AI-assisted review</CardTitle>
+            <CardTitle>Local browser review</CardTitle>
             <ul className="mt-5 space-y-4 text-sm leading-6 text-slate-400">
               {comparisonRows.map((row) => (
                 <li key={row.ai}>{row.ai}</li>

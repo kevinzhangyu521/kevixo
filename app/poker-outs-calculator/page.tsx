@@ -1,2 +1,59 @@
-import type { Metadata } from "next"; import { PokerOutsCalculator } from "@/components/free-poker-tools"; import { ToolPageShell, ToolStructuredData } from "@/components/tool-page-shell";
-const url="https://www.kevixo.com/poker-outs-calculator",title="Free Poker Outs Calculator | Turn to River Explorer | Kevixo",description="Explore every possible river card after the turn, hand improvements, dirty improvements, and range-conditioned equity with real browser calculations.";const faqs=[{question:"Is every improving card a clean out?",answer:"No. A card can improve Hero's hand while also improving part of the opponent range or leaving Hero behind."},{question:"What does conditional equity mean?",answer:"It is Hero's equity after a specific river card, measured against the selected and newly blocked opponent combinations."},{question:"Does this calculate two streets at once?",answer:"No. This verified version focuses on Turn to River analysis and does not claim an unverified flop-to-river clean-outs percentage."}];export const metadata:Metadata={title,description,alternates:{canonical:url},openGraph:{title,description,url,siteName:"Kevixo",type:"website",images:[{url:"https://www.kevixo.com/brand/og-image.png",width:1200,height:630,alt:"Kevixo poker outs calculator"}]}};export default function Page(){return <><ToolStructuredData url={url} name="Kevixo Poker Outs Calculator" description={description} faqs={faqs}/><ToolPageShell title="Free Poker Outs Calculator" eyebrow="Turn → River" description="Explore every legal river card, whether it improves Hero's made hand, and the resulting equity against an explicit opponent range." steps={["Choose Hero's two cards and the four-card turn board.","Edit the equally weighted opponent range assumption.","Calculate every legal river and compare improvement with actual winning equity."]} example="Q♠ J♠ on T♠ 8♠ 2♦ 4♣ has many river cards that change hand category or equity. The tool evaluates each card separately instead of labeling every improvement a clean out." faqs={faqs}><PokerOutsCalculator/></ToolPageShell></>}
+import type { Metadata } from "next";
+import { PokerOutsCalculator } from "@/components/free-poker-tools";
+import { ToolPageShell, ToolStructuredData } from "@/components/tool-page-shell";
+
+const url = "https://www.kevixo.com/poker-outs-calculator";
+const title = "Free Poker Outs Calculator | Turn to River Explorer | Kevixo";
+const description = "Explore legal river cards, made-hand improvements, potentially dirty outs and range-conditioned equity. Free Texas Hold'em turn-to-river browser calculator.";
+const faqs = [
+  {
+    "question": "Is every improving card a clean out?",
+    "answer": "No. A card can improve Hero's hand while still losing against part of the opponent range."
+  },
+  {
+    "question": "What does conditional equity mean?",
+    "answer": "Hero's equity after a particular river card measured against selected opponent combinations that remain legal."
+  },
+  {
+    "question": "Does this calculate two streets at once?",
+    "answer": "No. It focuses on turn-to-river analysis and does not claim a flop-to-river clean-outs percentage."
+  },
+  {
+    "question": "Is this tool free?",
+    "answer": "Yes. No account or AI credit is required. The tool runs locally in your browser for completed-hand study."
+  }
+];
+const relatedTools = [
+  {
+    "href": "/poker-equity-calculator",
+    "label": "Compare overall hand equity"
+  },
+  {
+    "href": "/poker-range-calculator",
+    "label": "Set an opponent range"
+  },
+  {
+    "href": "/poker-pot-odds-calculator",
+    "label": "Calculate required equity"
+  }
+];
+
+export const metadata: Metadata = {
+  title, description,
+  alternates: { canonical: url },
+  openGraph: {
+    title, description, url, siteName: "Kevixo", type: "website",
+    images: [{ url: "https://www.kevixo.com/brand/og-image.png", width: 1200, height: 630, alt: "Kevixo Poker Outs Calculator" }],
+  },
+};
+
+export default function Page() {
+  return <>
+    <ToolStructuredData url={url} name="Kevixo Poker Outs Calculator" description={description} faqs={faqs} />
+    <ToolPageShell title="Free Poker Outs Calculator" eyebrow="Turn to River" description="Enter Hero cards and a four-card turn board plus an opponent range. Compare each legal river, hand-category improvement and equity against the remaining opponent combinations."
+      steps={["Choose Hero's two cards and the four-card turn board.", "Clear or edit the equally weighted opponent range.", "Calculate and inspect each legal river, improvement label, conditional equity and improvement probability."]}
+      example="Set Hero Qs Js on Ts 8s 2d 4c, clear the range and select only AA. River 9h makes a queen-high straight (100% conditional equity against this selected AA range). That does not imply the same river beats every possible opponent range." boundary="Turn-to-river only, not a two-street flop-to-river clean-outs calculator. Improving hand category is not the same as winning, and river probabilities are conditioned on the selected opponent combinations." faqs={faqs} relatedTools={relatedTools}>
+      <PokerOutsCalculator />
+    </ToolPageShell>
+  </>;
+}

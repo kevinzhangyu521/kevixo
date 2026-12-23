@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 
 export type ToolFaq = { question: string; answer: string };
 
-export function ToolPageShell({ title, eyebrow, description, example, steps, faqs, children }: { title: string; eyebrow: string; description: string; example: string; steps: string[]; faqs: ToolFaq[]; children: React.ReactNode }) {
+export function ToolPageShell({ title, eyebrow, description, example, boundary, steps, faqs, relatedTools, children }: { title: string; eyebrow: string; description: string; example: string; boundary: string; steps: string[]; faqs: ToolFaq[]; relatedTools: {href: string; label: string}[]; children: React.ReactNode }) {
   return (
     <main className="kv-studio min-h-screen bg-background">
       <SiteHeader />
@@ -31,7 +31,7 @@ export function ToolPageShell({ title, eyebrow, description, example, steps, faq
           </article>
           <article className="rounded-xl border border-[#d9d4c5] bg-[#fbf7ef] p-5">
             <h2 className="text-lg font-semibold">Calculation boundary</h2>
-            <p className="mt-3 text-sm leading-6">Results depend on the cards and opponent assumptions you enter. Equity is not EV, a solver frequency, or a guarantee of the best action.</p>
+            <p className="mt-3 text-sm leading-6">{boundary}</p>
           </article>
         </div>
       </section>
@@ -43,7 +43,7 @@ export function ToolPageShell({ title, eyebrow, description, example, steps, faq
               <h3 className="font-semibold text-white">{faq.question}</h3><p className="mt-2 text-sm leading-6 text-slate-300">{faq.answer}</p>
             </Card>
           ))}</div>
-          <p className="mt-6 text-sm leading-6 text-slate-300">Explore all <Link className="font-semibold text-primary underline" href="/tools">free poker tools</Link> or continue with the <Link className="font-semibold text-primary underline" href="/review">free poker hand analyzer</Link>.</p>
+          <p className="mt-6 text-sm leading-6 text-slate-300">Related study tools: {relatedTools.map((tool) => <span key={tool.href}><Link className="font-semibold text-primary underline" href={tool.href}>{tool.label}</Link>{". "}</span>)} Explore all <Link className="font-semibold text-primary underline" href="/tools">free poker tools</Link> or continue with the <Link className="font-semibold text-primary underline" href="/review">free poker hand analyzer</Link>.</p>
         </div>
       </section>
       <SiteFooter />
@@ -51,4 +51,4 @@ export function ToolPageShell({ title, eyebrow, description, example, steps, faq
   );
 }
 
-export function ToolStructuredData({ url, name, description, faqs }: { url: string; name: string; description: string; faqs: ToolFaq[] }) { const data = { "@context": "https://schema.org", "@graph": [{ "@type": "SoftwareApplication", name, url, description, applicationCategory: "EducationalApplication", operatingSystem: "Web", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } }, { "@type": "FAQPage", mainEntity: faqs.map((faq) => ({ "@type": "Question", name: faq.question, acceptedAnswer: { "@type": "Answer", text: faq.answer } })) }] }; return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }} />; }
+export function ToolStructuredData({ url, name, description, faqs }: { url: string; name: string; description: string; faqs: ToolFaq[] }) { const data = { "@context": "https://schema.org", "@graph": [{ "@type": "SoftwareApplication", name, url, description, applicationCategory: "EducationalApplication", operatingSystem: "Web", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } }, { "@type": "FAQPage", mainEntity: faqs.map((faq) => ({ "@type": "Question", name: faq.question, acceptedAnswer: { "@type": "Answer", text: faq.answer } })) }] }; return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }} />; }

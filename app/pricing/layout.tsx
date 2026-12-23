@@ -4,9 +4,9 @@ import { SiteFooter } from "@/components/site-footer";
 
 const siteUrl = "https://www.kevixo.com";
 const pageUrl = `${siteUrl}/pricing`;
-const title = "AI Poker Coaching Plans | Kevixo";
+const title = "Kevixo Pricing | Free Tools, AI Coaching Paused";
 const description =
-  "Compare Guest, Free, and Coach: one free real hand analysis for Guest, 10 successful hand analyses per UTC month for Free, and Coach at $9.99/month. No monthly product analysis quota applies to Coach.";
+  "Free local poker study tools remain available. AI coaching is currently paused and new Coach purchases are closed. Listed Coach price: $9.99/month.";
 
 export const metadata: Metadata = {
   title,

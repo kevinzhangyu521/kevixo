@@ -5,9 +5,9 @@ import { SiteHeader } from "@/components/site-header";
 import { ArticleCover } from "./article-cover";
 import { blogArticles } from "@/lib/blog";
 
-const title = "Kevixo Blog - Poker Strategy, Hand Analysis, and AI Coaching Insights";
+const title = "Kevixo Blog | Poker Study Guides, Hand Review & Strategy";
 const description =
-  "Learn poker strategy concepts, hand analysis methods, and study techniques with Kevixo AI poker coaching insights.";
+  "Learn strategy concepts, hand analysis methods and study techniques. AI coaching is currently paused; free Local Analysis is available.";
 const siteUrl = "https://www.kevixo.com";
 const pageUrl = `${siteUrl}/blog`;
 
@@ -52,7 +52,7 @@ export default function BlogPage() {
               Kevixo Poker Learning Blog
             </h1>
             <p className="mt-4 max-w-prose text-base leading-7 text-[#4b594c]">
-              Learn poker hand analysis, strategy concepts, and study methods with AI-powered coaching insights.
+              Learn poker hand analysis, strategy concepts, and study methods through practical educational guides.
             </p>
             <p className="mt-4 text-sm text-[#515d51]">
               Live AI coaching is currently paused. <Link href="/review" className="font-semibold underline underline-offset-4">Try free Local Analysis</Link>.
