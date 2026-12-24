@@ -39,6 +39,8 @@ function testQueuesGoogleTagCommandsInOfficialArgumentsFormat() {
 function testBlocksThirdPartyAnalyticsOnEveryShareRoute() {
   assert.equal(isThirdPartyAnalyticsAllowed("/"), true);
   assert.equal(isThirdPartyAnalyticsAllowed("/review"), true);
+  assert.equal(isThirdPartyAnalyticsAllowed("/pilot"), false);
+  assert.equal(isThirdPartyAnalyticsAllowed("/pilot/admin"), false);
   assert.equal(isThirdPartyAnalyticsAllowed("/review", "reviewId=private-review-id"), false);
   assert.equal(isThirdPartyAnalyticsAllowed("/share/demo-river-bluff-catch-sample-v1"), false);
   assert.equal(isThirdPartyAnalyticsAllowed("/share/synthetic-private-token"), false);

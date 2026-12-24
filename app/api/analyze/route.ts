@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { redactSensitiveLogText } from "@/lib/log-privacy";
 import {
+  analysisUnavailableMessage,
   analyzeHandHistory,
   answerFollowUpQuestion,
+  researchQuestions,
   type CoachingReport,
 } from "@/services/ai";
-import { insertHandReview } from "@/lib/supabase-hand-reviews";
+import { insertHandReview, findHandReviewForUserByReviewId } from "@/lib/supabase-hand-reviews";
+import { canRunResearchHand, researchTransport } from "@/services/ai-research-context";
 import { parseHandHistory } from "@/lib/hand-history/parser";
 import { getUserFromRequest } from "@/lib/supabase-auth";
 import { insertGrowthEvent } from "@/lib/growth-events";
@@ -30,13 +33,24 @@ import { createSupabaseAnonymousAnalysisQuotaStore } from "@/lib/anonymous-analy
 import { getAnalyticsContextFromCookieHeader } from "@/lib/analytics-context";
 
 export async function POST(request: Request) {
-  const body = (await request.json()) as {
-    handHistory?: string;
-    question?: string;
-    report?: CoachingReport;
-    visitorId?: string;
-    requestId?: string;
-  };
+  const contentLength = Number(request.headers.get("content-length") ?? 0);
+  if (contentLength > 24_000) return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  let body: { handHistory?: string; question?: string; report?: unknown; reviewId?: string; visitorId?: string; requestId?: string };
+  try {
+    const raw = await readBoundedBody(request);
+    if (raw===null) return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+    body = JSON.parse(raw);
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+        [body.handHistory,body.question,body.reviewId,body.visitorId,body.requestId].some(v=>v!==undefined && typeof v!=="string")) throw new Error();
+  } catch {
+    return NextResponse.json({ error: "Invalid analysis request." }, { status: 400 });
+  }
+  if (body.report !== undefined || (body.question !== undefined && body.handHistory !== undefined)) {
+    return NextResponse.json({ error: "Follow-ups require a saved review ID, not a supplied report or hand." }, { status: 400 });
+  }
+  if (body.question !== undefined || body.reviewId !== undefined) {
+    return handleResearchFollowUp(request,body.reviewId,body.question);
+  }
   const handHistory = body.handHistory?.trim();
   const isInternalTraffic = getAnalyticsContextFromCookieHeader(
     request.headers.get("cookie") ?? "",
@@ -52,28 +66,15 @@ export async function POST(request: Request) {
   const parsedHand = parseHandHistory(handHistory);
   const normalizedHandHistory = parsedHand.normalizedText || handHistory;
 
-  if (body.question && body.report) {
-    const followUp = await answerFollowUpQuestion({
-      handHistory: normalizedHandHistory,
-      report: body.report,
-      question: body.question,
-    });
-
-    if (!followUp.ok) {
-      return NextResponse.json(
-        { error: followUp.error },
-        { status: 400 },
-      );
-    }
-
-    return NextResponse.json(followUp);
-  }
-
   const demo = findDemoHand(normalizedHandHistory);
   const isDemo = Boolean(demo);
+  if (!isDemo && !canRunResearchHand(normalizedHandHistory)) {
+    return NextResponse.json({ error: analysisUnavailableMessage, code: "analysis_unavailable" }, { status: 503 });
+  }
   const quotaEnabled = isAnalysisQuotaEnabled(process.env.ANALYSIS_QUOTA_ENABLED);
   let userId: string | undefined;
   let reviewPersisted = false;
+  let researchSubject: string | undefined;
   let quota: { requestId: string; fingerprint: string; store: AnalysisQuotaStore } | undefined;
   let anonymousSetCookie: string | undefined;
 
@@ -93,7 +94,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "A valid analysis request ID is required." }, { status: 400 });
       }
 
-      const fingerprint = createAnalysisInputFingerprint(normalizedHandHistory);
+      const fingerprint = createAnalysisInputFingerprint("groq-free-research-v4\n"+normalizedHandHistory);
       let isCoach = false;
       let quotaSubjectId: string;
       let limit: number | undefined;
@@ -175,6 +176,7 @@ export async function POST(request: Request) {
       }
 
       quota = { requestId, fingerprint, store };
+      researchSubject = quotaSubjectId;
     }
   }
 
@@ -183,13 +185,13 @@ export async function POST(request: Request) {
     ? demoReport
       ? { ok: true as const, report: demoReport }
       : { ok: false as const, code: "analysis_unavailable" as const, error: "Sample analysis is temporarily unavailable." }
-    : await analyzeHandHistory(normalizedHandHistory);
+    : await runResearchAnalysis(normalizedHandHistory, researchSubject);
 
   if (!result.ok) {
     if (quota) await safelyReleaseQuota(quota);
     return jsonWithAnonymousCookie(
       { error: result.error, code: result.code },
-      result.code === "analysis_unavailable" ? 503 : 422,
+      result.code === "analysis_unavailable" ? 503 : result.code === "ai_capacity_reached" ? 429 : 422,
       anonymousSetCookie,
     );
   }
@@ -204,12 +206,14 @@ export async function POST(request: Request) {
         quota.store,
       );
       if (confirmation.status !== "succeeded") {
+        await safelyReleaseQuota(quota);
         return jsonWithAnonymousCookie({ error: "Analysis could not be confirmed. Please retry." }, 409, anonymousSetCookie);
       }
     } catch (error) {
       console.error("[Kevixo analysis quota confirmation failed]", {
         error: getErrorDetails(error),
       });
+      await safelyReleaseQuota(quota);
       return jsonWithAnonymousCookie({ error: "Analysis is temporarily unavailable." }, 503, anonymousSetCookie);
     }
   }
@@ -233,6 +237,7 @@ export async function POST(request: Request) {
         userId,
         reviewSource: isDemo ? "demo" : parsedHand.isCompleteEnough ? "hand_history" : null,
         decisionTheme: classifyDecisionTheme(result.report.leak),
+        aiVersion: isDemo ? undefined : "groq-free-research-v4",
         isInternal: isInternalTraffic,
       });
       reviewPersisted = true;
@@ -268,6 +273,51 @@ export async function POST(request: Request) {
     200,
     anonymousSetCookie,
   );
+}
+
+async function readBoundedBody(request: Request) {
+  if (!request.body) return "";
+  const stream=request.body.getReader();
+  const decoder=new TextDecoder("utf-8",{fatal:true});
+  let size=0, text="";
+  try {
+    for (;;) {
+      const {done,value}=await stream.read();
+      if(done) return text+decoder.decode();
+      size+=value.byteLength;
+      if(size>24_000) { await stream.cancel(); return null; }
+      text+=decoder.decode(value,{stream:true});
+    }
+  } finally { stream.releaseLock(); }
+}
+
+async function runResearchAnalysis(handHistory: string, subject?: string) {
+  try { return await analyzeHandHistory(handHistory, subject ? {transport:researchTransport(subject)} : undefined); }
+  catch { return {ok:false as const,code:"analysis_unavailable" as const,error:analysisUnavailableMessage}; }
+}
+
+async function handleResearchFollowUp(request: Request, reviewId?: string, question?: string) {
+  if (!reviewId || !isValidRequestId(reviewId) || !question || !researchQuestions.some(q=>q===question)) {
+    return NextResponse.json({ error: "Choose a supported study question for a saved review." }, { status: 400 });
+  }
+  if (process.env.KEVIXO_AI_RESEARCH_ENABLED !== "true" || process.env.KEVIXO_GROQ_FREE_CONFIRMED !== "true") {
+    return NextResponse.json({ error: analysisUnavailableMessage }, { status: 503 });
+  }
+  try {
+    const user=await getUserFromRequest(request);
+    if (!user) return NextResponse.json({ error: "Sign in to ask about your saved review." }, { status: 401 });
+    if (!await isCoachUser(user.id)) return NextResponse.json({ error: "Research follow-ups require Coach access." }, { status: 403 });
+    const review=await findHandReviewForUserByReviewId(user.id,reviewId);
+    if (!review || review.aiVersion!=="groq-free-research-v4" || review.reviewSource!=="hand_history") {
+      return NextResponse.json({ error: "Saved research review is not available." }, { status: 404 });
+    }
+    const text=parseHandHistory(review.handHistory).normalizedText || review.handHistory;
+    if (!canRunResearchHand(text)) return NextResponse.json({ error: analysisUnavailableMessage }, { status: 503 });
+    const result=await answerFollowUpQuestion({handHistory:text,question,context:{transport:researchTransport(user.id)}});
+    return NextResponse.json(result,result.ok ? {status:200} : {status:result.capacity?429:503});
+  } catch {
+    return NextResponse.json({ error: analysisUnavailableMessage }, { status: 503 });
+  }
 }
 
 function jsonWithAnonymousCookie(body: unknown, status: number, setCookie: string | undefined) {

@@ -63,6 +63,7 @@ export async function insertHandReview({
   reviewSource,
   decisionTheme,
   isInternal = false,
+  aiVersion = "v1",
 }: {
   handHistory: string;
   report: CoachingReport;
@@ -71,6 +72,7 @@ export async function insertHandReview({
   reviewSource: "hand_history" | "demo" | null;
   decisionTheme: DecisionTheme | null;
   isInternal?: boolean;
+  aiVersion?: string;
 }) {
   const supabase = getHandReviewServerClient();
   const payload = {
@@ -83,7 +85,7 @@ export async function insertHandReview({
     source_page: "/review",
     user_agent: userAgent ?? null,
     user_id: userId ?? null,
-    ai_version: "v1",
+    ai_version: aiVersion,
     review_source: reviewSource,
     decision_theme: decisionTheme,
     is_internal: isInternal,

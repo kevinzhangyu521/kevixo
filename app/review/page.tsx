@@ -1438,6 +1438,7 @@ function ReportCards({ report }: { report: CoachingReport }) {
         <p className="mt-3 text-lg leading-8 text-slate-50">{report.homework}</p>
       </Card>
 
+      {report.grade !== "N/A" && (
       <div className="grid gap-5 md:grid-cols-2">
         <Card>
           <CardTitle>Overall Grade</CardTitle>
@@ -1460,6 +1461,7 @@ function ReportCards({ report }: { report: CoachingReport }) {
           </div>
         </Card>
       </div>
+      )}
     </section>
   );
 }

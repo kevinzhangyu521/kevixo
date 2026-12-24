@@ -30,7 +30,7 @@ export function isSharePath(pathname: string) {
 }
 
 export function isThirdPartyAnalyticsAllowed(pathname: string, search = "") {
-  if (isSharePath(pathname)) return false;
+  if (isSharePath(pathname) || pathname === "/pilot" || pathname.startsWith("/pilot/")) return false;
   return !Array.from(new URLSearchParams(search).keys()).some(isPrivateAnalyticsKey);
 }
 
